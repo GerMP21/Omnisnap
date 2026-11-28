@@ -75,6 +75,7 @@
   - The release notes ship in `docs/release-notes/v0.2.0-rc.5.md`.
 
   Verify: the pull request's CI is green; after the owner tags it, the release run is green with every job; npm `latest` is `0.2.0-rc.5` on all six packages and PyPI lists `0.2.0rc5`; omnisnap.org serves the redesigned pages and names rc.5 (the live checks are `redesign-website` task 6.3). Record the run IDs here.
+  - PR #26, 2026-11-28: all checks green on 2da7b79 (CI 46192091876, report self-test 46192091897, walkthrough 46192091957).
 
 ## 4. The stable `v0.2.0`
 
