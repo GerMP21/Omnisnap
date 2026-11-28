@@ -18,7 +18,7 @@ is known.
 
 See a live report, the guides and the install options at **[omnisnap.org](https://omnisnap.org)**.
 
-> **Status: release candidate `v0.2.0-rc.4`.** Capture, drivers, discovery,
+> **Status: release candidate `v0.2.0-rc.5`.** Capture, drivers, discovery,
 > the layout diff, appearance checks, triage, the viewer, `install`, `merge`,
 > the npm and PyPI wrappers and the GitHub Action are implemented. The driver
 > conformance suite passes on Linux, Windows and macOS (Chrome, Edge, Firefox,
@@ -56,21 +56,21 @@ Omnisnap is one Go binary with no runtime dependencies. Pick a channel:
 
 ```sh
 # Linux x64; the other assets are listed below
-curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.2.0-rc.4/omnisnap_v0.2.0-rc.4_linux_amd64
-curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.2.0-rc.4/SHA256SUMS
+curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.2.0-rc.5/omnisnap_v0.2.0-rc.5_linux_amd64
+curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.2.0-rc.5/SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
-chmod +x omnisnap_v0.2.0-rc.4_linux_amd64 && sudo mv omnisnap_v0.2.0-rc.4_linux_amd64 /usr/local/bin/omnisnap
+chmod +x omnisnap_v0.2.0-rc.5_linux_amd64 && sudo mv omnisnap_v0.2.0-rc.5_linux_amd64 /usr/local/bin/omnisnap
 omnisnap version
 ```
 
 | Platform | Asset |
 |---|---|
-| Linux x64 / arm64 | `omnisnap_v0.2.0-rc.4_linux_amd64` / `_linux_arm64` |
-| macOS Apple silicon / Intel (macOS 13+) | `omnisnap_v0.2.0-rc.4_darwin_arm64` / `_darwin_amd64` |
-| Windows x64 (Windows 10+) | `omnisnap_v0.2.0-rc.4_windows_amd64.exe` |
+| Linux x64 / arm64 | `omnisnap_v0.2.0-rc.5_linux_amd64` / `_linux_arm64` |
+| macOS Apple silicon / Intel (macOS 13+) | `omnisnap_v0.2.0-rc.5_darwin_arm64` / `_darwin_amd64` |
+| Windows x64 (Windows 10+) | `omnisnap_v0.2.0-rc.5_windows_amd64.exe` |
 
 Every asset is listed with its SHA-256 in `SHA256SUMS` on the
-[release page](https://github.com/GerMP21/Omnisnap/releases/tag/v0.2.0-rc.4).
+[release page](https://github.com/GerMP21/Omnisnap/releases/tag/v0.2.0-rc.5).
 
 **npm** (Node 20+) and **PyPI** (Python 3.10+): the binary for your platform
 comes with the package, no download at install time. pip skips release
@@ -327,7 +327,7 @@ permissions:
 
 jobs:
   omnisnap:
-    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.2.0-rc.4
+    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.2.0-rc.5
     with:
       start: npm ci && npm run build && npx serve -l 3000 dist
       wait-on: http://localhost:3000
@@ -345,7 +345,7 @@ jobs:
 | `baseline` | `chrome` | the engine the others are compared with |
 | `runs` | `2` | captures per engine and page |
 | `macos` | `every` | `labelled` runs the macOS job only on PRs labelled `omnisnap:safari`; `never` drops it |
-| `version` | `v0.2.0-rc.4` | the release the binary is downloaded from |
+| `version` | `v0.2.0-rc.5` | the release the binary is downloaded from |
 | `setup-timeout` | `300` | Linux: seconds the engine package downloads may take |
 | `artifact-prefix` | `omnisnap` | artifact names `<prefix>-<os>` and `<prefix>-merged`; only for a run that calls `report.yml` more than once |
 
@@ -505,7 +505,7 @@ on every pull request.
 
 ## Roadmap
 
-The current release is the candidate `v0.2.0-rc.4`.
+The current release is the candidate `v0.2.0-rc.5`.
 
 | Milestone | Delivers | State |
 |---|---|---|

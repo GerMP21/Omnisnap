@@ -69,6 +69,12 @@
   Verify: the pull request's CI is green, the macOS conformance job included (its runner has the fault, so the new subtest checks the retake path for real); after the owner tags it, the release run is green with every job and its Safari screenshots show the pages; npm `latest` is `0.2.0-rc.4` on all six packages and PyPI lists `0.2.0rc4`; omnisnap.org shows Safari screenshots and no `null`. Record the run IDs here.
   - PR #25, 2026-11-28: all checks green on 3ad7c36 (CI 46173869634). On macOS (image 20261123.0526, Safari 27.2) the subtest "element screenshots stitch the page with its text" ran and passed, so element screenshots stitch in place with their text in real Safari. Safari's window painted in this run: the report self-test (46173869654, which runs the released rc.3 binary) captured Safari `ok` with no `shotNote`. So the retake path in capture was not exercised on a runner with the fault; the unit tests cover it.
   - Released 2026-11-28: the tag is annotated, on `4d68f82`. Release run 46175620749 is green with every job. On the macOS runners Safari's window was blank again, and the retake was used: the self-test's Safari capture and every Safari page of the omnisnap.org demo carry the shotNote "the window screenshot held none of the page's text: taken with element screenshots of `<html>`", are `ok`, and show the pages (text and images; corrosion-vst.org checked by eye). The rendered demo has no `null`. The GitHub release is a pre-release with the five binaries and `SHA256SUMS`. npm: `dist-tags.latest` is `0.2.0-rc.4` on `omnisnap` and the five platform packages (win32-x64 showed up in the registry about two minutes after the others), and `omnisnap@0.2.0-rc.4` pins them at `0.2.0-rc.4`. PyPI: `0.2.0rc4` with five files. `npx omnisnap@0.2.0-rc.4 version` and `pip install --pre omnisnap==0.2.0rc4` print `v0.2.0-rc.4` on the owner's laptop. Between the PR and the tag, the PR's report self-test (46174920559, which runs the released rc.3 binary) failed on the same blank Safari, as rc.3 does.
+  - Superseded by 3.9 for the stable (owner's call, 2026-11-28: v0.2.0 waits for the website redesign).
+
+- [ ] 3.9 The candidate `v0.2.0-rc.5` (owner's call, 2026-11-28): rc.4's code plus the omnisnap.org redesign (OpenSpec change `redesign-website`), and the bump to rc.5. The binary, the packages and the Action are unchanged from rc.4; the site's build, pages, stylesheet, script, fonts and screenshot change.
+  - The release notes ship in `docs/release-notes/v0.2.0-rc.5.md`.
+
+  Verify: the pull request's CI is green; after the owner tags it, the release run is green with every job; npm `latest` is `0.2.0-rc.5` on all six packages and PyPI lists `0.2.0rc5`; omnisnap.org serves the redesigned pages and names rc.5 (the live checks are `redesign-website` task 6.3). Record the run IDs here.
 
 ## 4. The stable `v0.2.0`
 
@@ -80,7 +86,7 @@
   - the roadmap's M2 row says "shipped as `0.2.0`", and the `v1` line says that its criteria are not decided yet
   - the `SPEC-ci-action.md` decision log records "stable `0.2.0`, not `0.1.0`, not `v1`" with the reasons
 
-  Verify: `go run ./tools/release --version v0.2.0 --dry-run --stage` passes; `git grep -n -e '0\.2\.0-rc\.4' -e '0\.2\.0rc4' -e '--pre'` finds only history text; `git diff v0.2.0-rc.4 -- '*.go' '*.js' .github/workflows` shows only version-string lines.
+  Verify: `go run ./tools/release --version v0.2.0 --dry-run --stage` passes; `git grep -n -e '0\.2\.0-rc\.5' -e '0\.2\.0rc5' -e '--pre'` finds only history text; `git diff v0.2.0-rc.5 -- '*.go' '*.js' .github/workflows` shows only version-string lines.
 - [ ] 4.3 The owner merges and pushes `v0.2.0`. Verify: the release run is green with every job, and the GitHub release is "Latest" and not a pre-release (`gh release view v0.2.0 --json isPrerelease,isLatest`). Record the run ID here.
 - [ ] 4.4 Check the spec's scenarios:
   - plain `pip install omnisnap` and `npm i omnisnap` install `0.2.0` on Linux, Windows and macOS (the walkthrough or a by-hand run on each);
