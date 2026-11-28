@@ -67,6 +67,7 @@
   - The release notes ship in `docs/release-notes/v0.2.0-rc.4.md`.
 
   Verify: the pull request's CI is green, the macOS conformance job included (its runner has the fault, so the new subtest checks the retake path for real); after the owner tags it, the release run is green with every job and its Safari screenshots show the pages; npm `latest` is `0.2.0-rc.4` on all six packages and PyPI lists `0.2.0rc4`; omnisnap.org shows Safari screenshots and no `null`. Record the run IDs here.
+  - PR #25, 2026-11-28: all checks green on 3ad7c36 (CI 46173869634). On macOS (image 20261123.0526, Safari 27.2) the subtest "element screenshots stitch the page with its text" ran and passed, so element screenshots stitch in place with their text in real Safari. Safari's window painted in this run: the report self-test (46173869654, which runs the released rc.3 binary) captured Safari `ok` with no `shotNote`. So the retake path in capture was not exercised on a runner with the fault; the unit tests cover it.
 
 ## 4. The stable `v0.2.0`
 
