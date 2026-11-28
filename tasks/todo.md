@@ -1209,7 +1209,7 @@ lanes (2, 23), the wrapper publishes (83, 84) and the crawl and model decision
 **Estimated scope:** M
 
 ## Task 95: Leave the release candidates with `v0.2.0` (backlog B3)
-**Description:** The release that leaves the candidates is the stable `v0.2.0`, cut through the candidates `v0.2.0-rc.1`, `v0.2.0-rc.2`, `v0.2.0-rc.3` and `v0.2.0-rc.4` (rc.4 after rc.3's release run found Safari painting no text on every macOS runner, backlog B17, owner's call ZANZIBAR-67; rc.3 after omnisnap.org showed blank Safari captures compared as valid and a `null` in the report, backlog B17 and B18, owner's call ZANZIBAR-58; rc.2 after the Windows install test failed on rc.1 for reasons outside the install, backlog B16; owner's call, ZANZIBAR-47), once Tasks 91 to 94 are merged (tasks/backlog.md, B3). OpenSpec change [`release-v0-2-0`](../openspec/changes/release-v0-2-0/).
+**Description:** The release that leaves the candidates is the stable `v0.2.0`, cut through the candidates `v0.2.0-rc.1`, `v0.2.0-rc.2`, `v0.2.0-rc.3`, `v0.2.0-rc.4` and `v0.2.0-rc.5` (rc.5 for the omnisnap.org redesign, OpenSpec change `redesign-website`, owner's call 2026-11-28; rc.4 after rc.3's release run found Safari painting no text on every macOS runner, backlog B17, owner's call ZANZIBAR-67; rc.3 after omnisnap.org showed blank Safari captures compared as valid and a `null` in the report, backlog B17 and B18, owner's call ZANZIBAR-58; rc.2 after the Windows install test failed on rc.1 for reasons outside the install, backlog B16; owner's call, ZANZIBAR-47), once Tasks 91 to 94 are merged (tasks/backlog.md, B3). OpenSpec change [`release-v0-2-0`](../openspec/changes/release-v0-2-0/).
 **Acceptance criteria:**
 - [x] `release.yml` puts `docs/release-notes/<tag>.md` ahead of the generated notes; a re-run keeps the notes
 - [x] The 0.x promise is written in `specs/CONVENTIONS.md` ("Versioning")
@@ -1220,7 +1220,8 @@ lanes (2, 23), the wrapper publishes (83, 84) and the crawl and model decision
 **Verification:**
 - [x] `go run ./tools/release --version v0.2.0-rc.1 --dry-run` and `--version v0.2.0 --dry-run` build (review, 2026-11-26)
 - [x] `v0.2.0-rc.4` released: release run green with every job and Safari screenshots that show the pages; npm `latest` and PyPI `0.2.0rc4`; omnisnap.org without blank Safari panes or `null` (`release-v0-2-0` task 3.8; rc.3's release run 46070636019 failed on blank Safari, task 3.7). Done 2026-11-28: release run 46175620749 green, Safari's captures taken through the retake, npm and PyPI checked, `npx` and `pip` print the version
-- [ ] `git diff v0.2.0-rc.4 v0.2.0` touches no Go, JavaScript or workflow logic
+- [ ] `v0.2.0-rc.5` released: release run green with every job; npm `latest` and PyPI `0.2.0rc5`; omnisnap.org serves the redesigned pages (`release-v0-2-0` task 3.9)
+- [ ] `git diff v0.2.0-rc.5 v0.2.0` touches no Go, JavaScript or workflow logic
 **Dependencies:** Tasks 91, 92, 93, 94
 **Files likely touched:** the version files (Release-Process step 1), `README.md`, `packages/pypi/README.md`, `docs/release-notes/v0.2.0.md`, `specs/SPEC-ci-action.md`
 **Estimated scope:** S

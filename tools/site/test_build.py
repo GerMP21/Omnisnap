@@ -9,6 +9,7 @@ import io
 import json
 import pathlib
 import re
+import shutil
 import tempfile
 import unittest
 
@@ -133,6 +134,47 @@ class Anchors(unittest.TestCase):
         self.assertNotIn("user-content-", body)
 
 
+class Toc(unittest.TestCase):
+    def body(self):
+        return build.fix_anchors(build.article(FIXTURE))
+
+    def test_sections_of_the_saved_response(self):
+        items = build.toc(self.body(), "docs/github-action-setup.md")
+        self.assertIn((2, "before-you-start", "Before you start"), items)
+        self.assertEqual(sum(1 for level, _, _ in items if level == 2), 7)
+        self.assertTrue(any(level == 3 for level, _, _ in items))
+
+    def test_the_list_links_each_section(self):
+        out = build.toc_html(build.toc(self.body(), "docs/github-action-setup.md"))
+        self.assertIn('<a href="#before-you-start">Before you start</a>', out)
+        # h3s nest under their h2.
+        self.assertRegex(out, r"<li><a [^>]+>[^<]+</a><ol><li>")
+
+    def test_a_guide_with_no_h2_fails_the_build(self):
+        with self.assertRaisesRegex(build.BuildError, "no h2"):
+            build.toc('<p>Just text.</p><h3 class="heading-element">Only a subsection</h3><a id="only" class="anchor" href="#only">', "docs/x.md")
+
+    def test_a_heading_without_an_id_fails_the_build(self):
+        with self.assertRaisesRegex(build.BuildError, "has no id"):
+            build.toc('<div class="markdown-heading"><h2 class="heading-element">Setup</h2></div>', "docs/x.md")
+
+    def test_scrolling_regions_take_keyboard_focus(self):
+        out = build.focusable('<pre><code>x</code></pre><markdown-accessiblity-table><table></table></markdown-accessiblity-table><pre tabindex="-1">y</pre>')
+        self.assertEqual(out.count('tabindex="0"'), 2)
+        self.assertIn('<pre tabindex="-1">', out)
+
+    def test_inline_markup_is_dropped_from_the_text(self):
+        body = '<h2 class="heading-element">The <code>if:</code> guard</h2><a id="the-if-guard" class="anchor" href="#the-if-guard">'
+        self.assertEqual(build.toc(body, "docs/x.md"), [(2, "the-if-guard", "The if: guard")])
+
+
+class Schemas(unittest.TestCase):
+    def test_first_sentence(self):
+        self.assertEqual(build.first_sentence("One. Two."), "One.")
+        self.assertEqual(build.first_sentence("Uses job.json (v1. or so). Then more."), "Uses job.json (v1. or so).")
+        self.assertEqual(build.first_sentence("No full stop"), "No full stop")
+
+
 class Site(unittest.TestCase):
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp())
@@ -153,12 +195,96 @@ class Site(unittest.TestCase):
         for slug in ("quickstart", "github-action", "fork-comments"):
             self.assertIn(f'href="/docs/{slug}/"', index)
 
+    PAGES = ("index.html", "docs/index.html", "docs/quickstart/index.html", "docs/github-action/index.html",
+             "docs/fork-comments/index.html", "schema/index.html", "404.html")
+
     def test_nav_on_every_page(self):
         self.build()
-        for rel in ("index.html", "docs/index.html", "docs/quickstart/index.html", "schema/index.html", "404.html"):
+        for rel in self.PAGES:
             page = (self.out / rel).read_text()
             for href in ('href="/demo/"', 'href="/docs/"', 'href="/schema/"', 'href="https://github.com/GerMP21/Omnisnap"'):
                 self.assertIn(href, page, f"{rel} misses {href}")
+
+    def test_the_shell_on_every_page(self):
+        self.build()
+        for rel in self.PAGES:
+            page = (self.out / rel).read_text()
+            with self.subTest(rel):
+                self.assertIn('<header class="site-header">', page)
+                self.assertIn('<svg class="mark"', page)
+                self.assertIn('<button class="theme-toggle" type="button" aria-label="Switch theme" hidden>', page)
+                self.assertIn('<script src="/site.js" defer></script>', page)
+                # A stored theme is applied in <head>, before the stylesheet paints.
+                head = page.split("</head>", 1)[0]
+                self.assertLess(head.index('localStorage.getItem("omnisnap-theme")'), head.index("/site.css"))
+                self.assertIn('<main id="main"', page)
+                self.assertIn(f'Release <a href="https://github.com/GerMP21/Omnisnap/releases/tag/{TAG}">{TAG}</a>', page)
+
+    def test_nothing_is_loaded_from_another_origin(self):
+        # specs/SPEC-website.md, "Nothing is loaded from third parties": no
+        # src, stylesheet, preload or icon on another origin, and no url() or
+        # @import in the stylesheet that leaves the site.
+        self.build(demo=bundle(self.tmp, ["ok"]))
+        external = re.compile(r'^(?:[a-z][a-z0-9+.-]*:|//)', re.I)
+        for path in self.out.rglob("*.html"):
+            if "demo" in path.relative_to(self.out).parts:
+                continue
+            text = path.read_text()
+            refs = re.findall(r'\bsrc="([^"]*)"', text)
+            refs += re.findall(r'<link\b[^>]*\bhref="([^"]*)"', text)
+            for ref in refs:
+                self.assertNotRegex(ref, external, f"{path} loads {ref}")
+        css = (self.out / "site.css").read_text()
+        self.assertNotIn("@import", css)
+        for ref in re.findall(r'url\(\s*["\']?([^"\')]+)', css):
+            self.assertTrue(ref.startswith("/"), f"site.css loads {ref}")
+
+    def test_tab_icon(self):
+        self.build()
+        for rel in ("index.html", "docs/index.html", "schema/index.html", "404.html"):
+            self.assertIn('<link rel="icon" href="/favicon.svg" type="image/svg+xml">', (self.out / rel).read_text(), rel)
+        self.assertTrue((self.out / "favicon.svg").read_text().startswith("<svg"))
+        # Browsers ask for /favicon.ico on pages without an icon link: the demo.
+        self.assertEqual((self.out / "favicon.ico").read_bytes()[:4], b"\x00\x00\x01\x00")
+
+    def test_assets_are_published(self):
+        self.build(render=None)
+        for name in build.ASSETS:
+            self.assertEqual((self.out / name).read_bytes(), (build.ROOT / "site" / name).read_bytes(), name)
+        self.assertTrue((self.out / "fonts" / "OFL.txt").read_text().startswith("Copyright"))
+
+    def test_a_missing_asset_fails_the_build(self):
+        root = self.tmp / "root"
+        shutil.copytree(build.ROOT / "site", root / "site")
+        (root / "site" / "site.js").unlink()
+        with self.assertRaisesRegex(build.BuildError, "site/ is missing site.js"):
+            build.copy_assets(self.out, root)
+
+    def test_guides_link_each_other_and_list_their_sections(self):
+        self.build()
+        slugs = ("quickstart", "github-action", "fork-comments")
+        for slug in slugs:
+            page = (self.out / "docs" / slug / "index.html").read_text()
+            nav = re.search(r'<nav class="doc-nav".*?</nav>', page, re.S).group(0)
+            with self.subTest(slug):
+                self.assertIn(f'<a href="/docs/{slug}/" aria-current="page">', nav)
+                for other in slugs:
+                    if other != slug:
+                        self.assertIn(f'<a href="/docs/{other}/">', nav)
+                self.assertEqual(nav.count('aria-current'), 1)
+                # specs/SPEC-website.md, "A guide lists its sections".
+                toc = re.search(r'<aside class="doc-toc".*?</aside>', page, re.S).group(0)
+                self.assertIn('<a href="#before-you-start">Before you start</a>', toc)
+                self.assertIn('id="before-you-start"', page)
+                # Code and tables that scroll sideways can be reached from the keyboard.
+                self.assertNotRegex(page, r"<(pre|markdown-accessiblity-table)\b(?![^>]*tabindex)")
+
+    def test_docs_index_cards(self):
+        self.build()
+        index = (self.out / "docs" / "index.html").read_text()
+        for slug, summary in build.GUIDE_SUMMARIES.items():
+            self.assertIn(f'<a class="card ticked" href="/docs/{slug}/">', index)
+            self.assertIn(build.html.escape(summary), index)
 
     def test_a_render_failure_stops_the_build(self):
         with self.assertRaisesRegex(build.BuildError, "502"):
@@ -181,6 +307,29 @@ class Site(unittest.TestCase):
             self.assertIn(href, page)
         self.assertTrue((self.out / "site.css").is_file())
 
+    def test_landing_page_works_without_javascript(self):
+        # specs/SPEC-website.md, "JavaScript is off": the three install
+        # commands are in the HTML, and no panel is hidden until site.js runs.
+        self.build(render=None)
+        page = (self.out / "index.html").read_text()
+        self.assertIn(f"curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/{TAG}/omnisnap_{TAG}_linux_amd64", page)
+        self.assertIn("npm install -g omnisnap@0.1.0-rc.7", page)
+        self.assertIn("pip install omnisnap==0.1.0rc7", page)
+        for panel in re.findall(r'<section class="tab-panel"[^>]*>', page):
+            self.assertNotIn("hidden", panel)
+        self.assertNotRegex(page, r"<pre\b(?![^>]*tabindex)")
+
+    def test_landing_page_shows_the_product(self):
+        self.build(render=None)
+        page = (self.out / "index.html").read_text()
+        # The hero: one element measured in two engines, with its selector.
+        hero = re.search(r'<section class="hero.*?</section>', page, re.S).group(0)
+        self.assertIn('role="img"', hero)
+        self.assertIn("article.card:nth-of-type(1) &gt; p:nth-of-type(2)", hero)
+        self.assertIn("Wraps differently", hero)
+        # The real report, linking to the demo.
+        self.assertRegex(page, r'<a class="shot-link" href="/demo/"><img src="/img/report.webp" width="1280" height="800"')
+
     def test_schemas_keep_their_urls_and_are_listed(self):
         self.build(render=None)
         listing = (self.out / "schema" / "index.html").read_text()
@@ -190,9 +339,23 @@ class Site(unittest.TestCase):
             self.assertEqual((self.out / rel).read_text(), path.read_text())
             self.assertIn(f'href="/{rel}"', listing)
 
-    def test_404_links_home(self):
+    def test_schema_cards_say_what_each_schema_is_for(self):
         self.build(render=None)
-        self.assertIn('href="/"', (self.out / "404.html").read_text())
+        listing = (self.out / "schema" / "index.html").read_text()
+        cards = re.findall(r'<li class="card">.*?</li>', listing, re.S)
+        paths = sorted((build.ROOT / "schema").glob("*.schema.json"))
+        self.assertEqual(len(cards), len(paths))
+        for path, card in zip(paths, cards):
+            doc = json.loads(path.read_text())
+            self.assertIn(build.html.escape(doc["title"]), card)
+            self.assertIn(build.html.escape(build.first_sentence(doc["description"])), card)
+
+    def test_404_links_home_docs_and_demo(self):
+        self.build(render=None)
+        page = (self.out / "404.html").read_text()
+        body = re.search(r"<main.*?</main>", page, re.S).group(0)
+        for href in ('href="/"', 'href="/docs/"', 'href="/demo/"'):
+            self.assertIn(href, body)
 
     def test_a_rebuild_starts_clean(self):
         self.out.mkdir()
