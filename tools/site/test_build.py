@@ -160,6 +160,14 @@ class Site(unittest.TestCase):
             for href in ('href="/demo/"', 'href="/docs/"', 'href="/schema/"', 'href="https://github.com/GerMP21/Omnisnap"'):
                 self.assertIn(href, page, f"{rel} misses {href}")
 
+    def test_tab_icon(self):
+        self.build()
+        for rel in ("index.html", "docs/index.html", "schema/index.html", "404.html"):
+            self.assertIn('<link rel="icon" href="/favicon.svg" type="image/svg+xml">', (self.out / rel).read_text(), rel)
+        self.assertTrue((self.out / "favicon.svg").read_text().startswith("<svg"))
+        # Browsers ask for /favicon.ico on pages without an icon link: the demo.
+        self.assertEqual((self.out / "favicon.ico").read_bytes()[:4], b"\x00\x00\x01\x00")
+
     def test_a_render_failure_stops_the_build(self):
         with self.assertRaisesRegex(build.BuildError, "502"):
             self.build(render=failing_renderer)

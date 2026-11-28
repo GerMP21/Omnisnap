@@ -98,6 +98,7 @@ def page(title: str, body: str, version: str = "", active: str = "", main_class:
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         f"<title>{html.escape(full_title)}</title>\n"
         '<meta name="description" content="Element-level cross-browser layout diffs from the browsers you already have.">\n'
+        '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n'
         '<link rel="stylesheet" href="/site.css">\n</head>\n<body>\n'
         '<header class="site-header"><a class="brand" href="/">Omnisnap</a>\n'
         f'<nav aria-label="Site">{" ".join(links)}</nav></header>\n'
@@ -235,7 +236,10 @@ def build_landing(out: pathlib.Path, vers: dict[str, str], root: pathlib.Path = 
 
     body = _PLACEHOLDER.sub(sub, src)
     write(out / "index.html", page("Omnisnap", body, vers["version"], "", "home"))
-    shutil.copyfile(root / "site" / "site.css", out / "site.css")
+    # The tab icon: favicon.svg for the site's pages, favicon.ico for pages
+    # without an icon link (the demo is the viewer's own report).
+    for name in ("site.css", "favicon.svg", "favicon.ico"):
+        shutil.copyfile(root / "site" / name, out / name)
 
 
 # Schemas ---------------------------------------------------------------------

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="176 176 672 672">
+  <!-- docs/logo.svg cropped to the mark, with strokes thick enough for a 16 px browser tab -->
+  <g fill="none" stroke="#4199F0" stroke-width="64" stroke-linecap="round">
+    <circle cx="548" cy="544" r="203"/>
+    <line x1="548" y1="248" x2="548" y2="808"/>
+    <line x1="248" y1="544" x2="808" y2="544"/>
+  </g>
+  <g fill="none" stroke="#0A5BB5" stroke-width="64" stroke-linecap="round">
+    <circle cx="512" cy="512" r="203"/>
+    <line x1="512" y1="216" x2="512" y2="808"/>
+    <line x1="216" y1="512" x2="808" y2="512"/>
+  </g>
+</svg>

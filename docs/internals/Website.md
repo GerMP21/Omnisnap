@@ -12,6 +12,7 @@
 | `/schema/`, `/schema/<name>/<major>.json` | The schema list, and each schema at the path its `$id` names | [`schema/`](https://github.com/GerMP21/Omnisnap/tree/main/schema) |
 | `/404.html` | Not found, with a link home | generated |
 | `/site.css` | The one stylesheet | [`site/site.css`](https://github.com/GerMP21/Omnisnap/blob/main/site/site.css) |
+| `/favicon.svg`, `/favicon.ico` | The tab icon: every generated page links the SVG; browsers ask for the `.ico` on pages without an icon link, such as the demo | [`site/favicon.svg`](https://github.com/GerMP21/Omnisnap/blob/main/site/favicon.svg), [`site/favicon.ico`](https://github.com/GerMP21/Omnisnap/blob/main/site/favicon.ico) |
 
 ## The build
 
@@ -24,7 +25,7 @@ python3 tools/site/build.py --version <tag> [--demo <merged-dir>] [--out _site] 
 1. **Versions.** `versions` turns the tag into its three spellings: `v0.1.0-rc.7` for the binary and the Action, `0.1.0-rc.7` for npm, and `0.1.0rc7` for PyPI (PEP 440). A string that isn't a release tag is an error.
 2. **The demo check, first.** With `--demo`, `compared_anything` must find a `summary.json` with at least one result whose status is not `failed` or `unreachable`. Otherwise the build stops before writing anything: "the demo compared nothing".
 3. **A clean output.** `_site/` is deleted and recreated, so nothing from an earlier build is uploaded.
-4. **Landing page.** `build_landing` substitutes `{{version}}`, `{{npm_version}}` and `{{pypi_version}}` in `site/index.html`; an unknown placeholder is an error. It wraps the result in the shared page template and copies `site/site.css`.
+4. **Landing page.** `build_landing` substitutes `{{version}}`, `{{npm_version}}` and `{{pypi_version}}` in `site/index.html`; an unknown placeholder is an error. It wraps the result in the shared page template and copies `site/site.css`, `site/favicon.svg` and `site/favicon.ico`.
 5. **Schemas and 404.** `build_schemas` copies each `schema/*.schema.json` to the path after `omnisnap.org/` in its `$id`, as the previous schema-only site did, and writes the list at `/schema/`.
 6. **Docs.** `build_docs` renders each guide in `GUIDES` (described in the next section).
 7. **Demo.** `build_demo` copies the merged bundle's `report.html` to `/demo/index.html`, plus only the screenshots its `summary.json` names (`results[].shots.baseline.src` and `.engine.src`), keeping their relative paths. Captures, probes and findings are never published. A screenshot path that is absolute or contains `..` is refused, and so is one the bundle doesn't hold.
@@ -113,6 +114,8 @@ Cloudflare's default `html_handling` serves `/docs/quickstart/` from `docs/quick
 - [`tools/site/testdata`](https://github.com/GerMP21/Omnisnap/tree/main/tools/site/testdata): a saved GitHub rendering of a guide
 - [`site/index.html`](https://github.com/GerMP21/Omnisnap/blob/main/site/index.html): the landing page
 - [`site/site.css`](https://github.com/GerMP21/Omnisnap/blob/main/site/site.css): the stylesheet
+- [`site/favicon.svg`](https://github.com/GerMP21/Omnisnap/blob/main/site/favicon.svg): the tab icon, `docs/logo.svg` cropped to the mark with strokes thick enough for 16 px
+- [`site/favicon.ico`](https://github.com/GerMP21/Omnisnap/blob/main/site/favicon.ico): the same icon at 16, 32 and 48 px, for pages without an icon link
 - [`.github/workflows/deploy.yml`](https://github.com/GerMP21/Omnisnap/blob/main/.github/workflows/deploy.yml): the deploy
 - [`.github/workflows/release.yml`](https://github.com/GerMP21/Omnisnap/blob/main/.github/workflows/release.yml): calls the deploy after a release
 - [`wrangler.json`](https://github.com/GerMP21/Omnisnap/blob/main/wrangler.json): the Worker, its assets and its domains

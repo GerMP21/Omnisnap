@@ -19,6 +19,7 @@ Module id: `website` · Code: `tools/site/`, `site/`, `src/worker.js`, `wrangler
 | `/docs/fork-comments/` | Comments on pull requests from forks | `docs/github-action-fork-comments.md` |
 | `/demo/` | A cross-engine report and its screenshots | captured during the deploy |
 | `/schema/` | A list of the schemas | generated |
+| `/favicon.svg`, `/favicon.ico` | The tab icon (the logo's mark, bolder for 16 px); every generated page links the SVG, and the `.ico` serves pages without an icon link, such as the demo | `site/favicon.svg`, `site/favicon.ico` |
 | `/schema/<name>/<major>.json` | Each schema at the path its `$id` names, with `Access-Control-Allow-Origin: *` and `X-Content-Type-Options: nosniff` | `schema/*.schema.json` |
 | anything else | 404, with a link to `/` | generated |
 
@@ -57,7 +58,7 @@ gh workflow run deploy.yml [-f tag=<tag>]                   # manual redeploy
 
 ## Project structure
 
-- `site/`: the hand-written landing page and the site stylesheet;
+- `site/`: the hand-written landing page, the site stylesheet and the tab icon;
 - `tools/site/build.py`: writes `_site/`;
 - `tools/site/test_build.py` and `tools/site/testdata/`: its tests and fixtures;
 - `src/worker.js` and `wrangler.json`: the Worker;
