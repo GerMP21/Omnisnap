@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -155,5 +156,61 @@ func TestPagePaintedCheck(t *testing.T) {
 			t.Errorf("probes ran after an unpainted screenshot: %v", f.calls)
 			break
 		}
+	}
+}
+
+// A session with element screenshots retakes an unpainted screenshot through
+// them (ZANZIBAR-67): a painted retake is the capture's screenshot, with a
+// shotNote saying so; an unpainted or failed retake fails the capture.
+func TestPageRetakesUnpaintedWithElementScreenshots(t *testing.T) {
+	newElementFake := func(ink bool, err error) *elementFake {
+		f := newFake()
+		f.textBoxes = 20
+		return &elementFake{fakeSession: f, ink: ink, err: err}
+	}
+	called := func(f *elementFake, call string) bool {
+		for _, c := range f.calls {
+			if c == call {
+				return true
+			}
+		}
+		return false
+	}
+
+	shotNote := func(o Options) string {
+		return readCapture(t, filepath.Join(o.Out, o.Slug, "chrome-a.json")).Meta.ShotNote
+	}
+
+	f := newElementFake(true, nil)
+	o := opts(t)
+	if _, err := Page(context.Background(), f, o); err != nil {
+		t.Fatalf("painted retake: %v", err)
+	}
+	if !called(f, "element screenshot") {
+		t.Errorf("no element screenshot after an unpainted one: %v", f.calls)
+	}
+	if got := shotNote(o); got != elementShotNote {
+		t.Errorf("shotNote = %q; want %q", got, elementShotNote)
+	}
+
+	f = newElementFake(false, nil)
+	if _, err := Page(context.Background(), f, opts(t)); !errors.Is(err, ErrUnpainted) || !strings.Contains(err.Error(), "none in its element screenshots") {
+		t.Errorf("unpainted retake: %v; want ErrUnpainted naming the element screenshots", err)
+	}
+
+	f = newElementFake(false, errors.New("no such element"))
+	if _, err := Page(context.Background(), f, opts(t)); !errors.Is(err, ErrUnpainted) || !strings.Contains(err.Error(), "no such element") {
+		t.Errorf("failed retake: %v; want ErrUnpainted with the element screenshot's error", err)
+	}
+
+	// A painted window screenshot is kept: no retake.
+	f = newElementFake(true, nil)
+	f.fakeSession.ink = true
+	o = opts(t)
+	if _, err := Page(context.Background(), f, o); err != nil {
+		t.Fatal(err)
+	}
+	if called(f, "element screenshot") || shotNote(o) != "" {
+		t.Errorf("a painted screenshot was retaken: calls %v, shotNote %q", f.calls, shotNote(o))
 	}
 }

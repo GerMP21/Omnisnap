@@ -112,19 +112,41 @@ func (f *fakeSession) Screenshot(ctx context.Context, clip drivers.Rect) ([]byte
 	if f.shotErr != nil {
 		return nil, f.shotErr
 	}
+	return fakePNG(clip, f.ink), nil
+}
+
+// fakePNG is a black image of clip; with ink, every other pixel is white, so
+// every text box has ink.
+func fakePNG(clip drivers.Rect, ink bool) []byte {
 	w, h := int(clip.Width), int(clip.Height)
 	if w*h > 4<<20 {
 		w, h = 1, 1 // tests of huge clips check the clip, not the pixels: encoding them takes seconds
 	}
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
-	if f.ink {
-		for i := 0; i < len(img.Pix); i += 8 { // every other pixel white: ink everywhere
+	if ink {
+		for i := 0; i < len(img.Pix); i += 8 {
 			copy(img.Pix[i:i+4], []byte{0xff, 0xff, 0xff, 0xff})
 		}
 	}
 	var buf bytes.Buffer
 	_ = png.Encode(&buf, img)
-	return buf.Bytes(), nil
+	return buf.Bytes()
+}
+
+// elementFake is a fakeSession that can also take element screenshots, like
+// a WebDriver Classic session (backlog B17).
+type elementFake struct {
+	*fakeSession
+	ink bool  // the element screenshot has ink
+	err error // the element screenshot fails
+}
+
+func (f *elementFake) ElementScreenshot(_ context.Context, clip drivers.Rect) ([]byte, error) {
+	f.record("element screenshot")
+	if f.err != nil {
+		return nil, f.err
+	}
+	return fakePNG(clip, f.ink), nil
 }
 
 func (f *fakeSession) FailedRequests() []drivers.FailedRequest { return f.failed }

@@ -267,3 +267,38 @@ func TestScreenshotStitchesTheViewport(t *testing.T) {
 	}
 	d.consumed()
 }
+
+// Backlog B17: the element-screenshot path finds <html> once, then stitches
+// its element screenshots exactly like viewport screenshots.
+func TestElementScreenshotStitchesHTML(t *testing.T) {
+	d, c := replay(t, "element-screenshot.jsonl")
+	ctx := ctxFor(t, 10*time.Second)
+	s, err := c.NewSession(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SetViewport(ctx, 64, 48, 1); err != nil {
+		t.Fatal(err)
+	}
+	shot, err := s.ElementScreenshot(ctx, drivers.Rect{Width: 64, Height: 72})
+	if err != nil {
+		t.Fatal(err)
+	}
+	img, err := png.Decode(bytes.NewReader(shot))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b := img.Bounds(); b.Dx() != 64 || b.Dy() != 72 {
+		t.Errorf("stitched element screenshot %v; want 64x72", b)
+	}
+	if got := img.At(10, 10); got != (color.RGBA{255, 0, 0, 255}) {
+		t.Errorf("row 10 = %v; want the first frame's red", got)
+	}
+	if got := img.At(10, 60); got != (color.RGBA{0, 255, 0, 255}) {
+		t.Errorf("row 60 = %v; want the second frame's green", got)
+	}
+	if err := s.Close(ctx); err != nil {
+		t.Errorf("close: %v", err)
+	}
+	d.consumed()
+}

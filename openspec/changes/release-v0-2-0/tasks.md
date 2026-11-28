@@ -59,6 +59,15 @@
   - The release notes ship in `docs/release-notes/v0.2.0-rc.3.md`.
 
   Verify: the pull request's CI is green, the `browsers` conformance jobs included (the planted suite in every engine passes the painted check); after the owner tags it, the release run is green with every job and its Safari screenshots show the pages (the self-tests now check it); npm `latest` is `0.2.0-rc.3` on all six packages and PyPI lists `0.2.0rc3`; omnisnap.org shows Safari screenshots and no `null`. Record the run IDs here.
+  - Tagged 2026-11-27. Release run 46070636019 failed: Safari painted no text on every macOS runner, on both images, so the painted check failed the self-tests and npm and PyPI were not published (ZANZIBAR-63). The GitHub release is a pre-release with its assets, and omnisnap.org names rc.3 with Safari listed as failed. Superseded by 3.8.
+
+- [ ] 3.8 The candidate `v0.2.0-rc.4` (owner's call, 2026-11-28, ZANZIBAR-67): rc.3's code plus the retake of unpainted screenshots, and the bump to rc.4.
+  - Diagnosis run 46165615017 (branch `diagnose-safari-paint`, 6 jobs on both images, Safari 27.2): Safari's window held no text in every job, a screen capture included; turning off `WebKitDebugAcceleratedDrawingEnabled`, or an element screenshot of `<html>`, painted 60 of 60 text boxes in every job (backlog B17).
+  - `drivers.ElementScreenshotter`, implemented by the Classic session (`ElementScreenshot` stitches `GET /element/{id}/screenshot` of `<html>`); `capture.Evidence` retakes a screenshot that fails the painted check with it, keeps a painted retake with a `shotNote`, and fails as before otherwise. Tests: `TestElementScreenshotStitchesHTML` (transcript), `TestPageRetakesUnpaintedWithElementScreenshots` (fake), and the conformance subtest "element screenshots stitch the page with its text" (passes on WebKitGTK locally; both were checked to fail when the fallback or the scroll is broken).
+  - The release notes ship in `docs/release-notes/v0.2.0-rc.4.md`.
+
+  Verify: the pull request's CI is green, the macOS conformance job included (its runner has the fault, so the new subtest checks the retake path for real); after the owner tags it, the release run is green with every job and its Safari screenshots show the pages; npm `latest` is `0.2.0-rc.4` on all six packages and PyPI lists `0.2.0rc4`; omnisnap.org shows Safari screenshots and no `null`. Record the run IDs here.
+  - PR #25, 2026-11-28: all checks green on 3ad7c36 (CI 46173869634). On macOS (image 20261123.0526, Safari 27.2) the subtest "element screenshots stitch the page with its text" ran and passed, so element screenshots stitch in place with their text in real Safari. Safari's window painted in this run: the report self-test (46173869654, which runs the released rc.3 binary) captured Safari `ok` with no `shotNote`. So the retake path in capture was not exercised on a runner with the fault; the unit tests cover it.
 
 ## 4. The stable `v0.2.0`
 
@@ -70,7 +79,7 @@
   - the roadmap's M2 row says "shipped as `0.2.0`", and the `v1` line says that its criteria are not decided yet
   - the `SPEC-ci-action.md` decision log records "stable `0.2.0`, not `0.1.0`, not `v1`" with the reasons
 
-  Verify: `go run ./tools/release --version v0.2.0 --dry-run --stage` passes; `git grep -n -e '0\.2\.0-rc\.3' -e '0\.2\.0rc3' -e '--pre'` finds only history text; `git diff v0.2.0-rc.3 -- '*.go' '*.js' .github/workflows` shows only version-string lines.
+  Verify: `go run ./tools/release --version v0.2.0 --dry-run --stage` passes; `git grep -n -e '0\.2\.0-rc\.4' -e '0\.2\.0rc4' -e '--pre'` finds only history text; `git diff v0.2.0-rc.4 -- '*.go' '*.js' .github/workflows` shows only version-string lines.
 - [ ] 4.3 The owner merges and pushes `v0.2.0`. Verify: the release run is green with every job, and the GitHub release is "Latest" and not a pre-release (`gh release view v0.2.0 --json isPrerelease,isLatest`). Record the run ID here.
 - [ ] 4.4 Check the spec's scenarios:
   - plain `pip install omnisnap` and `npm i omnisnap` install `0.2.0` on Linux, Windows and macOS (the walkthrough or a by-hand run on each);
