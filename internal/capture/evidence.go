@@ -2,9 +2,11 @@ package capture
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"math"
+	"strings"
 
 	"github.com/GerMP21/Omnisnap/assets/inject"
 	"github.com/GerMP21/Omnisnap/internal/drivers"
@@ -27,16 +29,11 @@ import (
 func Evidence(ctx context.Context, s drivers.Session, o Options, c *schema.Capture, base string) error {
 	w := min(int(math.Ceil(math.Max(float64(c.Meta.VW), float64(c.Meta.DocW)))), maxShotW)
 	h := min(c.Meta.DocH, maxShotH)
-	stepCtx, cancel := context.WithTimeout(ctx, o.scriptTimeout())
-	png, err := s.Screenshot(stepCtx, drivers.Rect{Width: float64(w), Height: float64(h)})
-	cancel()
-	if err != nil {
-		return fmt.Errorf("screenshot: %w", err)
-	}
 	// A browser that laid the page out but painted none of its text made no
 	// evidence (backlog B17): fail before the re-measure and the probes.
-	if err := checkPainted(png, c.Root); err != nil {
-		return fmt.Errorf("screenshot: %w", err)
+	png, shotNote, err := shoot(ctx, s, o, c.Root, drivers.Rect{Width: float64(w), Height: float64(h)})
+	if err != nil {
+		return err
 	}
 	var post schema.Capture
 	if err := evaluateJSON(ctx, s, o, inject.Extract, &post); err != nil {
@@ -52,11 +49,18 @@ func Evidence(ctx context.Context, s drivers.Session, o Options, c *schema.Captu
 		}
 	}
 	m := &c.Meta
+	var notes []string
+	if shotNote != "" {
+		notes = append(notes, shotNote)
+	}
 	// Assert the viewport the page really got (Task 24): a window that could
 	// not be sized changes every vh unit and vw line break, so it is recorded
 	// in the capture instead of being silently measured.
 	if vp := o.viewport(); m.VW != vp.Width || m.VH != vp.Height {
-		m.ShotNote = fmt.Sprintf("viewport could only be sized to %dx%d", m.VW, m.VH)
+		notes = append(notes, fmt.Sprintf("viewport could only be sized to %dx%d", m.VW, m.VH))
+	}
+	if len(notes) > 0 {
+		m.ShotNote = strings.Join(notes, "; ")
 	}
 	m.Post = schema.Post{DocH: post.Meta.DocH, Nodes: post.Meta.Nodes}
 	m.Probes = probes
@@ -65,4 +69,45 @@ func Evidence(ctx context.Context, s drivers.Session, o Options, c *schema.Captu
 		_, err := f.Write(png)
 		return err
 	})
+}
+
+// elementShotNote is the capture's shotNote when its screenshot came from
+// element screenshots.
+const elementShotNote = "the window screenshot held none of the page's text: taken with element screenshots of <html>"
+
+// shoot takes the screenshot of clip and applies the not-painted rule. A
+// screenshot that holds none of the page's text is taken again through
+// element screenshots when the session has them (backlog B17, ZANZIBAR-67):
+// on macOS runner VMs Safari's window drew no text while its element
+// screenshots of <html> did. note is elementShotNote when the retake was
+// used; a retake that is still unpainted fails the capture as before.
+func shoot(ctx context.Context, s drivers.Session, o Options, root schema.Node, clip drivers.Rect) (shot []byte, note string, err error) {
+	stepCtx, cancel := context.WithTimeout(ctx, o.scriptTimeout())
+	shot, err = s.Screenshot(stepCtx, clip)
+	cancel()
+	if err != nil {
+		return nil, "", fmt.Errorf("screenshot: %w", err)
+	}
+	unpainted := checkPainted(shot, root)
+	if unpainted == nil {
+		return shot, "", nil
+	}
+	es, ok := s.(drivers.ElementScreenshotter)
+	if !ok || !errors.Is(unpainted, ErrUnpainted) {
+		return nil, "", fmt.Errorf("screenshot: %w", unpainted)
+	}
+	stepCtx, cancel = context.WithTimeout(ctx, o.scriptTimeout())
+	retake, err := es.ElementScreenshot(stepCtx, clip)
+	cancel()
+	if err == nil {
+		err = checkPainted(retake, root)
+	}
+	switch {
+	case err == nil:
+		return retake, elementShotNote, nil
+	case errors.Is(err, ErrUnpainted):
+		return nil, "", fmt.Errorf("screenshot: %w, and none in its element screenshots", unpainted)
+	default:
+		return nil, "", fmt.Errorf("screenshot: %w; element screenshot: %v", unpainted, err)
+	}
 }

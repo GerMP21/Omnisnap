@@ -12,7 +12,10 @@ import (
 	"github.com/GerMP21/Omnisnap/internal/drivers"
 )
 
-var _ drivers.Session = (*Session)(nil)
+var (
+	_ drivers.Session              = (*Session)(nil)
+	_ drivers.ElementScreenshotter = (*Session)(nil)
+)
 
 // Session is one WebDriver Classic session: a browser tab.
 type Session struct {
@@ -230,6 +233,45 @@ func (s *Session) viewportShot(ctx context.Context) ([]byte, error) {
 // Screenshot returns a PNG of clip (document coordinates) by scrolling and
 // stitching viewport screenshots: Classic cannot capture beyond the viewport.
 func (s *Session) Screenshot(ctx context.Context, clip drivers.Rect) ([]byte, error) {
+	return s.stitched(ctx, clip, s.viewportShot)
+}
+
+// webElementKey names an element reference in a WebDriver reply (W3C
+// WebDriver, "Elements").
+const webElementKey = "element-6066-11e4-a52e-4f735466cecf"
+
+// ElementScreenshot is Screenshot through element screenshots of <html>
+// instead of the window: safaridriver's viewport screenshot captures the
+// window, its element screenshot is painted by the web process. On macOS
+// runner VMs Safari's window drew no text while its element screenshots did
+// (backlog B17, run 46165615017). Each frame is the part of <html> in the
+// viewport, so the frames stitch like viewport screenshots.
+func (s *Session) ElementScreenshot(ctx context.Context, clip drivers.Rect) ([]byte, error) {
+	var ref map[string]string
+	err := s.command(ctx, http.MethodPost, "/element", map[string]any{"using": "css selector", "value": "html"}, &ref)
+	if err != nil {
+		return nil, err
+	}
+	id := ref[webElementKey]
+	if id == "" {
+		return nil, fmt.Errorf("classic: element screenshot: no element reference in %v", ref)
+	}
+	return s.stitched(ctx, clip, func(ctx context.Context) ([]byte, error) {
+		var b64 string
+		if err := s.command(ctx, http.MethodGet, "/element/"+id+"/screenshot", nil, &b64); err != nil {
+			return nil, err
+		}
+		png, err := base64.StdEncoding.DecodeString(b64)
+		if err != nil {
+			return nil, fmt.Errorf("classic: element screenshot: %w", err)
+		}
+		return png, nil
+	})
+}
+
+// stitched scrolls the page and stitches the frames frame takes into a PNG
+// of clip, scaled to CSS px.
+func (s *Session) stitched(ctx context.Context, clip drivers.Rect, frame drivers.ShotFunc) ([]byte, error) {
 	vh := s.vh
 	if vh == 0 {
 		vp, err := s.measure(ctx)
@@ -242,7 +284,7 @@ func (s *Session) Screenshot(ctx context.Context, clip drivers.Rect) ([]byte, er
 		s.dpr = 1
 	}
 	shot := func(ctx context.Context) ([]byte, error) {
-		png, err := s.viewportShot(ctx)
+		png, err := frame(ctx)
 		if err != nil {
 			return nil, err
 		}

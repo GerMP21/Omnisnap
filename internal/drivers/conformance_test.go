@@ -50,6 +50,23 @@ html,body{margin:0;padding:0}
 #c{position:absolute;left:10px;top:400px;width:360px;height:40px;background:#ccc}
 </style></head><body><div id="a"></div><div id="b"></div><div id="c"></div></body></html>`)
 	})
+	// Text in every band of three viewports, and a black bar 20 px tall at
+	// the top of each band, at x = 200 * band: the bars find each frame's
+	// place, the text checks the engine painted it (backlog B17: Safari's window drew fills but no
+	// text on macOS runner VMs).
+	mux.HandleFunc("/text.html", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		var b strings.Builder
+		b.WriteString(`<!doctype html><html><head><style>html,body{margin:0;background:#fff}
+.band{position:relative;height:800px}.bar{height:20px;width:100px;background:#000;position:relative}
+p{margin:0;padding:20px 40px;font:bold 40px sans-serif;color:#000}</style></head><body>`)
+		for i := range 3 {
+			fmt.Fprintf(&b, `<div class="band"><div class="bar" style="left:%dpx"></div>`, 200*i)
+			fmt.Fprintf(&b, `<p>Band %d: the quick brown fox</p><p>jumps over the lazy dog %d</p></div>`, i, i)
+		}
+		b.WriteString(`</body></html>`)
+		fmt.Fprint(w, b.String())
+	})
 	mux.HandleFunc("/tall.html", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		fmt.Fprint(w, `<!doctype html><html><head><style>html,body{margin:0}#tall{height:5000px;background:linear-gradient(red,blue)}</style></head><body><div id="tall"></div></body></html>`)
@@ -476,6 +493,62 @@ func TestConformance(t *testing.T) {
 				}
 				if img.Bounds().Dx() != int(doc[0]) || img.Bounds().Dy() != int(doc[1]) {
 					t.Errorf("screenshot %v; want %vx%v", img.Bounds(), doc[0], doc[1])
+				}
+			})
+			t.Run("element screenshots stitch the page with its text", func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+				defer cancel()
+				s := h.newSess(t, ctx)
+				defer closeSession(t, s)
+				es, ok := s.(drivers.ElementScreenshotter)
+				if !ok {
+					t.Skip("this session has no element screenshots")
+				}
+				if _, err := s.SetViewport(ctx, 1280, 800, 1); err != nil {
+					t.Fatal(err)
+				}
+				if err := s.Navigate(ctx, srv.URL+"/text.html"); err != nil {
+					t.Fatal(err)
+				}
+				shot, err := es.ElementScreenshot(ctx, drivers.Rect{Width: 1280, Height: 2400})
+				if err != nil {
+					t.Fatal(err)
+				}
+				img, err := png.Decode(bytes.NewReader(shot))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if b := img.Bounds(); b.Dx() != 1280 || b.Dy() != 2400 {
+					t.Fatalf("element screenshot %v; want 1280x2400", b)
+				}
+				dark := func(x, y int) bool {
+					r, g, b, _ := img.At(x, y).RGBA()
+					return r>>8 < 96 && g>>8 < 96 && b>>8 < 96
+				}
+				for band := range 3 {
+					top := 800 * band
+					// The bar: dark at x = 200*band + 50, rows top..top+19, and
+					// nowhere else in that row; white below it.
+					for other := range 3 {
+						if got := dark(200*other+50, top+10); got != (other == band) {
+							t.Errorf("band %d: dark at x=%d, y=%d is %v: the frames did not stitch in place", band, 200*other+50, top+10, got)
+						}
+					}
+					if dark(200*band+50, top+30) {
+						t.Errorf("band %d: the bar runs past y=%d", band, top+20)
+					}
+					// The text: some dark pixels in its two lines (y top+20..top+220).
+					n := 0
+					for y := top + 25; y < top+215; y++ {
+						for x := 40; x < 900; x++ {
+							if dark(x, y) {
+								n++
+							}
+						}
+					}
+					if n < 1000 {
+						t.Errorf("band %d: %d dark pixels in the text; the element screenshot painted no text", band, n)
+					}
 				}
 			})
 			t.Run("typed errors", func(t *testing.T) {

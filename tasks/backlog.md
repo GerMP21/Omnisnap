@@ -889,7 +889,7 @@ start time as a reused id (`internal/process/terminate_windows_test.go`).
 
 ## B17: A browser that paints nothing is compared as if it had captured the page
 
-**Status:** in progress (2026-11-27), fixed for `v0.2.0-rc.3` (owner's call, ZANZIBAR-58; change `release-v0-2-0`, task 3.7). Done when rc.3's release run is green with Safari screenshots that show the pages, and omnisnap.org shows them.
+**Status:** in progress (2026-11-28). The painted check shipped in `v0.2.0-rc.3` (ZANZIBAR-58), whose release run then found Safari blank on every macOS runner (ZANZIBAR-63). The retake through element screenshots is for `v0.2.0-rc.4` (ZANZIBAR-67; change `release-v0-2-0`, task 3.8). Done when rc.4's release run is green with Safari screenshots that show the pages, and omnisnap.org shows them.
 
 ### Problem
 
@@ -917,13 +917,48 @@ their visible text boxes (the wiki's collapsed sidebar is the low end); the
 five blank Safari captures in 0%. All 31 good captures pass the Go check and
 all 5 blank ones fail.
 
-Not addressed: why that image's Safari paints nothing. Every Safari job on
-20261117.0516.1 was blank (3 of 3, among them Action self-test 45872276142,
-which passed on 2026-11-26) and every one on 20261123.0526.1 painted; both
-run macOS 26.7.2 (25G332), and the image notes list no Safari or WebKit
-change. The DOM is identical in good and blank captures, so only drawing
-fails. The owner chose not to investigate further (2026-11-27): the check
-makes it a visible failure, and re-running the job is the remedy.
+### Cause and the retake (rc.4)
+
+The owner first chose re-running over investigating (ZANZIBAR-61). Then
+rc.3's release run 46070636019 found Safari blank in all three attempts, on
+both images, including 20261123.0526.1, which had painted the day before.
+So the owner reversed the call and asked for a workaround (ZANZIBAR-64).
+
+A public project hit the same symptom on the same runners
+(CharlExMachina/liquid-glass-electron PR #13) and got Safari painting by
+turning off GPU drawing with `defaults`. The diagnosis run 46165615017
+(branch `diagnose-safari-paint`) had 6 jobs, 1 on 20261117.0516.1 and 5 on
+20261123.0526.1, all with Safari 27.2 (21625.2.8.18.4). The plain capture
+was blank (0 of 60) in every job, and so was a screen capture of the real
+display: Safari's window really holds no text.
+
+Two changes painted 60 of 60 in every job:
+- `WebKitDebugAcceleratedDrawingEnabled = NO`, in Safari's domain or the
+  global one, written before Safari starts.
+- An element screenshot of `<html>`, with no setting changed. The web
+  process paints it, not the window. It differs from the first fix by up to
+  12 levels on 2.7% of the pixels.
+
+Nothing else helped: waiting, focus, activation, reload, resize, a window
+smaller or larger than the screen, killing WebKit's GPU process, a
+relaunch, other browsers, restarting coreaudiod, and the GPU-process,
+display-list, compositing and canvas keys. The system WebKit in a plain
+WKWebView painted. The fault is in Safari's accelerated (IOSurface) layer
+drawing on the VM's paravirtual GPU.
+
+The owner chose the element screenshot (ZANZIBAR-67), because it changes
+nothing on the user's Mac. When the painted check fails and the session
+has element screenshots (the Classic driver: Safari, WebKitGTK), `Evidence`
+takes the screenshot again through element screenshots of `<html>`,
+stitched like the window ones, and checks it again. A painted retake is
+kept, with `shotNote` "the window screenshot held none of the page's text:
+taken with element screenshots of `<html>`", which the report lists among
+its notes. An unpainted retake fails the capture as before.
+
+Not addressed:
+- canvas and WebGL stay blank in a retake on a machine with the fault (the
+  diagnosis's `mini` page);
+- why the VM's GPU path fails, which is Apple's and GitHub's to fix.
 
 ## B18: The report viewer prints "null" in each screenshot pane
 

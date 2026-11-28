@@ -54,6 +54,15 @@ type FailedRequest struct {
 	Err string `json:"err"` // the engine's error text, e.g. net::ERR_BLOCKED_BY_CLIENT
 }
 
+// ElementScreenshotter is a session that can also take its screenshot
+// through element screenshots of <html>, which some engines paint by another
+// path than the window. Capture retakes a screenshot that holds none of the
+// page's text with it (backlog B17); WebDriver Classic sessions have it.
+type ElementScreenshotter interface {
+	// ElementScreenshot returns a PNG of clip, in document coordinates.
+	ElementScreenshot(ctx context.Context, clip Rect) ([]byte, error)
+}
+
 // Capabilities are the optional features of a session.
 type Capabilities struct {
 	Preload            bool // AddPreloadScript works
