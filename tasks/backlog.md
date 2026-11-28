@@ -889,7 +889,7 @@ start time as a reused id (`internal/process/terminate_windows_test.go`).
 
 ## B17: A browser that paints nothing is compared as if it had captured the page
 
-**Status:** in progress (2026-11-28). The painted check shipped in `v0.2.0-rc.3` (ZANZIBAR-58), whose release run then found Safari blank on every macOS runner (ZANZIBAR-63). The retake through element screenshots is for `v0.2.0-rc.4` (ZANZIBAR-67; change `release-v0-2-0`, task 3.8). Done when rc.4's release run is green with Safari screenshots that show the pages, and omnisnap.org shows them.
+**Status:** done (2026-11-28). The painted check shipped in `v0.2.0-rc.3` (ZANZIBAR-58), whose release run then found Safari blank on every macOS runner (ZANZIBAR-63). The retake through element screenshots shipped in `v0.2.0-rc.4` (ZANZIBAR-67; change `release-v0-2-0`, task 3.8): its release run 46175620749 met the blank window again, retook every Safari capture, and went green; omnisnap.org shows the Safari pages.
 
 ### Problem
 
@@ -962,7 +962,7 @@ Not addressed:
 
 ## B18: The report viewer prints "null" in each screenshot pane
 
-**Status:** in progress (2026-11-27), fixed for `v0.2.0-rc.3` (ZANZIBAR-57).
+**Status:** done (2026-11-28). Fixed in `v0.2.0-rc.3` (ZANZIBAR-57); the omnisnap.org demo, deployed by rc.4's release run, renders with no `null`.
 
 `internal/viewer/app.js` handed `renderDynamicOverlay(...)` and
 `renderBox(...)` to the native `Element.append`, which turns a `null` (no

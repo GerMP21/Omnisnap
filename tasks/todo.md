@@ -1219,7 +1219,7 @@ lanes (2, 23), the wrapper publishes (83, 84) and the crawl and model decision
 - [ ] `v0.2.0` released from the candidate's code plus the bump: "Latest" on GitHub, `pip install omnisnap` and `npm i omnisnap` install it on all three OSes, `omnisnap.org` names it
 **Verification:**
 - [x] `go run ./tools/release --version v0.2.0-rc.1 --dry-run` and `--version v0.2.0 --dry-run` build (review, 2026-11-26)
-- [ ] `v0.2.0-rc.4` released: release run green with every job and Safari screenshots that show the pages; npm `latest` and PyPI `0.2.0rc4`; omnisnap.org without blank Safari panes or `null` (`release-v0-2-0` task 3.8; rc.3's release run 46070636019 failed on blank Safari, task 3.7)
+- [x] `v0.2.0-rc.4` released: release run green with every job and Safari screenshots that show the pages; npm `latest` and PyPI `0.2.0rc4`; omnisnap.org without blank Safari panes or `null` (`release-v0-2-0` task 3.8; rc.3's release run 46070636019 failed on blank Safari, task 3.7). Done 2026-11-28: release run 46175620749 green, Safari's captures taken through the retake, npm and PyPI checked, `npx` and `pip` print the version
 - [ ] `git diff v0.2.0-rc.4 v0.2.0` touches no Go, JavaScript or workflow logic
 **Dependencies:** Tasks 91, 92, 93, 94
 **Files likely touched:** the version files (Release-Process step 1), `README.md`, `packages/pypi/README.md`, `docs/release-notes/v0.2.0.md`, `specs/SPEC-ci-action.md`
