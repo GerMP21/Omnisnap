@@ -57,7 +57,8 @@ func run(out, version string, dry, stage bool) error {
 		// Staging is for publishing: npm and PyPI must carry the tag's own
 		// version, or the packages go out under the previous one (the
 		// v0.1.0-rc.6 tag was cut before its bump, and its package files
-		// still said rc.5). Checked before anything is built.
+		// still said rc.5). The Action's version pins are checked with
+		// them (backlog B25). Checked before anything is built.
 		if err := checkPackageVersions(".", version); err != nil {
 			return err
 		}
@@ -264,7 +265,11 @@ func packageVersions(tag string) (npm, pypi string, err error) {
 
 // checkPackageVersions reports every package file under root whose version is
 // not the tag's: the six npm package.json files (and the main package's pins
-// on the platform packages), pyproject.toml and the Python __version__.
+// on the platform packages), pyproject.toml and the Python __version__. It
+// also checks the three files that pin the tag itself (backlog B25): the
+// `version` input's default in action/action.yml and in
+// .github/workflows/report.yml, and the report-comment.yml@<tag> ref of the
+// fork comment template.
 func checkPackageVersions(root, tag string) error {
 	npm, pypi, err := packageVersions(tag)
 	if err != nil {
@@ -310,9 +315,63 @@ func checkPackageVersions(root, tag string) error {
 		}
 		wrong(f.path, "version", string(m[1]), pypi)
 	}
+	for _, path := range []string{
+		filepath.Join(root, "action", "action.yml"),
+		filepath.Join(root, ".github", "workflows", "report.yml"),
+	} {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		got, ok := versionDefault(string(b))
+		if !ok {
+			problems = append(problems, path+": no version default found")
+			continue
+		}
+		wrong(path, "the version input's default", got, tag)
+	}
+	template := filepath.Join(root, ".github", "workflow-templates", "omnisnap-fork-comment.yml")
+	b, err := os.ReadFile(template)
+	if err != nil {
+		return err
+	}
+	if m := regexp.MustCompile(`report-comment\.yml@(\S+)`).FindSubmatch(b); m == nil {
+		problems = append(problems, template+": no report-comment.yml@<tag> ref found")
+	} else {
+		wrong(template, "the report-comment.yml ref", string(m[1]), tag)
+	}
 	if len(problems) > 0 {
 		sort.Strings(problems)
-		return errors.New("the packages do not carry " + tag + " (bump them before tagging):\n  " + strings.Join(problems, "\n  "))
+		return errors.New("the package files and the Action pins do not carry " + tag + " (bump them before tagging):\n  " + strings.Join(problems, "\n  "))
 	}
 	return nil
+}
+
+// versionDefault returns the default of the first input named `version` in a
+// workflow or action file: the `default:` line indented deeper than the
+// `version:` key, before the indentation comes back to it. A line scan, since
+// RE2 cannot follow indentation and the tool reads no YAML.
+func versionDefault(yml string) (string, bool) {
+	lines := strings.Split(yml, "\n")
+	indent := func(l string) int { return len(l) - len(strings.TrimLeft(l, " ")) }
+	for i, l := range lines {
+		if strings.TrimSpace(l) != "version:" {
+			continue
+		}
+		key := indent(l)
+		for _, m := range lines[i+1:] {
+			t := strings.TrimSpace(m)
+			if t == "" || strings.HasPrefix(t, "#") {
+				continue
+			}
+			if indent(m) <= key {
+				break
+			}
+			if v, ok := strings.CutPrefix(t, "default:"); ok {
+				return strings.Trim(strings.TrimSpace(v), `"'`), true
+			}
+		}
+		return "", false
+	}
+	return "", false
 }

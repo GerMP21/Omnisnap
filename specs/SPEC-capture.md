@@ -31,7 +31,7 @@ For every page of a job and every engine, produce a **comparable** capture: the 
     design, so only the timeout/navigation rules apply);
   - an engine that failed run a skips its run b (a capture that fails the painted check is a failed run like any other: it lists as `capture failed` and counts toward exit 3);
   - a browser or page crash (any page, live or planted): the engine's browser is relaunched and the run retried once. A second crash, or a browser that does not start again, takes the engine out of the job with one message naming the crash (a progress `engine` event with status `failed`); its later captures are recorded as skipped (`<engine>-<run>.error.txt`, so each result names the crash, `--resume` counts them as attempted and `--retry-failed` takes them again), and the other engines go on. A lost baseline does not make a page unreachable (the crash is the browser's, not the page's). Decided by the owner, 2026-11-19 (Task 89).
-- **Resume**: a page counts as done when every engine was attempted to the end (run b captured or failed); `--resume` skips done pages and pages marked unreachable (`--retry-failed` retries them).
+- **Resume**: a page counts as done when every engine was attempted to the end (run b captured or failed); `--resume` skips done pages and pages marked unreachable. `--retry-failed` takes again the failed captures of a page and the later runs their failure skipped (a crash-lost engine's captures included), as well as unreachable pages; finished captures are kept.
 
 ### Fonts
 

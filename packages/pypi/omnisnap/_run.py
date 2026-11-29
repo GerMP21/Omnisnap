@@ -38,7 +38,7 @@ def _platform_key() -> str:
 
 
 def resolve_binary() -> str:
-    """The binary inside the wheel for this platform, then OMNISNAP_BINARY,
+    """OMNISNAP_BINARY, then the binary inside the wheel for this platform,
     then PATH."""
     override = os.environ.get("OMNISNAP_BINARY")
     if override:
@@ -99,7 +99,7 @@ def _job_of(**opts: Any) -> dict[str, Any]:
         job["pages"].append({"url": page} if isinstance(page, str) else dict(page))
     if opts.get("engines"):
         job["engines"] = list(opts["engines"])
-    for key in ("baseline", "runs", "viewport", "timeouts", "probes", "font_parity"):
+    for key in ("baseline", "runs", "viewport", "timeouts", "probes", "font_parity", "neutral"):
         value = opts.get(key)
         if value is None:
             continue
@@ -119,12 +119,18 @@ def run(
     probes: bool | None = None,
     font_parity: bool | None = None,
     allow_small_pages: bool = False,
+    max_browsers: int | None = None,
+    neutral: bool | None = None,
     on_progress: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
     """Capture and compare a job; returns the parsed summary.json.
 
     allow_small_pages: do not treat a page under 50 elements as a bot wall
     (planted and test pages are small by design).
+    max_browsers: browsers alive at once (`--max-browsers`, default 3); more
+    engines run in groups. The binary validates it.
+    neutral: the job's `neutral` field (fresh profiles, branded blocking
+    disabled where possible).
     """
     pages = list(pages)
     if not pages:
@@ -134,12 +140,16 @@ def run(
     job_path = destination / "omnisnap-job.json"
     job_path.write_text(json.dumps(
         _job_of(pages=pages, engines=engines, baseline=baseline, runs=runs, viewport=viewport,
-                timeouts=timeouts, probes=probes, font_parity=font_parity),
+                timeouts=timeouts, probes=probes, font_parity=font_parity, neutral=neutral),
         indent=1,
     ), encoding="utf-8")
     args = ["run", str(job_path), "--json", "--out", str(destination)]
     if allow_small_pages:
         args.append("--allow-small-pages")
+    # The live-browser cap is a property of the machine, so a flag and not a
+    # job field. The binary validates it (exit 1 naming the flag).
+    if max_browsers is not None:
+        args += ["--max-browsers", str(max_browsers)]
     run_binary(args, on_progress)
     return json.loads((destination / "summary.json").read_text(encoding="utf-8"))
 

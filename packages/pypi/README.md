@@ -13,6 +13,12 @@ summary = run(pages=["http://localhost:3000/"], engines=["chrome", "firefox"],
 print([(r["engine"]["engine"], r["stats"]["report"]) for r in summary["results"]])
 ```
 
+Keyword options beyond the job's own fields: `allow_small_pages=True` passes
+`--allow-small-pages` (pages under 50 elements are not bot walls),
+`max_browsers` passes `--max-browsers` (browsers alive at once, default 3; more
+engines run in groups), and `neutral` sets the job's `neutral` field (fresh
+profiles, branded blocking disabled where possible).
+
 The binary comes from the wheel for this platform, then `OMNISNAP_BINARY`, then
 `PATH`. Errors are `OmnisnapError` with `code` and `stderr`; findings never
 raise.

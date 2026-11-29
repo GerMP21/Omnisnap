@@ -38,11 +38,13 @@ summary = run(pages=["http://localhost:3000/"], engines=["chrome", "firefox"], o
 
 `allowSmallPages: true` / `allow_small_pages=True` passes `--allow-small-pages`: planted and test pages are under 50 elements by design, and without it the binary takes them for bot walls (26 of the 31 planted pages came back unreachable through `run()`, 2026-11-20).
 
+`maxBrowsers` / `max_browsers` passes `--max-browsers` (browsers alive at once; more engines run in groups; the binary validates the value). `neutral` sets the job's `neutral` field (fresh profiles, branded blocking disabled where possible). npm's `cwd` is the directory the binary starts in; `out` is still resolved against the caller's working directory.
+
 Also `browsers()`, `merge(bundles, out)`, `report(bundle)`. Errors: a typed error carrying the exit code and stderr; a non-zero exit is an error, findings are not.
 
 ### Types
 
-TypeScript declarations and Python `TypedDict`s are **generated** from the JSON Schemas (`SPEC-bundle-schema.md`) at build time; a CI check fails when they drift.
+The TypeScript declarations (`index.d.ts`) and the Python `TypedDict`s (`types.py`) are written by hand. Each wrapper's unit tests compare the field names of `Summary`, `Result` and `Cause` with `schema/summary.schema.json` (`SPEC-bundle-schema.md`), both ways: a field missing from the types or one the schema does not have fails. A schema change updates both type files in the same change.
 
 ### Test-runner helpers (optional, M2)
 
@@ -60,7 +62,7 @@ python tools/release/wheels.py --out dist-py            # the five platform whee
 
 ## Project structure
 
-`packages/npm/{omnisnap/, platforms/<os-arch>/}`, `packages/pypi/{omnisnap/, pyproject.toml}`, `packages/types/` (generated from `schema/`), `tools/release/`.
+`packages/npm/{omnisnap/, platforms/<os-arch>/}`, `packages/pypi/{omnisnap/, pyproject.toml}`, `tools/release/`.
 
 ## Code style
 
@@ -70,7 +72,7 @@ TypeScript (ESM, Node ≥ 20, no runtime dependencies) and Python (≥ 3.10, typ
 
 - **Unit:** job serialization; NDJSON parsing (partial lines, unknown event types ignored); error mapping; binary resolution; using a stub binary that replays recorded progress and summaries.
 - **Integration (CI, Linux, Windows and macOS):** install the packed tarball / wheel into a fresh project, run against the local planted server, assert the planted gates on the returned summary. The CI `packages` job stages the runner's binary into its platform package and platform wheel, installs them with no override (as published), runs `run()` over the 31 planted pages in Chrome and Firefox and checks the summary against SPEC-ground-truth.md's gates 1 and 2: Report-tier recall ≥ 90%, every page within its budget, 0 Report causes on controls and KB pages (`test/wrappers/check_summary.py`; a miss is named, and the bundles are uploaded). These are live captures on each runner's fonts, so a single miss is expected there (2026-11-20: `07-font` on Windows, `05-padding` on macOS) where the Linux goldens hold 24/24.
-- **Type drift check:** regenerate types from `schema/` and diff.
+- **Type field test:** each wrapper's unit tests compare the field names of the hand-written `Summary`, `Result` and `Cause` with `schema/summary.schema.json`, both ways.
 
 ## Boundaries
 
@@ -82,7 +84,7 @@ TypeScript (ESM, Node ≥ 20, no runtime dependencies) and Python (≥ 3.10, typ
 
 1. `npm install omnisnap` and `pip install omnisnap` on Windows, macOS and Linux need no compiler and no network beyond the registry; the API returns a valid summary for the planted job.
 2. Each platform package < 15 MB.
-3. Types generated from the schemas, with a passing drift check.
+3. Hand-written types whose field names match the summary schema, with a passing type field test in both wrappers.
 4. Progress events reach the callback in order, live (not only at the end).
 5. Names `omnisnap` claimed on npm and PyPI with placeholder releases before the announcement (one-pager open question).
 

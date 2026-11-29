@@ -53,30 +53,7 @@ const defaultMaxBrowsers = 3
 // (`omnisnap <url> --out x` and `omnisnap --out x <url>` alike).
 func parseArgs(args []string) (options, []string, error) {
 	o := options{maxBrowsers: defaultMaxBrowsers}
-	fs := flag.NewFlagSet("omnisnap", flag.ContinueOnError)
-	fs.SetOutput(io.Discard)
-	fs.StringVar(&o.engines, "engines", "", "engines to capture, comma separated (default: every discovered one)")
-	fs.StringVar(&o.baseline, "baseline", "", "baseline engine, a Blink browser (default chrome)")
-	fs.StringVar(&o.out, "out", "", "output directory (default ./omnisnap-out)")
-	fs.IntVar(&o.runs, "runs", 0, "captures per engine and page (default 2)")
-	fs.StringVar(&o.viewport, "viewport", "", "viewport WIDTHxHEIGHT (default 1280x800)")
-	fs.DurationVar(&o.timeout, "timeout", 0, "navigation timeout (default 30s)")
-	fs.BoolVar(&o.resume, "resume", false, "skip pages already captured to the end")
-	fs.BoolVar(&o.retryFailed, "retry-failed", false, "with --resume, retry pages marked unreachable")
-	fs.BoolVar(&o.allowSmall, "allow-small-pages", false, "do not treat a page under 50 elements as a bot wall (planted and lab pages)")
-	fs.BoolVar(&o.noAudit, "no-audit", false, "skip the single-engine layout audit")
-	fs.BoolVar(&o.neutral, "neutral", false, "fresh profile with branded browsers' blocking disabled where possible")
-	fs.BoolVar(&o.json, "json", false, "NDJSON progress on stdout, nothing else")
-	fs.BoolVar(&o.quiet, "quiet", false, "print only the report path and errors")
-	fs.BoolVar(&o.verbose, "verbose", false, "more detail on errors")
-	fs.Func("max-browsers", "browsers alive at once (default 3)", func(s string) error {
-		n, err := strconv.Atoi(s)
-		if err != nil || n < 1 {
-			return errors.New("want a whole number of 1 or more")
-		}
-		o.maxBrowsers = n
-		return nil
-	})
+	fs := runFlags(&o)
 	var pos []string
 	for {
 		if err := fs.Parse(args); err != nil {
@@ -91,6 +68,36 @@ func parseArgs(args []string) (options, []string, error) {
 	o.set = map[string]bool{}
 	fs.Visit(func(f *flag.Flag) { o.set[f.Name] = true })
 	return o, pos, nil
+}
+
+// runFlags defines the flags of `<url>` and `run` on o. The usage text
+// (help.go) lists every one of them (TestUsageListsEveryFlag).
+func runFlags(o *options) *flag.FlagSet {
+	fs := flag.NewFlagSet("omnisnap", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.StringVar(&o.engines, "engines", "", "engines to capture, comma separated (default: every discovered one)")
+	fs.StringVar(&o.baseline, "baseline", "", "baseline engine, a Blink browser (default chrome)")
+	fs.StringVar(&o.out, "out", "", "output directory (default ./omnisnap-out)")
+	fs.IntVar(&o.runs, "runs", 0, "captures per engine and page (default 2)")
+	fs.StringVar(&o.viewport, "viewport", "", "viewport WIDTHxHEIGHT (default 1280x800)")
+	fs.DurationVar(&o.timeout, "timeout", 0, "navigation timeout (default 30s)")
+	fs.BoolVar(&o.resume, "resume", false, "skip pages already captured to the end")
+	fs.BoolVar(&o.retryFailed, "retry-failed", false, "with --resume, retry failed captures and unreachable pages")
+	fs.BoolVar(&o.allowSmall, "allow-small-pages", false, "do not treat a page under 50 elements as a bot wall (planted and lab pages)")
+	fs.BoolVar(&o.noAudit, "no-audit", false, "skip the single-engine layout audit")
+	fs.BoolVar(&o.neutral, "neutral", false, "fresh profile with branded browsers' blocking disabled where possible")
+	fs.BoolVar(&o.json, "json", false, "NDJSON progress on stdout, nothing else")
+	fs.BoolVar(&o.quiet, "quiet", false, "print only the report path and errors")
+	fs.BoolVar(&o.verbose, "verbose", false, "more detail on errors")
+	fs.Func("max-browsers", "browsers alive at once (default 3)", func(s string) error {
+		n, err := strconv.Atoi(s)
+		if err != nil || n < 1 {
+			return errors.New("want a whole number of 1 or more")
+		}
+		o.maxBrowsers = n
+		return nil
+	})
+	return fs
 }
 
 // jobFromURLs builds the job of `omnisnap <url>...`.

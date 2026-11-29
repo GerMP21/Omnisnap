@@ -215,6 +215,25 @@ func TestResumePerGroup(t *testing.T) {
 	}
 }
 
+// Backlog B22 with engine groups: a failed capture in group 2 is retried, and
+// group 1, which has nothing to retry, captures nothing. (Every group still
+// launches its browsers before its pages are checked, as under --resume.)
+func TestResumeRetryFailedPerGroup(t *testing.T) {
+	m := &fakeMachine{browsers: fiveEngines()}
+	out := t.TempDir()
+	if code, _, stderr := run(t, m, "https://example.com/", "--out", out, "--quiet", "--runs", "1"); code != ExitOK {
+		t.Fatalf("first run: exit %d, %s", code, stderr)
+	}
+	replaceWithError(t, out, "example.com", "edge-a")
+	m.navs = nil
+	if code, _, stderr := run(t, m, "https://example.com/", "--out", out, "--quiet", "--runs", "1", "--resume", "--retry-failed"); code != ExitOK {
+		t.Fatalf("retry-failed: exit %d, %s", code, stderr)
+	}
+	if strings.Join(m.navs, ",") != "edge https://example.com/" {
+		t.Errorf("navigations %v; want only edge's failed capture", m.navs)
+	}
+}
+
 func TestOOMScoreAfterEverySession(t *testing.T) {
 	m := &fakeMachine{browsers: fiveEngines()}
 	if code, _, stderr := run(t, m, "https://example.com/", "--out", t.TempDir(), "--quiet"); code != ExitOK {

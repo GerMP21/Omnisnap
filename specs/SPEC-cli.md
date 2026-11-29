@@ -27,6 +27,8 @@ It finds the installed browsers, captures every engine, compares them, writes th
 | `omnisnap check-fonts` | font-parity pre-flight | M0 |
 | `omnisnap version` | version, schema versions, model version | M0 |
 
+Every command answers `--help` or `-h`, anywhere among its arguments, with its own usage on stdout and exit 0, before anything else runs (no leftover sweep, no discovery). `omnisnap help`, `omnisnap --help` and a URL with `--help` print the top-level usage, which lists every command and every flag.
+
 ### Flags (for `<url>` and `run`; job file values are overridden by flags)
 
 `--engines chrome,firefox,webkit` · `--baseline chrome` · `--out <dir>` (default `./omnisnap-out`) · `--runs 2` · `--viewport 1280x800` · `--neutral` · `--no-probes` (not implemented yet: the job file's `"probes": false` turns probes off) · `--no-audit` · `--timeout 30s` · `--resume` · `--retry-failed` · `--allow-small-pages` · `--max-browsers 3` (live browsers at once; more engines run in groups, `SPEC-process.md` Resources) · `--open` (open the report when done; default on for a TTY; not implemented yet) · `--json` (NDJSON progress on stdout, human output off) · `--quiet` · `--verbose`.
@@ -59,7 +61,7 @@ Standard library `flag` with subcommands (no CLI framework: ask first to add one
 
 ## Project structure
 
-`cmd/omnisnap/main.go` (only calls `cli.Main(os.Args, os.Stdout, os.Stderr) int`); `internal/cli/{root.go, run.go, browsers.go, report.go, merge.go, comment.go, install.go, warm.go, fonts.go, progress.go, exit.go}`.
+`cmd/omnisnap/main.go` (only calls `cli.Main(os.Args, os.Stdout, os.Stderr) int`); `internal/cli/{root.go, help.go, run.go, browsers.go, report.go, merge.go, comment.go, install.go, warm.go, fonts.go, progress.go, exit.go}`.
 
 ## Code style
 
@@ -69,7 +71,7 @@ Per conventions. `cli.Main` returns an exit code and never calls `os.Exit` (test
 
 - **Unit:** flag parsing, job/flag precedence, exit-code mapping, progress encoding (golden NDJSON), TTY vs non-TTY output.
 - **e2e (`e2e` tag):** `omnisnap run testdata/jobs/planted.json --json` produces a schema-valid bundle and the planted gates pass; `omnisnap <url>` on the local planted server with Chrome + Firefox; killed with SIGINT mid-run leaves no processes and a resumable bundle.
-- **Help text** snapshot tests.
+- **Help:** `TestEveryCommandAnswersHelp` (every command, with `--help` and `-h`, also after other arguments: exit 0, its usage on stdout, nothing on stderr, no discovery) and `TestUsageListsEveryFlag` (every flag of the `run`/`<url>` and `comment` flag sets, and each hand-parsed flag, is in its command's usage).
 
 ## Boundaries
 

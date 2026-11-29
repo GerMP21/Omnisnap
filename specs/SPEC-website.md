@@ -57,7 +57,9 @@ Every Omnisnap version string on `/` and in the docs names the release the site 
 
 ### Deploy
 
-- The site deploys when a release is published (the release workflow runs it after the assets are verified) and when a maintainer starts it by hand (from the newest published release by default, or a given tag). A push to `main` does not deploy.
+- The site deploys when a release is published (the release workflow runs it after the assets are verified) and when a maintainer starts it by hand. A push to `main` does not deploy.
+- A stable release always deploys. A candidate deploys only while no stable release is published: once one is, a candidate's release run skips the deploy with a notice, and the site keeps naming the stable release that `npm i omnisnap` and `pip install omnisnap` install.
+- A manual deploy without a tag uses the newest stable release, or the newest candidate while there is no stable release. A tag given by hand is deployed as given, candidate or not.
 - Without the Cloudflare credentials, the deploy skips with a warning before the demo capture, and the release still succeeds.
 
 ## Commands

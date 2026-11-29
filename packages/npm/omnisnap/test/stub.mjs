@@ -21,6 +21,12 @@ if (args[0] === 'browsers') {
 }
 
 if (args[0] === 'run') {
+  // As the binary: an invalid cap is a usage error (exit 1) naming the flag.
+  const cap = args.indexOf('--max-browsers');
+  if (cap >= 0 && !(Number(args[cap + 1]) >= 1)) {
+    process.stderr.write(`omnisnap: invalid value "${args[cap + 1]}" for flag -max-browsers: want a whole number of 1 or more\n`);
+    process.exit(1);
+  }
   progress('job', { pages: 1 });
   progress('pageStart', { slug: 'home' });
   progress('capture', { slug: 'home', engine: 'chrome', run: 'a', nodes: 42, ms: 12 });

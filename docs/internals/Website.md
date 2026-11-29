@@ -109,7 +109,7 @@ It isn't `on: release` because `release.yml` creates the release with the workfl
 
 - **`resolve`:**
   - Without `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` it warns, and the other jobs skip, before any capture.
-  - Otherwise it takes the given tag, or the newest release with a `SHA256SUMS` asset (the same choice `e2e-report.yml` makes, because the "latest release" endpoint leaves out prereleases).
+  - Otherwise it takes the given tag as given. Without one, it takes the newest non-draft stable release with a `SHA256SUMS` asset, or, while there is no stable release, the newest candidate with one. (`release.yml` calls it with the tag, and for a candidate only while no stable release is published.)
   - A tag without `site/index.html` predates the website build and is refused.
 - **`demo`:** calls [`report.yml`](https://github.com/GerMP21/Omnisnap/blob/main/.github/workflows/report.yml) with the four pages and the tag as `version`, the same path consumers use. It needs `pull-requests: write` only because `report.yml` declares it; outside a pull request it posts no comment.
 - **`site`:**

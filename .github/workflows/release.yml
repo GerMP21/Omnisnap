@@ -14,7 +14,9 @@
 #
 # The jobs (SPEC-ci-action.md, change run-self-tests-on-release):
 #
-#   release ----+--> deploy        omnisnap.org for the tag (deploy.yml)
+#   release ----+--> deploy        omnisnap.org for the tag (deploy.yml); a
+#               |                  candidate only while no stable release
+#               |                  exists (the release job's `site` output)
 #               +--> e2e-report    report.yml as a consumer calls it, with
 #               |                  the release's binary (e2e-report.yml)
 #   e2e-action  -----------------  the composite action on the planted suite,
@@ -60,6 +62,8 @@ jobs:
         shell: bash
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    outputs:
+      site: ${{ steps.site.outputs.site }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -125,10 +129,41 @@ jobs:
           curl -fsSL -O "$base/SHA256SUMS"
           curl -fsSL -O "$base/omnisnap_${TAG}_linux_amd64"
           sha256sum -c --ignore-missing SHA256SUMS
+      - name: Does omnisnap.org follow this tag
+        # A stable tag always moves the site. A candidate moves it only while
+        # no stable release is published, so a candidate after v0.2.0 does not
+        # point the site at a prerelease (backlog B23). The same rule as npm's
+        # `latest` in the packages job. --paginate runs --jq once per page, so
+        # the stable tags are listed and the first one kept.
+        id: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          case "$TAG" in
+            *-*)
+              stable=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+                --jq '.[] | select((.draft or .prerelease) | not) | .tag_name' | head -n 1)
+              if [ -n "$stable" ]; then
+                echo "site=false" >> "$GITHUB_OUTPUT"
+                echo "::notice::omnisnap.org stays on the stable release $stable; the candidate $TAG is not deployed"
+              else
+                echo "site=true" >> "$GITHUB_OUTPUT"
+                echo "omnisnap.org follows $TAG: no stable release is published yet"
+              fi
+              ;;
+            *)
+              echo "site=true" >> "$GITHUB_OUTPUT"
+              echo "omnisnap.org follows the stable release $TAG"
+              ;;
+          esac
 
   deploy:
     name: deploy omnisnap.org
     needs: release
+    # Skipped for a candidate once a stable release exists (the release job's
+    # "Does omnisnap.org follow this tag" step).
+    if: needs.release.outputs.site == 'true'
     # The deploy calls report.yml, which declares pull-requests: write; a
     # called workflow cannot be granted less than it declares.
     permissions:

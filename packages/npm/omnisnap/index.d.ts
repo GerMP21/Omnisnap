@@ -1,5 +1,6 @@
-// Generated from schema/*.schema.json by packages/types/generate.mjs; a drift
-// check in CI regenerates and diffs. Do not edit by hand.
+// Written by hand. The fields of Summary, Result and Cause are checked against
+// schema/summary.schema.json by test/api.test.mjs ("declarations match the
+// schema field names"): change them in the same change as the schema.
 export type Tier = 'report' | 'info';
 export type PageStatus = 'ok' | 'diverged' | 'failed' | 'unreachable';
 
@@ -24,6 +25,8 @@ export interface Cause {
   delta: Delta;
   kb: string | null;
   kbDetail?: { id: string; title: string; explanation: string; fix: string };
+  /** Hosts whose requests the engine blocked and that this element uses. */
+  blockedBy?: string[];
   evidence: Evidence;
   score: number | null;
   count: number;
@@ -67,6 +70,11 @@ export interface RunOptions {
   fontParity?: boolean;
   /** Do not treat a page under 50 elements as a bot wall (planted and test pages). */
   allowSmallPages?: boolean;
+  /** Browsers alive at once (`--max-browsers`, default 3); more engines run in groups. The binary validates it. */
+  maxBrowsers?: number;
+  /** The job's `neutral` field: fresh profiles, branded blocking disabled where possible. */
+  neutral?: boolean;
+  /** The directory the binary starts in. `out` is resolved against the caller's working directory, not this one. */
   cwd?: string;
   onProgress?: (event: unknown) => void;
 }

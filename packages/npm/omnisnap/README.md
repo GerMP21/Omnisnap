@@ -17,6 +17,14 @@ const summary = await run({
 console.log(summary.results.map((r) => `${r.engine.engine}: ${r.stats.report} to report`));
 ```
 
+Options beyond the job's own fields: `allowSmallPages` passes
+`--allow-small-pages` (pages under 50 elements are not bot walls),
+`maxBrowsers` passes `--max-browsers` (browsers alive at once, default 3; more
+engines run in groups), `neutral` sets the job's `neutral` field (fresh
+profiles, branded blocking disabled where possible), and `cwd` is the
+directory the binary starts in. `out` is resolved against your working
+directory, not `cwd`.
+
 The binary comes from the platform package (`@omnisnap/<os>-<arch>`), then
 `OMNISNAP_BINARY`, then `PATH`. Errors are `OmnisnapError` with `code` and
 `stderr`; findings never throw.

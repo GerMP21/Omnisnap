@@ -1060,7 +1060,7 @@ without `--neutral`, even when a warmed template was used. `ProfileWarm`
 
 ## B22: `--resume --retry-failed` does not retry failed captures of a reachable page
 
-**Status:** proposed (2026-11-29, documentation audit, History ZANZIBAR-93).
+**Status:** planned, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) for `v0.2.0-rc.6` (owner, 2026-11-29), tasks 2.1 to 2.4. Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
 
 ### Problem
 
@@ -1088,7 +1088,7 @@ unreachable, as its `--help` line says, and failed captures stay failed.
 
 ## B23: After a stable release, a candidate's release run redeploys omnisnap.org
 
-**Status:** proposed (2026-11-29, documentation audit, History ZANZIBAR-93). Fix after the `v0.2.0` tag (workflow logic is frozen until then) and before the next candidate is tagged.
+**Status:** planned, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) for `v0.2.0-rc.6` (owner, 2026-11-29), tasks 3.1 to 3.4. `v0.2.0-rc.6` is a new candidate, so the workflow logic may change in it. Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
 
 ### Problem
 
@@ -1115,7 +1115,7 @@ because every release so far was one).
 
 ## B24: `omnisnap <command> --help` fails with an unrelated error
 
-**Status:** proposed (2026-11-29, documentation audit, History ZANZIBAR-93).
+**Status:** planned, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) for `v0.2.0-rc.6` (owner, 2026-11-29), tasks 4.1 to 4.4. Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
 
 ### Problem
 
@@ -1145,7 +1145,7 @@ The top-level usage also leaves out `comment --limit`.
 
 ## B25: The release tool does not check the Action's version defaults
 
-**Status:** proposed (2026-11-29, documentation audit, History ZANZIBAR-93).
+**Status:** planned, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) for `v0.2.0-rc.6` (owner, 2026-11-29), tasks 5.1 to 5.3. Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
 
 ### Problem
 
@@ -1170,7 +1170,7 @@ catches them.
 
 ## B26: The npm and PyPI wrappers cannot set the browser cap or neutral mode
 
-**Status:** proposed (2026-11-29, documentation audit, History ZANZIBAR-93).
+**Status:** planned, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) for `v0.2.0-rc.6` (owner, 2026-11-29), tasks 6.1 to 6.3. Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
 
 ### Problem
 
@@ -1192,7 +1192,7 @@ the wrapper always runs with three live browsers and a normal profile. npm's
 
 ## B27: The wrapper types say they are generated, and nothing generates them
 
-**Status:** proposed (2026-11-29, documentation audit, History ZANZIBAR-93).
+**Status:** planned, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) for `v0.2.0-rc.6` (owner, 2026-11-29), tasks 6.4 and 6.5. The owner chose hand-written types checked by a field-name test against `summary.schema.json`, and no generator. Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
 
 ### Problem
 

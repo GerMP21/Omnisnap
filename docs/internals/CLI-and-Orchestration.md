@@ -4,7 +4,7 @@
 
 ## Commands
 
-From the usage text in [`root.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/root.go):
+From the usage text in [`help.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/help.go) (`omnisnap <command> --help` prints one line of it):
 
 | Command | Does | Code |
 |---|---|---|
@@ -12,7 +12,7 @@ From the usage text in [`root.go`](https://github.com/GerMP21/Omnisnap/blob/main
 | `omnisnap run <job.json> [flags]` | a job from a file; flags override it | [`root.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/root.go) |
 | `omnisnap report <bundle-dir>` | re-render `report.html` from a bundle's `summary.json` | [`report.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/report.go) |
 | `omnisnap merge <bundle-dir>... -o <dir> [--rename-hosts]` | one bundle from several machines | [`merge.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/merge.go) |
-| `omnisnap comment <merged-bundle> [--report-url U] [--run-url U]` | the PR comment as Markdown | [`comment.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/comment.go) |
+| `omnisnap comment <merged-bundle> [--report-url U] [--run-url U] [--limit N]` | the PR comment as Markdown | [`comment.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/comment.go) |
 | `omnisnap browsers [--json]` | discovery's result | [`browsers.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/browsers.go) |
 | `omnisnap check-fonts` | the font-parity table | [`fonts.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/fonts.go) |
 | `omnisnap warm <browser>` | warm a branded browser's template | [`warm.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/warm.go) |
@@ -23,7 +23,7 @@ Flags for `<url>` and `run`: `--engines`, `--baseline`, `--out`, `--runs`, `--vi
 
 ## How a job runs
 
-[`Main`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/root.go) sets up a context that SIGINT, SIGTERM and SIGHUP cancel, runs the **sweeper** before any command but `version` and `help` ([Process management](Process-Management)), and dispatches. `main` in [`cmd/omnisnap`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap/main.go) only calls `os.Exit(cli.Main(...))`, so every command is a function from arguments to an exit code, and tests call it directly.
+[`Main`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/root.go) sets up a context that SIGINT, SIGTERM and SIGHUP cancel, answers help first, runs the **sweeper** before any command but `version` ([Process management](Process-Management)), and dispatches. Help comes before the sweeper and before any parser: when the command is `help` or any argument is `-h`, `-help` or `--help` ([`wantsHelp`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/help.go)), it prints that command's usage (`commandUsage`; the top-level usage for a URL, a flag or `help`) and exits 0. The top-level usage is built from the same command list, and `TestUsageListsEveryFlag` checks that it names every flag. `main` in [`cmd/omnisnap`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap/main.go) only calls `os.Exit(cli.Main(...))`, so every command is a function from arguments to an exit code, and tests call it directly.
 
 For `<url>` and `run`, the job is built ([`jobFromURLs`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/options.go) or [`readJob`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/options.go), which reads strictly), the flags that were **set** override it ([`apply`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/options.go)), and [`runJob`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/run.go) runs:
 
@@ -69,8 +69,9 @@ The [`reporter`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/prog
 ## Source files
 
 - [`cmd/omnisnap/main.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap/main.go): the released binary's entry point: calls `cli.Main` and exits with its code
-- [`internal/cli/root.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/root.go): `Main`: command dispatch, the progress reporter choice, `omnisnap version`
-- [`internal/cli/options.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/options.go): flag parsing, building a job from URLs or reading a job file
+- [`internal/cli/root.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/root.go): `Main`: help, command dispatch, the progress reporter choice, `omnisnap version`
+- [`internal/cli/help.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/help.go): the usage text, one block per command, and `wantsHelp`
+- [`internal/cli/options.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/options.go): flag parsing (`runFlags` defines the `<url>`/`run` flags), building a job from URLs or reading a job file
 - [`internal/cli/run.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/run.go): `runJob` and `makePlan`: discovery, the plan, the engine groups, each page, the bundle
 - [`internal/cli/env.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/env.go): `canDrive` and `launch`: which engines can run here and how each starts
 - [`internal/cli/restart.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/restart.go): a session that can be relaunched after a crash

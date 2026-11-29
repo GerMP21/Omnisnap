@@ -72,7 +72,7 @@ A capture that fails with `ErrCrashed` is retried **once, in a fresh browser** (
 
 ### Resume
 
-`--resume` asks [`ResumeState`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/resume.go) per page: a page is done when every engine was attempted to the end (its last run captured or failed, or its run a failed), or when it is marked unreachable. Done pages are skipped. An error file counts as an attempt, unless `--retry-failed` asks for it again; that flag also retries unreachable pages.
+`--resume` asks [`ResumeState`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/resume.go) per page: a page is done when every engine was attempted to the end (its last run captured or failed, or its run a failed), or when it is marked unreachable. Done pages are skipped. An error file counts as an attempt, so a page whose failed captures all have error files is done. `ResumeState` also reports `Failed` when one of the engines has an error file. Under `--retry-failed`, the page loop in `runJob` lets a `Failed` or unreachable page through, and `Plan.done` treats each error file as not done, so only the failed runs (and the runs their failure skipped) are captured again. `writeCapture` replaces the error file, and finished captures are kept.
 
 ## Fonts
 

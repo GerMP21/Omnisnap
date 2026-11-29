@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/GerMP21/Omnisnap/internal/capture"
+	"github.com/GerMP21/Omnisnap/internal/discovery"
 	"github.com/GerMP21/Omnisnap/internal/schema"
 	"github.com/GerMP21/Omnisnap/internal/schema/schematest"
 )
@@ -288,6 +289,144 @@ func TestResumeSkipsUnreachableUnlessRetryFailed(t *testing.T) {
 	}
 	if len(m.navs) != 2 {
 		t.Errorf("navigations %v; want 2 (the retried page, both runs)", m.navs)
+	}
+}
+
+// replaceWithError turns <slug>/<capture>.json and .png into <capture>.error.txt,
+// as a failed capture leaves them.
+func replaceWithError(t *testing.T, out, slug string, captures ...string) {
+	t.Helper()
+	for _, c := range captures {
+		base := filepath.Join(out, slug, c)
+		for _, ext := range []string{".json", ".png"} {
+			if err := os.Remove(base + ext); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := os.WriteFile(base+".error.txt", []byte("navigation failed"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// modTimes records the modification time of every file in dir.
+func modTimes(t *testing.T, dir string) map[string]int64 {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	times := map[string]int64{}
+	for _, e := range entries {
+		info, err := e.Info()
+		if err != nil {
+			t.Fatal(err)
+		}
+		times[e.Name()] = info.ModTime().UnixNano()
+	}
+	return times
+}
+
+// Backlog B22: --retry-failed retries the failed captures of a reachable page,
+// and only those; --resume alone keeps skipping the page.
+func TestResumeRetriesFailedCaptures(t *testing.T) {
+	m := &fakeMachine{browsers: []discovery.Browser{blink("chromium"), gecko("firefox")}}
+	out := t.TempDir()
+	if code, _, stderr := run(t, m, "https://example.com/", "--out", out, "--quiet"); code != ExitOK {
+		t.Fatalf("first run: exit %d, %s", code, stderr)
+	}
+	slug := "example.com"
+	replaceWithError(t, out, slug, "firefox-b")
+	before := modTimes(t, filepath.Join(out, slug))
+
+	m.navs = nil
+	if code, _, stderr := run(t, m, "https://example.com/", "--out", out, "--quiet", "--resume"); code != ExitOK {
+		t.Fatalf("resume: exit %d, %s", code, stderr)
+	}
+	if len(m.navs) != 0 {
+		t.Errorf("--resume navigations %v; want none (the page is done)", m.navs)
+	}
+
+	m.navs = nil
+	if code, _, stderr := run(t, m, "https://example.com/", "--out", out, "--quiet", "--resume", "--retry-failed"); code != ExitOK {
+		t.Fatalf("retry-failed: exit %d, %s", code, stderr)
+	}
+	if len(m.navs) != 1 || !strings.HasPrefix(m.navs[0], "firefox ") {
+		t.Errorf("--retry-failed navigations %v; want one, firefox's failed run b", m.navs)
+	}
+	dir := filepath.Join(out, slug)
+	if _, err := os.Stat(filepath.Join(dir, "firefox-b.json")); err != nil {
+		t.Errorf("firefox-b.json not written: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "firefox-b.error.txt")); err == nil {
+		t.Error("firefox-b.error.txt still there after the retry")
+	}
+	after := modTimes(t, dir)
+	for _, name := range []string{"chromium-a.json", "chromium-a.png", "chromium-b.json", "chromium-b.png", "firefox-a.json", "firefox-a.png"} {
+		if before[name] == 0 || after[name] != before[name] {
+			t.Errorf("%s was rewritten (or is missing); finished captures must be kept", name)
+		}
+	}
+}
+
+// A failed run a leaves no run b (the policy skips it): --retry-failed takes
+// both runs again.
+func TestResumeRetriesFailedRunA(t *testing.T) {
+	m := &fakeMachine{browsers: []discovery.Browser{blink("chromium"), gecko("firefox")}}
+	out := t.TempDir()
+	if code, _, stderr := run(t, m, "https://example.com/", "--out", out, "--quiet"); code != ExitOK {
+		t.Fatalf("first run: exit %d, %s", code, stderr)
+	}
+	slug := "example.com"
+	replaceWithError(t, out, slug, "firefox-a")
+	for _, ext := range []string{".json", ".png"} {
+		if err := os.Remove(filepath.Join(out, slug, "firefox-b"+ext)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m.navs = nil
+	if code, _, stderr := run(t, m, "https://example.com/", "--out", out, "--quiet", "--resume", "--retry-failed"); code != ExitOK {
+		t.Fatalf("retry-failed: exit %d, %s", code, stderr)
+	}
+	if len(m.navs) != 2 || !strings.HasPrefix(m.navs[0], "firefox ") || !strings.HasPrefix(m.navs[1], "firefox ") {
+		t.Errorf("navigations %v; want firefox's two runs", m.navs)
+	}
+}
+
+// An engine a crash took out of the job leaves error files for its later
+// captures: --retry-failed recaptures only that engine.
+func TestResumeRetriesLostEngine(t *testing.T) {
+	m := &fakeMachine{crash: map[string]bool{"firefox": true}}
+	m.browsers = []discovery.Browser{blink("chromium"), gecko("firefox")}
+	out := t.TempDir()
+	if code, _, stderr := run(t, m, "https://example.com/", "https://example.org/", "--out", out, "--quiet"); code != ExitOK {
+		t.Fatalf("first run: exit %d, %s", code, stderr)
+	}
+	m.crash = nil
+	m.navs = nil
+	if code, _, stderr := run(t, m, "https://example.com/", "https://example.org/", "--out", out, "--quiet", "--resume", "--retry-failed"); code != ExitOK {
+		t.Fatalf("retry-failed: exit %d, %s", code, stderr)
+	}
+	if len(m.navs) == 0 {
+		t.Fatal("no navigations; want firefox's lost captures retried")
+	}
+	pages := map[string]bool{}
+	for _, n := range m.navs {
+		id, url, _ := strings.Cut(n, " ")
+		if id != "firefox" {
+			t.Errorf("navigation %q; want only firefox", n)
+		}
+		pages[url] = true
+	}
+	if len(pages) != 2 {
+		t.Errorf("retried pages %v; want both", pages)
+	}
+	for _, slug := range []string{"example.com", "example.org"} {
+		for _, run := range []string{"a", "b"} {
+			if _, err := os.Stat(filepath.Join(out, slug, "firefox-"+run+".json")); err != nil {
+				t.Errorf("%s firefox-%s.json: %v", slug, run, err)
+			}
+		}
 	}
 }
 

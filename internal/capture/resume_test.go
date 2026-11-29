@@ -78,3 +78,37 @@ func TestResumeSkipsUnreachable(t *testing.T) {
 		t.Error("no reason from failed.json")
 	}
 }
+
+// Failed reports error files, so --retry-failed can retry a reachable page
+// whose captures failed or were skipped (backlog B22). Done keeps its meaning.
+func TestResumeStateFailed(t *testing.T) {
+	engines := []string{"chrome", "firefox"}
+	for _, tc := range []struct {
+		name        string
+		files       []string
+		failure     bool
+		wantDone    bool
+		wantFailed  bool
+		wantUnreach bool
+	}{
+		{"every capture present", []string{"chrome-a.json", "chrome-b.json", "firefox-a.json", "firefox-b.json"}, false, true, false, false},
+		{"firefox run b failed", []string{"chrome-a.json", "chrome-b.json", "firefox-a.json", "firefox-b.error.txt"}, false, true, true, false},
+		{"firefox run a failed, no run b", []string{"chrome-a.json", "chrome-b.json", "firefox-a.error.txt"}, false, true, true, false},
+		{"firefox failed, chrome not finished", []string{"chrome-a.json", "firefox-a.error.txt"}, false, false, true, false},
+		{"unreachable", nil, true, true, false, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := t.TempDir()
+			write(t, out, "p", tc.files...)
+			if tc.failure {
+				if err := WriteFailure(out, schema.PageRef{Slug: "p", URL: "https://example.com/"}, "baseline timed out"); err != nil {
+					t.Fatal(err)
+				}
+			}
+			got := ResumeState(out, "p", engines, 2)
+			if got.Done != tc.wantDone || got.Failed != tc.wantFailed || got.Unreachable != tc.wantUnreach {
+				t.Errorf("ResumeState = %+v; want done=%v failed=%v unreachable=%v", got, tc.wantDone, tc.wantFailed, tc.wantUnreach)
+			}
+		})
+	}
+}

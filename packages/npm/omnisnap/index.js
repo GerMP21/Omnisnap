@@ -80,7 +80,7 @@ export function runBinary(args, { onProgress, cwd, env } = {}) {
 }
 
 /** Normalise the API's page list to the job schema. */
-function jobOf({ pages, engines, baseline, runs, viewport, timeouts, probes, fontParity }) {
+function jobOf({ pages, engines, baseline, runs, viewport, timeouts, probes, fontParity, neutral }) {
   const out = { pages: [] };
   for (const p of pages || []) out.pages.push(typeof p === 'string' ? { url: p } : { ...p });
   if (engines && engines.length) out.engines = engines;
@@ -90,6 +90,7 @@ function jobOf({ pages, engines, baseline, runs, viewport, timeouts, probes, fon
   if (timeouts) out.timeouts = timeouts;
   if (probes !== undefined) out.probes = probes;
   if (fontParity !== undefined) out.fontParity = fontParity;
+  if (neutral !== undefined) out.neutral = neutral;
   return out;
 }
 
@@ -104,6 +105,9 @@ export async function run(options = {}) {
   // A planted or test page is small by design: below 50 elements the binary
   // takes it for a bot wall unless told otherwise (`--allow-small-pages`).
   if (options.allowSmallPages) args.push('--allow-small-pages');
+  // The live-browser cap is a property of the machine, so a flag and not a
+  // job field. The binary validates it (exit 1 naming the flag).
+  if (options.maxBrowsers !== undefined) args.push('--max-browsers', String(options.maxBrowsers));
   await runBinary(args, { onProgress: options.onProgress, cwd: options.cwd });
   return JSON.parse(readFileSync(join(out, 'summary.json'), 'utf8'));
 }

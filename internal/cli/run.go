@@ -192,7 +192,7 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 				continue // only later groups get here: the first group decided
 			}
 			if o.resume {
-				if st := capture.ResumeState(p.out, page.Slug, ids, *j.Runs); st.Done && (!st.Unreachable || !o.retryFailed) {
+				if st := capture.ResumeState(p.out, page.Slug, ids, *j.Runs); st.Done && !(o.retryFailed && (st.Unreachable || st.Failed)) {
 					resumed[page.Slug] = true
 					reason := "already done"
 					if st.Unreachable {

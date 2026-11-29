@@ -63,6 +63,8 @@ chmod +x omnisnap_v0.2.0-rc.5_linux_amd64 && sudo mv omnisnap_v0.2.0-rc.5_linux_
 omnisnap version
 ```
 
+`omnisnap <command> --help` prints one command's usage.
+
 | Platform | Asset |
 |---|---|
 | Linux x64 / arm64 | `omnisnap_v0.2.0-rc.5_linux_amd64` / `_linux_arm64` |
@@ -148,7 +150,7 @@ omnisnap browsers [--json]             list the browsers found
 omnisnap check-fonts                   font-parity pre-flight across engines
 omnisnap report <bundle-dir>           re-render a bundle's report.html
 omnisnap merge <bundle-dir>... -o <dir> [--rename-hosts]   one report from several machines
-omnisnap comment <merged-bundle> [--report-url U] [--run-url U]   the PR comment as Markdown
+omnisnap comment <merged-bundle> [--report-url U] [--run-url U] [--limit N]   the PR comment as Markdown
 omnisnap warm <browser>                prepare Brave's or Edge's blocking profile
 omnisnap install firefox [--channel release|esr] [--version v]
 omnisnap uninstall firefox [--channel release|esr]
@@ -166,7 +168,7 @@ Flags for `<url>` and `run` (they override the job file):
 | `--viewport WxH` | `1280x800` | viewport |
 | `--timeout d` | `30s` | navigation timeout |
 | `--resume` | | skip pages already captured to the end |
-| `--retry-failed` | | with `--resume`, retry pages marked unreachable |
+| `--retry-failed` | | with `--resume`, retry failed captures and unreachable pages; finished captures are kept |
 | `--allow-small-pages` | | do not treat a page under 50 elements as a bot wall (test and fixture pages) |
 | `--max-browsers N` | 3 | browsers alive at once; more engines are captured in groups of N |
 | `--no-audit` | | skip the single-engine layout audit |
