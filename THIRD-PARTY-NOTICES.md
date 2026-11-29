@@ -8,16 +8,18 @@ shipped binary or the packages, and keep their own licenses.
 ## Agent skills
 
 Two sets of agent skills are vendored so that a contributor's tooling works out
-of the box. They are plain Markdown instruction files, duplicated for the two
-tool directories (`.agents/skills/` for OpenCode, `.claude/skills/` for Claude
-Code). `skills-lock.json` pins the first set to its source commits and hashes.
+of the box. They are plain Markdown instruction files, kept once in
+`.agents/skills/` (read by OpenCode and other agents). Each entry in
+`.claude/skills/` is a symlink to the same directory there, so Claude Code reads
+the same files. `skills-lock.json` pins the addyosmani set to its source
+commits and hashes.
 
 ### addyosmani/agent-skills
 
 - Source: <https://github.com/addyosmani/agent-skills>
 - Commit: `39b723ceebf81474d0557c1fecd01eddab585563`
-- Paths: `.agents/skills/<name>/`, `.claude/skills/<name>/` for the 25 skills
-  listed in `skills-lock.json`
+- Paths: `.agents/skills/<name>/` for the 25 skills listed in
+  `skills-lock.json`; `.claude/skills/<name>` is a symlink to each
 - Modifications: none
 
 ```
@@ -47,8 +49,9 @@ SOFTWARE.
 ### OpenSpec skills
 
 - Source: <https://github.com/Fission-AI/OpenSpec>
-- Paths: `.agents/skills/openspec-*/`, `.claude/skills/openspec-*/` (names
-  starting with `openspec-`, installed by the OpenSpec CLI)
+- Paths: `.agents/skills/openspec-*/` (names starting with `openspec-`,
+  installed by the OpenSpec CLI); `.claude/skills/openspec-*` are the CLI's
+  symlinks to them
 - Modifications: none
 
 ```

@@ -6,11 +6,19 @@ Every `SPEC-<id>.md` covers the six core areas for its module and inherits every
 
 | Concern | Choice |
 |---|---|
-| Language | Go, latest stable release (1.26 or newer), pinned in `go.mod` |
+| Language | Go 1.27.4 or newer: `go.mod` says `go 1.27.4`, and CI reads the version from it (`go-version-file: go.mod`) |
 | Binary | One static binary, `omnisnap`, for linux/amd64, linux/arm64, darwin/arm64, darwin/amd64, windows/amd64. `CGO_ENABLED=0` |
-| Injected JavaScript | The spike's `stabilize.js`, `extract.js`, `probes.js` (and `mutate.js` for test tooling), embedded with `go:embed`, **unchanged** except through their own reviewed changes |
-| Dependencies | Standard library first. Allowed without asking: `golang.org/x/sys` (Windows Job Objects, registry), `github.com/coder/websocket` (CDP/BiDi transport), `github.com/dmitryikh/leaves` (tree model). Anything else: ask first |
+| Injected JavaScript | The spike's `stabilize.js`, `extract.js`, `probes.js` (and `mutate.js` for test tooling), embedded with `go:embed`, **unchanged** except through their own reviewed changes (see [Ground rules](#ground-rules)) |
+| Dependencies | Standard library first; the allow-list and the license rule are in [Dependencies](#dependencies) |
 | Training tooling | Python 3.12 + LightGBM, outside the binary (`tools/`), see `SPEC-ground-truth.md` |
+
+## Dependencies
+
+- **Standard library first.** Allowed without asking: `golang.org/x/sys` (Windows Job Objects, registry), `github.com/coder/websocket` (CDP/BiDi transport), `github.com/dmitryikh/leaves` (tree model).
+- **Anything else: ask first.** It is a discussion before it is a dependency.
+- **The license must be compatible with the AGPL v3.** Apache-2.0, MIT, BSD and ISC are; GPL-2.0-only is not. A dependency that is vendored or shipped is listed in `THIRD-PARTY-NOTICES.md`.
+
+How to propose one (what the pull request must show) is in `CONTRIBUTING.md`, "Dependencies".
 
 ## Project structure
 
@@ -31,21 +39,16 @@ tools/                   Python training and crawl tooling
 action/                  GitHub Action (SPEC-ci-action)
 packages/npm/, packages/pypi/   wrappers (SPEC-wrappers)
 specs/                   this folder
-docs/                    PRD, research, ideas
+openspec/                planned work: one OpenSpec change per piece of work (changes/), archived when done
+tasks/                   backlog.md (unplanned problems); plan.md and todo.md (the v1 plan and its closed task record)
+docs/                    user guides (quickstart.md, github-action-*.md), the developer wiki (internals/),
+                         release notes (release-notes/), the logo, and the status report of 2026-11-19 (frozen)
 spikes/                  throwaway spike code (reference only, never imported)
 ```
 
 ## Commands
 
-```
-go build -o bin/omnisnap ./cmd/omnisnap          # build
-go test ./...                                     # unit tests: no browsers, no network
-go test -race ./...                               # before every commit touching concurrency
-go test -tags browsers ./internal/...             # integration: needs installed engines
-go test -tags e2e ./test/e2e/...                  # planted suite through the binary
-golangci-lint run ./...                           # lint (gofmt, goimports, govet, errcheck, staticcheck, revive)
-go run ./cmd/omnisnap-lab <subcommand>            # ground-truth tooling
-```
+The build, test, lint and lab commands, with what each needs, are in one table: [`CONTRIBUTING.md`, "Build and test"](../CONTRIBUTING.md#build-and-test). The lint configuration is `.golangci.yml`: golangci-lint v2's standard linters (errcheck, govet, ineffassign, staticcheck, unused) plus revive, and the gofmt and goimports formatters. `go test -race ./...` is required before every commit that touches concurrency.
 
 ## Code style
 
@@ -72,12 +75,13 @@ func Find(ctx context.Context, opts Options) ([]Browser, error) {
 }
 ```
 
-- `gofmt` + `goimports`; lowercase package names matching the module id without dashes.
+- `gofmt` + `goimports` (CI checks both); lowercase package names matching the module id without dashes.
 - `context.Context` first on anything that does I/O or can block; no package-level mutable state.
 - Errors wrap with `%w` and name the module (`"capture: navigate %s: %w"`); typed errors where callers branch (`drivers.ErrTimeout`).
 - Comments explain **why** (the spike lesson, the engine quirk), not what.
 - Numbers that came from the spike (tolerances, thresholds) are named constants with a comment pointing at the evidence.
 - JSON field names are the schema's (`SPEC-bundle-schema.md`), never ad hoc.
+- Follow the existing style of the code you change, and don't reformat code unrelated to the change: it hides the real change in the diff and makes review slower.
 
 ## Testing strategy
 
@@ -85,8 +89,8 @@ func Find(ctx context.Context, opts Options) ([]Browser, error) {
 |---|---|---|---|
 | Unit | Pure logic: matching, triage, schema, parsing, merge | `*_test.go` next to the code, table-driven, fixtures in `testdata/` | every commit, all OSes |
 | Golden parity | Go ports reproduce the spike's outputs on the same captures | `testdata/golden/` (captures + spike findings) | every commit |
-| Integration | Real engines through drivers and capture | build tag `browsers` | CI on Linux (Chrome, Firefox, WebKitGTK) and Windows (Chrome, Edge, Firefox); macOS (Safari) through the manual `safari-smoke.yml` workflow |
-| End-to-end | The planted suite through the binary; the pass criteria of `SPEC-ground-truth.md` | `test/e2e/`, build tag `e2e` | CI on every PR touching capture, layout-diff, triage |
+| Integration | Real engines through drivers and capture | build tag `browsers` | CI on every PR and on `main` (`ci.yml`: discovery, driver conformance, the viewer render, process and branded tests; the `browsers` tests in capture, cli and groundtruth run only locally): Linux (Blink, Gecko, WebKitGTK), Windows (Blink, Gecko) and macOS (Blink, Gecko, Safari), with the browsers each runner image ships. macOS joined the matrix on 2026-11-19; before that Safari ran only in the manual `safari-smoke.yml` workflow, which stays as a separate smoke test |
+| End-to-end | The planted suite through the binary; the pass criteria of `SPEC-ground-truth.md` | `test/e2e/`, build tag `e2e` | Required on every PR touching capture, layout-diff, triage; CI runs the planted gates on every PR (`ci.yml`, planted gates, Linux) |
 
 Coverage: ≥ 80% statements on pure-logic packages (`schema`, `layoutdiff`, `triage`, `merge`); integration packages are judged by their integration tests, not line coverage.
 
@@ -117,6 +121,15 @@ How a release is numbered and what its number promises. The steps to cut one are
 - **Tags are never moved or reused.** A pushed tag is never moved, deleted and pushed again, or pointed at different content. A broken release is replaced by a new tag with the fix, and the broken tag is retracted in `go.mod`. It still names its original commit.
 - **A stable release was first a candidate.** A stable tag goes on a commit whose code is a released candidate's code. That candidate's release run (its release self-tests included) and the "Install (network)" run on Linux and Windows have passed. Between the two tags only version strings, the release notes, and the docs, specs and templates that pin the tag or describe the release status may differ. No Go, JavaScript or workflow logic changes. A candidate that fails is never fixed in place: the fix goes to `main` and becomes the next candidate.
 
+## Ground rules
+
+- **The injected JavaScript is pinned.** `assets/inject/stabilize.js`, `extract.js` and `probes.js` are byte-identical to the spike's copies in `spikes/layout-diff/inject/`, and a test compares their hashes against a manifest (`assets/inject/SHA256SUMS`). Change them only through a reviewed change that updates the spike too. `mutate.js` (`internal/groundtruth/inject/`) is lab-only and must never be reachable from `cmd/omnisnap`.
+- **The schema is the contract.** The JSON Schemas in `schema/` are the source of truth, Go types are checked against them, and their `$id`s are published at `https://omnisnap.org/schema/`. Changes are additive; a breaking change needs a new major version, not an edit to `1.json` (see [Versioning](#versioning)).
+- **Every threshold has evidence.** Numbers that came from the spike (tolerances, limits, costs) are named constants with a comment pointing at the measurement. Don't tune a threshold to make one page pass: say which pages it was checked against and what the false-positive and false-negative effect is.
+- **Report, don't block.** The GitHub Action is report-only: it must not fail a build (`SPEC-ci-action.md`). A pass/fail mode is deferred until report mode has produced noise data on real projects; a contribution doesn't enable it.
+- **Nothing leaves the machine.** Captures, bundles and reports stay in the output directory and the OS temp directory. See **Never** below for profiles, downloads and third-party content.
+- **Clean up.** Every process and temporary profile a test starts must be gone when it finishes; `go test -race ./...` is required before committing anything that touches concurrency.
+
 ## Boundaries
 
 - **Always:** run unit tests and lint before committing; keep the planted suite green; record every threshold's evidence; write captures and reports only under the job's output directory and the OS temp directory; clean up every process and temp profile.
@@ -125,4 +138,4 @@ How a release is numbered and what its number promises. The steps to cut one are
 
 ## Evidence
 
-Spike: `spikes/layout-diff/` (README rounds 1–5, round 6 in progress). Decisions: `docs/prd.md` changelog 1.1.0–1.4.0, `docs/SCIENTIFIC_GROUNDING.md`.
+Spike: `spikes/layout-diff/` (README rounds 1–5, round 6 in progress). Decisions: the PRD's changelog, versions 1.1.0–1.4.0 (2026-11-06 to 2026-11-07: idea refinement, the layout-diff spike and precision research, scientific grounding, automated ground truth and design intent), and the scientific-grounding note on combining what the DOM knows with what the pixels show. Both files (`docs/prd.md`, `docs/SCIENTIFIC_GROUNDING.md`) were removed on 2026-11-20 (commit `286943a`) and are in the git history; the module specs, `tasks/plan.md` and the spike README carry their decisions.

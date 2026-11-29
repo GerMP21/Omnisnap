@@ -11,9 +11,14 @@ See proposal.md for why, and `specs/release-versioning/spec.md` for the required
   - `deploy.yml` and `e2e-report.yml` pick the newest release that has `SHA256SUMS`, prerelease or not.
   - `tools/release --stage` refuses a tag that the package files were not bumped for (`checkPackageVersions`).
 - **The release notes are generated only.** `gh release create … --generate-notes`. gh can put extra notes ahead of the generated ones with `--notes` (`gh release create --help`: "Additional release notes can be prepended to automatically generated notes by using the `--notes` flag").
-- **Where the tag is pinned.** A grep for `v0.1.0-rc.7` finds it in `README.md` (install, Action, inputs table, roadmap), `action/README.md` (examples and inputs table; added in the release review, 2026-11-26), the three user guides, `specs/SPEC-ci-action.md` and `SPEC-ci-action-fork-template.md`, `docs/internals/GitHub-Action.md`, `Release-Process.md` and `Website.md` (as an example), the version defaults in `action/action.yml` and `report.yml`, the fork template, and the package files.
-- **The npm dist-tag.** A stale `next: 0.1.0-rc.6` sits on all six npm packages. The trusted publisher has no dist-tag permission, so the owner removes it with their own login.
-- **The other four changes.** This change depends on B2, B4, B5 and B6 being merged. Its own code is one workflow edit. The rest is the release, done twice (candidate, then stable), and its wording.
+- **Where the tag is pinned.** A grep for `v0.1.0-rc.7` finds it in `README.md` (install, Action, inputs table, roadmap), `action/README.md` (examples and inputs table; added in the release review, 2026-11-26), the three user guides, `specs/SPEC-ci-action.md` (and, until 2026-11-28, `SPEC-ci-action-fork-template.md`, since merged into it), `docs/internals/GitHub-Action.md`, `Release-Process.md` and `Website.md` (as an example), the version defaults in `action/action.yml` and `report.yml`, the fork template, and the package files.
+- **The npm dist-tag.** A stale `next: 0.1.0-rc.6` sits on all six npm packages, left by the old manual flow, next to `latest: 0.1.0-rc.7`. The trusted publisher has no dist-tag permission, so the owner removes it with their own login. On a candidate, `npm i omnisnap` also saves the exact pre-release range.
+- **Ready for a stable.** The reasons the first release was a candidate were the Safari lane, the crawl and the model's role (`specs/SPEC-ci-action.md` decision log, 2026-11-18); all three are settled (proposal). Every checkpoint in `tasks/todo.md` up to Checkpoint I is ticked, and `main`'s CI, Walkthrough and Release are green.
+- **The other four changes.** This change depends on B2, B4, B5 and B6 being merged. Its own code is one workflow edit. The rest is the release, done twice (candidate, then stable), and its wording. Why each blocks:
+  - B4 (`fix-windows-firefox-install`): a final release must not ship a documented command that does not work on one of its three systems.
+  - B5 (`run-self-tests-on-release`): `v0.2.0` is the release most people will pin, and nothing tested `report.yml@<tag>` with the tag's own binary before consumers did.
+  - B2 (`fix-selector-sibling-index`): it changes the selector text, so it goes in before the promise.
+  - B6 (`cap-live-browsers`): it adds `--max-browsers`, a public flag.
 
 ## Goals / Non-Goals
 
@@ -57,9 +62,13 @@ The second PR changes only version strings, wording and the notes file. That is 
 
 *Alternative:* tag `v0.2.0` straight from `main`. Rejected by the owner: B4 and B5 can only be proven on the runners, on a real tag.
 
+In practice it took five candidates, `v0.2.0-rc.1` to `v0.2.0-rc.5` (tasks 3.3 to 3.9): rc.2 for the Windows install test (B16), rc.3 and rc.4 for blank Safari captures and the viewer's `null` (B17, B18), and rc.5 for the omnisnap.org redesign. The stable is cut from rc.5's code.
+
 ### 2. No `v0.1.0` stable
 
 The `v0.1.0-rc.*` line ends at rc.7. Nothing is published as `0.1.0`. A consumer on `0.1.0-rc.7` moves to `0.2.0` directly.
+
+Why a `0.x` version and not `v1`: a `0.x` version is a final release that still promises little. Under SemVer and Go's module rules a `v0` major makes no compatibility promise, and npm's caret treats the minor as the breaking digit below `1.0.0`: `^0.2.0` takes `0.2.x` patches and never `0.3.0`. So a user who installs `0.2.0` is protected from the next breaking change, and the project can still make one, in `0.3.0`.
 
 For npm the jump is harmless: a caret range on a prerelease (`^0.1.0-rc.7`) never resolves to `0.2.0`, so nobody is moved without asking. For PyPI, `pip install omnisnap` picks the newest stable, which is `0.2.0`. That is the point. The `go.mod` retractions (rc.1, rc.3) stay as they are.
 
@@ -119,7 +128,7 @@ At `v0.2.0` the same check runs for `0.2.0-rc.1`, `0.2.0rc1` and `--pre`.
 
 - [The candidate is red for a reason outside the four changes, such as a runner image change] → Fix on `main`, cut `-rc.2`. The tag is never moved. The cost is one more tag.
 - [A consumer reads "0.2.0" as "there was a 0.1.0 I missed"] → The release notes and the README say that `0.1.0` was only ever previewed as candidates.
-- [The second PR sneaks in a code change] → The spec scenario (`git diff v0.2.0-rc.1 v0.2.0` touches no Go, JS or workflow logic) is a task check before tagging.
+- [The second PR sneaks in a code change] → The spec scenario (`git diff v0.2.0-rc.1 v0.2.0` touches no Go, JS or workflow logic; with rc.5 as the last candidate, `git diff v0.2.0-rc.5 v0.2.0`) is a task check before tagging (task 4.2) and after it (task 4.3).
 - [The generated notes for `v0.2.0` list only the bump commit, since the previous release is rc.1] → The hand-written notes carry the substance. Check how the generated part reads on rc.1, and pass `--notes-start-tag v0.1.0-rc.7` for `v0.2.0` if it is useless.
 - [Users already pinned to `0.1.0-rc.7` on npm stay there] → Intended. The notes say how to move.
 
@@ -134,7 +143,15 @@ At `v0.2.0` the same check runs for `0.2.0-rc.1`, `0.2.0rc1` and `--pre`.
 
 **Rollback:** there is no rollback of a tag. A broken `v0.2.0` is followed by `v0.2.1`. If the binary itself is unusable, `v0.2.0` is retracted in `go.mod` and yanked on PyPI and npm (npm `deprecate`, not `unpublish`).
 
+## Boundaries
+
+From backlog B3, where they were first written (2026-11-25):
+
+- **Always:** cut the stable from code that already passed as a candidate; keep the `go.mod` retractions.
+- **Ask first:** calling anything `v1`; changing a public surface in a `0.2.x` patch.
+- **Never:** move or reuse a tag (the Go module proxy caches them); publish `0.2.0` to npm or PyPI by hand outside the release workflow.
+
 ## Open Questions
 
-- What earns `v1`? Candidates: a run of `0.x` minors with no breaking change, consumers beyond the owner's own sites, B7 answered, viewports or iframes. When decided, it becomes a checkpoint in `tasks/todo.md`. It does not change this release.
-- Should consumers be told to pin a moving `@v0.2`? It would be a new tag kind, added later without changing anything here.
+- What earns `v1`? Candidates, not decided: a run of `0.x` minors with no breaking change, real consumers beyond the owner's own sites, B7 answered, specific features (iframes, more than one viewport, a resizable WebKitGTK, backlog B19). When decided, it becomes its own OpenSpec change with the criteria as its tasks, so `v1` is not decided by feel (planned work lives in OpenSpec changes, ZANZIBAR-88; `tasks/todo.md` is a closed record). It does not change this release.
+- Should consumers be told to pin a moving `@v0.2`? It would be a new tag kind, added later without changing anything here. A moving tag means moving tags, which this project has avoided so far.

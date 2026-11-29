@@ -75,7 +75,7 @@ A `pull_request` run started by a fork gets a read-only token and cannot comment
 
 ## Spec
 
-[`specs/SPEC-ci-action.md`](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-ci-action.md) and [`specs/SPEC-ci-action-fork-template.md`](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-ci-action-fork-template.md).
+[`specs/SPEC-ci-action.md`](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-ci-action.md) (the fork-comment template and its guide, once their own delta spec, are under [Permissions and forks](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-ci-action.md#permissions-and-forks)).
 
 ## Source files
 

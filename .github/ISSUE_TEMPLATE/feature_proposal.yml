@@ -9,7 +9,7 @@ body:
 
         Still shaping the idea, asking a question, or arguing about a threshold? Start in [Discussions](https://github.com/GerMP21/Omnisnap/discussions) instead. Any change that isn't small should be discussed there first; this form is the next step once the idea has a shape.
 
-        Significant changes then go through the [planning process](https://github.com/GerMP21/Omnisnap/blob/main/CONTRIBUTING.md#planning-significant-changes): a module spec in `specs/` and tasks with acceptance criteria before the code. Omnisnap is maintained in limited time, so replies may take a while.
+        Significant changes then go through the [planning process](https://github.com/GerMP21/Omnisnap/blob/main/CONTRIBUTING.md#planning-significant-changes): an OpenSpec change in `openspec/changes/` (proposal, design and tasks with acceptance criteria) and the module spec in `specs/` updated, before the code. Omnisnap is maintained in limited time, so replies may take a while.
   - type: checkboxes
     id: preflight
     attributes:
@@ -17,7 +17,7 @@ body:
       options:
         - label: I searched existing issues, pull requests and Discussions, and this hasn't been proposed yet.
           required: true
-        - label: I checked the planned work (`tasks/plan.md` and `tasks/todo.md`) and the module specs in `specs/`.
+        - label: I checked the unplanned problems in `tasks/backlog.md`, the planned work in `openspec/changes/`, and the module specs in `specs/`.
           required: true
   - type: dropdown
     id: area

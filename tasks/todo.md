@@ -1,6 +1,8 @@
 # Omnisnap v1: tasks
 
-Plan: [plan.md](plan.md) · Backlog: [backlog.md](backlog.md) · Specs: [specs/](../specs/CAPABILITY-MAP.md) · Conventions (commands, layout, Definition of Done): [specs/CONVENTIONS.md](../specs/CONVENTIONS.md)
+This file is the closed record of the v1 plan: Tasks 1 to 89 as they were done, Task 90 (backlog B1, done before OpenSpec), and pointers for Tasks 91 to 95, whose records moved to their OpenSpec changes on 2026-11-28. New planned work is an OpenSpec change under [openspec/changes/](../openspec/changes/); a problem nobody has planned yet goes in [backlog.md](backlog.md) (owner's call, History ZANZIBAR-88).
+
+Plan: [plan.md](plan.md) · Backlog: [backlog.md](backlog.md) · Changes: [openspec/changes/](../openspec/changes/) · Specs: [specs/](../specs/CAPABILITY-MAP.md) · Conventions (commands, layout, Definition of Done): [specs/CONVENTIONS.md](../specs/CONVENTIONS.md)
 
 Every task also meets the shared bar: unit tests and `golangci-lint run ./...` pass, `go build ./...` succeeds, no leftover processes or temp dirs, evidence for any new threshold recorded in a comment.
 
@@ -893,7 +895,7 @@ Every task also meets the shared bar: unit tests and `golangci-lint run ./...` p
 **Verification:**
 - [x] Gate report from `tools/train.py`; human approval (2026-11-19: gate run on 457 crawled pages; the model reaches 15/24 on the planted suite where the rules reach 24/24, so the switch stays off)
 **Dependencies:** Tasks 73, 75
-**Files likely touched:** `assets/model/*`, `docs/prd.md` (changelog), `specs/SPEC-triage.md`
+**Files likely touched:** `assets/model/*`, the PRD's changelog (the PRD was removed 2026-11-20 in 286943a), `specs/SPEC-triage.md`
 **Estimated scope:** S
 
 ### Status after the implementation session (2026-11-18)
@@ -1011,7 +1013,7 @@ The names are claimed (Task 85, 2026-11-18); the code and workflows are written,
 **Verification:**
 - [x] `npm view omnisnap` (0.0.0), `pip index versions omnisnap` (nothing installable: 0.0.0 is yanked, by design), schema URL fetch (200)
 **Dependencies:** None (do early; blocks Tasks 83, 84 publishing)
-**Files likely touched:** `schema/*.schema.json` (`$id`), `docs/ideas/omnisnap.md`
+**Files likely touched:** `schema/*.schema.json` (`$id`), the one-pager (now [`tasks/plan.md`, "The one-pager (2026-11-08)"](plan.md#the-one-pager-2026-11-08))
 **Estimated scope:** XS
 
 ## Task 86: v1 documentation
@@ -1137,91 +1139,16 @@ lanes (2, 23), the wrapper publishes (83, 84) and the crawl and model decision
 **Estimated scope:** S
 
 ## Task 91: Selectors follow the DOM and are valid CSS (backlog B2)
-**Description:** A cause's `:nth-of-type(N)` was counted among captured siblings, and the capture drops `display: none` elements, so a hidden sibling shifted N and the selector named another element (tasks/backlog.md, B2). The capture now records each element's DOM position among same-tag siblings (`nt`), selectors use it, ids and classes are escaped as `CSS.escape()` does, and DOM audit findings use the same selector builder. OpenSpec change [`fix-selector-sibling-index`](../openspec/changes/fix-selector-sibling-index/), targeted at `v0.2.0`.
-**Acceptance criteria:**
-- [x] The capture records `nt` (1-based, hidden siblings counted) only when the tag repeats; `capture/1.json` keeps its URL and old captures still validate
-- [x] A selector carries `:nth-of-type(N)` exactly when the DOM parent has more than one child of that tag, N being the DOM position, even when only one is rendered
-- [x] The same element has the same selector in every engine, whichever siblings each renders
-- [x] Every selector parses as CSS (ids and classes escaped as `CSS.escape()`)
-- [x] An anchored selector selects the cause's element in the captured page; a cut one matches it
-- [x] Captures without `nt` (the goldens, candidate bundles) keep their selectors: golden parity holds unchanged
-- [x] DOM audit findings carry the same selector a cause on that element would
-- [x] A light-DOM child of a shadow host gets a selector that selects it: every child of a shadow host records `nt` (found in review, 2026-11-26; conformance checks it in each engine; local: Chrome, Firefox, WebKitGTK, WPE)
-- [x] Tag names are escaped too (a custom element `x-a.b`) (review, 2026-11-26)
-- [x] An element inside an open shadow root is named by its outermost shadow host, which the selector selects: the capture marks shadow-root children `sr` (release review, 2026-11-26, ZANZIBAR-40; change task 2.5): local in Chrome, Firefox, WebKitGTK and WPE; and on every CI engine, Safari included (PR #21, run 45921898862)
-**Verification:**
-- [x] The bug reproduced with today's binary on `testdata/planted/selector-hidden-sibling.html`: Chrome and Firefox, the wider third card is named `div#projects-list > div.project-card:nth-of-type(2)` (local, b712e8e's code, 2026-11-25)
-- [x] Driver conformance with a hidden same-tag sibling passes in every engine (CI, three OSes): Chrome, Firefox and WebKitGTK on Linux, Chrome and Firefox on Windows, Chrome, Firefox and Safari on macOS (PR #20, run 45851219534, 2026-11-26); with the shadow-host check, again on every engine (run 45860966006) Locally (2026-11-25): Chrome, Firefox, WebKitGTK and WPE
-- [x] Golden gates and the planted e2e pass with no golden edited (local, 2026-11-25: layoutdiff, triage, groundtruth, pipeline green; `TestPlantedGates` recall 24/24, 0 control leaks, 0 budget breaks, intent 6/6; `TestPlantedAuditPages` 20/20)
-- [x] `go test -tags e2e ./test/e2e/... -run Selector`: `document.querySelector` of every cause's selector returns the element with the cause's baseline box (`TestPlantedSelectors`, local, 2026-11-25: 32 pages, Chrome vs Firefox; on the fixture `div.project-card:nth-of-type(3)`, `li:nth-of-type(5)` and the Firefox-hidden `li:nth-of-type(2)`). In CI's planted-gates job on PR #20: all 32 pages pass (run 45851219534, 2026-11-26)
-- [x] synaptech-site `/work` re-checked against run 44777766699 (2026-11-26, live site, `dev` at 6c807f2): the first visible card has `nt: 2`, so `div#projects-list > div.project-card:nth-of-type(2)`; every selector in today's report selects one element with the report's box (the original overflow was fixed in synaptech-site PR 21)
-**Dependencies:** Task 39 (element matching), Task 34 (dom-audit checks)
-**Files likely touched:** `assets/inject/extract.js`, `schema/capture.schema.json`, `internal/schema/capture.go`, `internal/layoutdiff/match.go`, `internal/domaudit/audit.go`, a new selector package, `testdata/planted/selector-hidden-sibling.html`, `test/e2e/`
-**Estimated scope:** M
+Tracked in [openspec/changes/fix-selector-sibling-index/tasks.md](../openspec/changes/fix-selector-sibling-index/tasks.md) (moved 2026-11-28).
 
 ## Task 92: `omnisnap install firefox` works on Windows (backlog B4)
-**Description:** Mozilla's Windows download unpacked to nothing, so the command failed after the download and the signature check (tasks/backlog.md, B4). The installer now carves the 7z archive out of the signed setup `.exe` and extracts it with `tar.exe`, then 7-Zip; discovery then has to find the result. OpenSpec change [`fix-windows-firefox-install`](../openspec/changes/fix-windows-firefox-install/), in `v0.2.0`.
-**Acceptance criteria:**
-- [x] The 7z archive is found past a decoy signature and carved to its exact length; a corrupt, truncated or missing archive is refused with the file named (`sfx_test.go`; unit jobs on three OSes, run 45851219534)
-- [x] Nothing from the download is unpacked or run before the signature and hash check; no `msiexec`, no registry writes
-- [x] The free-space check uses a per-OS factor (Windows 6x, Linux and macOS 5x); measured on the runners: Linux 3.78x, Windows 3.96x
-- [x] Discovery finds the cached install on Windows: the cache source accepts a file without an execute bit, and discovery reads drive-letter paths (`driveFS`) (2026-11-26; Wine: the new tests fail without each fix)
-- [x] "Install (network)" green on `windows-latest`: install, discover, launch, uninstall leaving nothing (PR #20, run 45860965902, 2026-11-26)
-- [x] No registry key and no "Apps & features" entry from the install, checked in the Windows network job (change task 6.2, replaced by CI checks on 2026-11-26: the owner has no Windows machine; no UAC prompt holds by design, since nothing from the download runs). Green: the `Software\Mozilla` and `Uninstall` keys are unchanged by the install (PR #20, run 45874593211)
-**Verification:**
-- [x] actionlint; the PR shows the "Install (network)" checks (runs 45850423729, 45851219533)
-- [x] The Windows log shows each extractor alone: `tar.exe` and 7-Zip both unpack the archive (run 45868538448); the 7z fixture passed on CI (run 45860966006)
-**Dependencies:** Task 37
-**Files likely touched:** `internal/install/`, `internal/discovery/cache.go`, `internal/discovery/drivefs_windows.go`, `.github/workflows/install.yml`, `specs/SPEC-install.md`
-**Estimated scope:** M
+Tracked in [openspec/changes/fix-windows-firefox-install/tasks.md](../openspec/changes/fix-windows-firefox-install/tasks.md) (moved 2026-11-28).
 
 ## Task 93: The release self-tests run on every release (backlog B5)
-**Description:** `e2e-action` and `e2e-report` never ran on a real release, so a broken binary reached npm and PyPI before anything tested it (tasks/backlog.md, B5). `release.yml` now calls both with the tag, and npm and PyPI publish only after both pass. OpenSpec change [`run-self-tests-on-release`](../openspec/changes/run-self-tests-on-release/), in `v0.2.0`.
-**Acceptance criteria:**
-- [x] `release.yml` calls both self-tests with the tag; `packages` needs `release`, `e2e-action` and `e2e-report`; the deploy does not wait
-- [x] Both self-tests green when dispatched by hand, with and without a tag (runs 45672377193, 45672385350, 45672391968)
-- [x] On `v0.2.0-rc.1`'s release run, both self-tests run with the tag and `packages` waits for them (change task 5.3; run 46005759495)
-- [ ] A re-run of a self-test uploads its artifacts without a name clash (change task 5.4)
-**Verification:**
-- [x] actionlint (no new findings); the report self-test on PR #20 (run 45851219545)
-**Dependencies:** Task 81 (Action self-test), Task 82 (release tooling)
-**Files likely touched:** `.github/workflows/release.yml`, `e2e-action.yml`, `e2e-report.yml`, `report.yml`
-**Estimated scope:** S
+Tracked in [openspec/changes/run-self-tests-on-release/tasks.md](../openspec/changes/run-self-tests-on-release/tasks.md) (moved 2026-11-28).
 
 ## Task 94: At most `--max-browsers` live browsers, and the Linux OOM score (backlog B6)
-**Description:** Every engine's browser stayed open for the whole job; with eight engines the kernel's OOM killer took the owner's own Firefox (tasks/backlog.md, B6). Engines now run in groups of at most `--max-browsers` (default 3), and on Linux every process Omnisnap launches gets `oom_score_adj` 1000. OpenSpec change [`cap-live-browsers`](../openspec/changes/cap-live-browsers/), in `v0.2.0`.
-**Acceptance criteria:**
-- [x] Groups in job order with the baseline first; failed launches do not count; one `page-start` and `page-done` per page; `--resume` per group; the font check against the baseline (fake-machine tests)
-- [x] A job within the cap emits the progress stream it emitted before (e2e, three engines, `testdata/progress/`)
-- [x] Eight engines with the default cap peak at 1,816 MB PSS (bound 2,186 MB), at most 3 live browsers (owner's machine, 2026-11-25)
-- [x] Every process of every launched tree reads `oom_score_adj` 1000; Omnisnap and foreign processes keep theirs (owner's machine: 42 processes)
-- [x] A Ctrl-C between groups exits 4 with no summary, and every browser is closed on every early exit (review, 2026-11-26; mutation-checked)
-- [x] A Ctrl-C while the baseline launches exits 4, not 2 (release review, 2026-11-26, ZANZIBAR-40: `TestInterruptBetweenGroups/launch_chrome`, fails without the fix)
-- [x] The Action passes `--max-browsers 4` when its binary has the flag, so `macos-latest` (Chrome, Edge, Firefox, Safari) captures in one group (release review, 2026-11-26, ZANZIBAR-40; change task 4.3): the macOS job launched all four together (run 45921919290)
-- [x] The real-browser OOM test on the Linux CI driver job: Chrome, Firefox and WebKitGTK, 34 processes at 1000 (run 45868538448)
-- [x] `e2e-action.yml` dispatched by hand on the PR: green on three OSes, one group on Linux (run 45872276142)
-**Verification:**
-- [x] Unit tests on three OSes and the Linux driver job green on PR #20 (run 45851219534)
-- [ ] After `v0.2.0`, optional: the OOM killer provoked on a 4 GB VM picks a browser process (change task 2.5, deferred by the owner on 2026-11-26)
-- [ ] After `v0.2.0`: the planted gates with eight engines live at once, `--max-browsers 8` (change task 3.7's second run, deferred by the owner on 2026-11-26: not enough memory headroom on the owner's machine)
-**Dependencies:** Task 89 (crashed browsers), Task 12 (launch and clean up on Unix)
-**Files likely touched:** `internal/cli/run.go`, `internal/cli/options.go`, `internal/process/launch_linux.go`, `specs/SPEC-process.md`, `specs/SPEC-cli.md`
-**Estimated scope:** M
+Tracked in [openspec/changes/cap-live-browsers/tasks.md](../openspec/changes/cap-live-browsers/tasks.md) (moved 2026-11-28).
 
 ## Task 95: Leave the release candidates with `v0.2.0` (backlog B3)
-**Description:** The release that leaves the candidates is the stable `v0.2.0`, cut through the candidates `v0.2.0-rc.1`, `v0.2.0-rc.2`, `v0.2.0-rc.3`, `v0.2.0-rc.4` and `v0.2.0-rc.5` (rc.5 for the omnisnap.org redesign, OpenSpec change `redesign-website`, owner's call 2026-11-28; rc.4 after rc.3's release run found Safari painting no text on every macOS runner, backlog B17, owner's call ZANZIBAR-67; rc.3 after omnisnap.org showed blank Safari captures compared as valid and a `null` in the report, backlog B17 and B18, owner's call ZANZIBAR-58; rc.2 after the Windows install test failed on rc.1 for reasons outside the install, backlog B16; owner's call, ZANZIBAR-47), once Tasks 91 to 94 are merged (tasks/backlog.md, B3). OpenSpec change [`release-v0-2-0`](../openspec/changes/release-v0-2-0/).
-**Acceptance criteria:**
-- [x] `release.yml` puts `docs/release-notes/<tag>.md` ahead of the generated notes; a re-run keeps the notes
-- [x] The 0.x promise is written in `specs/CONVENTIONS.md` ("Versioning")
-- [x] On npm a candidate is `next` once a stable version exists, `latest` before (owner's call, 2026-11-26; stubbed-npm check). Decided by the package's `latest` dist-tag, not the version list, which holds the `0.0.0` name reservation (release review, 2026-11-26, ZANZIBAR-41; stubbed and real checks in change task 1.1)
-- [x] npm's stale `next` dist-tag removed from the six packages (owner, checked 2026-11-26)
-- [x] `v0.2.0-rc.2` released: release run green with every job, "Install (network)" green on the tag, `npx` and `pip install --pre` print the version (rc.1: release run 46005759495 green; "Install (network)" 46008712513 failed on Windows, B16). Done 2026-11-27: release run 46015577224 and its re-run green, "Install (network)" 46019957093 green on both OSes, npm `latest` and PyPI `0.2.0rc2` checked in the registries (the local `npx`/`pip` run passed on rc.1 and was not repeated on rc.2: `release-v0-2-0` task 3.6)
-- [ ] `v0.2.0` released from the candidate's code plus the bump: "Latest" on GitHub, `pip install omnisnap` and `npm i omnisnap` install it on all three OSes, `omnisnap.org` names it
-**Verification:**
-- [x] `go run ./tools/release --version v0.2.0-rc.1 --dry-run` and `--version v0.2.0 --dry-run` build (review, 2026-11-26)
-- [x] `v0.2.0-rc.4` released: release run green with every job and Safari screenshots that show the pages; npm `latest` and PyPI `0.2.0rc4`; omnisnap.org without blank Safari panes or `null` (`release-v0-2-0` task 3.8; rc.3's release run 46070636019 failed on blank Safari, task 3.7). Done 2026-11-28: release run 46175620749 green, Safari's captures taken through the retake, npm and PyPI checked, `npx` and `pip` print the version
-- [ ] `v0.2.0-rc.5` released: release run green with every job; npm `latest` and PyPI `0.2.0rc5`; omnisnap.org serves the redesigned pages (`release-v0-2-0` task 3.9)
-- [ ] `git diff v0.2.0-rc.5 v0.2.0` touches no Go, JavaScript or workflow logic
-**Dependencies:** Tasks 91, 92, 93, 94
-**Files likely touched:** the version files (Release-Process step 1), `README.md`, `packages/pypi/README.md`, `docs/release-notes/v0.2.0.md`, `specs/SPEC-ci-action.md`
-**Estimated scope:** S
+Tracked in [openspec/changes/release-v0-2-0/tasks.md](../openspec/changes/release-v0-2-0/tasks.md) (moved 2026-11-28).

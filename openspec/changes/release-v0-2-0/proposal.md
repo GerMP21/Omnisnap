@@ -2,14 +2,14 @@
 
 ## Why
 
-Every Omnisnap release so far is a candidate (`v0.1.0-rc.1` to `v0.1.0-rc.7`), and each channel makes users pay for that. `pip install omnisnap` skips pre-releases, so every guide says `--pre`. npm still carries a stale `next` dist-tag (`0.1.0-rc.6`) next to `latest`. Consumers pin `report.yml@v0.1.0-rc.7`, a tag the project has said it will replace.
+Backlog B3. Every Omnisnap release so far is a candidate (`v0.1.0-rc.1` to `v0.1.0-rc.7`), and each channel makes users pay for that. `pip install omnisnap` skips pre-releases, so every guide says `--pre`. npm still carries a stale `next` dist-tag (`0.1.0-rc.6`) next to `latest`. Consumers pin `report.yml@v0.1.0-rc.7`, a tag the project has said it will replace.
 
 The reasons the first release was a candidate are settled:
 - Safari runs unattended and passes driver conformance (Tasks 2 and 23).
 - The crawl ran on 457 pages.
 - The model ranks causes and the rules set the tier (Task 76).
 
-What is left is backlog B4 (the Windows install), B5 (release self-tests), and the two fixes the owner wants in the first stable release: B2 (selectors) and B6 (live browsers). The owner's call (2026-11-25): the release that leaves the candidates is **`v0.2.0`**, not `v0.1.0` and not `v1`. It is cut through one candidate, `v0.2.0-rc.1`.
+What is left is backlog B4 (the Windows install), B5 (release self-tests), and the two fixes the owner wants in the first stable release: B2 (selectors) and B6 (live browsers). The owner's call (2026-11-25): the release that leaves the candidates is **`v0.2.0`**, not `v0.1.0` and not `v1`. It is cut through one candidate, `v0.2.0-rc.1`. (It took five, `v0.2.0-rc.1` to `v0.2.0-rc.5`; design decision 1 and tasks 3.3 to 3.9 say why.)
 
 ## What Changes
 
@@ -57,7 +57,7 @@ None. `openspec/specs/` is empty. The normative text lives in `specs/CONVENTIONS
 - **Docs:**
   - `README.md` and `packages/pypi/README.md`
   - `docs/quickstart.md`, `docs/github-action-setup.md` and `docs/github-action-fork-comments.md`
-  - `specs/CONVENTIONS.md`, `specs/SPEC-ci-action.md` and `specs/SPEC-ci-action-fork-template.md`
+  - `specs/CONVENTIONS.md` and `specs/SPEC-ci-action.md` (which holds the fork template's spec since 2026-11-28)
   - `docs/internals/Release-Process.md` and `GitHub-Action.md`
   - `tasks/backlog.md`
   - `docs/status-2026-11-19.md` is a dated report and is left unchanged.

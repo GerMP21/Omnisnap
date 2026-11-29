@@ -18,6 +18,7 @@
 - [x] 2.1 The owner removes the stale npm `next` dist-tag from the six packages with their own login (design decision 7 has the loop). Verify: for each package, `npm view <pkg> dist-tags` shows only `latest`.
   - Done by the owner; checked 2026-11-26: `npm view <pkg> dist-tags` is `{"latest":"0.1.0-rc.7"}` for `omnisnap` and the five `@omnisnap/*` platform packages, with no `next`.
 - [x] 2.2 Confirm `add-developer-wiki` task 7.6 (the `wiki` workflow published from `main` after #12, with the run ID), tick it, and archive the change. Verify: `openspec list --json` no longer lists `add-developer-wiki`, and `openspec/changes/archive/` holds it.
+  - Done 2026-11-25 (backlog B3): archived as `openspec/changes/archive/2026-11-25-add-developer-wiki`.
 - [x] 2.3 Close `add-omnisnap-website`:
   - check 5.4 against `ci.yml` (do the site tests run?) and tick it, or do it;
   - check 1.2 and 6.1 against the rc.7 deploy run, and tick them with the run ID;
@@ -25,6 +26,7 @@
   - archive the change.
 
   Verify: `openspec list --json` no longer lists `add-omnisnap-website`.
+  - Done 2026-11-25 (backlog B3): archived as `openspec/changes/archive/2026-11-25-add-omnisnap-website`.
 
 ## 3. The candidate `v0.2.0-rc.1`
 
@@ -35,15 +37,16 @@
   - `packages/pypi/pyproject.toml` and `__init__.py`, and `packages/pypi/omnisnap/test/test_api.py`'s `test_version_exposed` (added in the release review, 2026-11-26: CI's `packages` job fails on a bump that misses it, and the rc.7 grep does not find the PyPI spelling)
   - the `version` defaults in `action/action.yml` and `report.yml`
   - the fork template
-  - every pinned tag in `README.md`, `action/README.md` (added in the release review: its examples and inputs table pin rc.7 three times), the three guides, `SPEC-ci-action.md` and `SPEC-ci-action-fork-template.md`
+  - every pinned tag in `README.md`, `action/README.md` (added in the release review: its examples and inputs table pin rc.7 three times), the three guides and `SPEC-ci-action.md` (which holds the fork template's spec since 2026-11-28; it was `SPEC-ci-action-fork-template.md` at rc.1)
   - `docs/internals/GitHub-Action.md`
 
   Add the rc.1 entry to the decision log in `SPEC-ci-action.md`. The README status block names the candidate, and `--pre` stays (a candidate needs it). Verify: `go run ./tools/release --version v0.2.0-rc.1 --dry-run --stage` passes, and the design decision 5 grep for `v0.1.0-rc.7` finds only history text.
+  - Release review, 2026-11-26, before the bump: `go run ./tools/release --version v0.2.0-rc.1 --dry-run` and `--version v0.2.0 --dry-run` both build (recorded in `tasks/todo.md` Task 95 until 2026-11-28).
   - Done 2026-11-26: 24 files bumped (PR #22, commit 0f48d91; all 19 checks green): the rc.7 bump's 23 plus `CONVENTIONS.md`, with the decision-log entry, the README status line (the candidate for `v0.2.0`; minors may change an interface until `v1`) and CONVENTIONS' npm sentence, which no longer names a version. `go run ./tools/release --version v0.2.0-rc.1 --dry-run --stage` passes (and refuses `v0.2.0-rc.2`, naming each file); the built binary prints `omnisnap v0.2.0-rc.1`. npm (9 pass) and PyPI (9 passed) wrapper tests, `tools/site`, `go test ./test/internals/ ./tools/release/` and `openspec validate --all` pass. The grep finds `v0.1.0-rc.7` only in history and in format examples (`tools/release` and `tools/site` tests, `Website.md`, the website spec's scenarios, the backlog's B7, the decision log). Workflow diff: version strings only.
 - [x] 3.3 The owner merges the bump and pushes `v0.2.0-rc.1`. Verify: the release run is green with every job (`release`, `deploy`, `e2e-action`, `e2e-report`, `packages`); the GitHub release is marked pre-release; `npm view omnisnap version` is `0.2.0-rc.1`; `pip index versions --pre omnisnap` lists `0.2.0rc1`. Record the run ID here.
   - Done 2026-11-27: the tag is annotated, on `0931a83` (the merge of PR #22). Release run 46005759495 is green with every job: build and publish, the deploy, both self-tests and the npm and PyPI publish. The GitHub release is a pre-release with the five binaries and `SHA256SUMS`. `npm view <pkg> dist-tags` is `{"latest":"0.2.0-rc.1"}` for `omnisnap` and the five platform packages; `@omnisnap/linux-x64` showed it about 5 minutes after its publish (13:24:39 to 13:29:10 UTC), the others at once. `pip index versions --pre omnisnap` lists `0.2.0rc1`.
 - [x] 3.4 The owner dispatches "Install (network)" on the tag. Verify: green on `ubuntu-latest` and `windows-latest`. Record the run ID here and in the B4 change.
-  - `v0.2.0-rc.1`, 2026-11-27: run 46008712513 passed on `ubuntu-latest` and failed on `windows-latest` twice, neither time from the install (backlog B16). Attempt 1: the runner image's own Firefox wrote its `HKCU\Software\Mozilla` Launcher keys between the registry snapshots. Attempt 2: the registry check passed, and `Uninstall`, run right after the browser closed, hit "Access is denied" on `firefox.exe`. Owner's call (ZANZIBAR-47): fix the test and cut `v0.2.0-rc.2` (task 3.6); this task is checked on rc.2's tag.
+  - `v0.2.0-rc.1`, 2026-11-27: run 46008712513 passed on `ubuntu-latest` and failed on `windows-latest` twice, neither time from the install (backlog B16). Attempt 1: the runner image's own Firefox wrote its `HKCU\Software\Mozilla` Launcher keys between the registry snapshots. Attempt 2: the registry check passed, and `Uninstall`, run right after the browser closed, hit "Access is denied" on `firefox.exe`. Owner's call (ZANZIBAR-47): fix the test and cut `v0.2.0-rc.2` (task 3.6); this task is checked on rc.2's tag. CONVENTIONS ("Versioning") freezes Go between a candidate and its stable release, so the owner chose a new candidate over re-running the job until it was green (backlog B16).
   - Done on `v0.2.0-rc.2`, 2026-11-27: run 46019957093 is green on both OSes. Each installed Firefox 153.8.0esr from Mozilla, discovered it through the cache source, launched it and uninstalled it leaving nothing. On Windows the registry check logged `the install changed none of the Mozilla and Uninstall keys` and the uninstall passed (21.4 s, download 86 MB, unpacked 341 MB); Linux took 8.0 s. Recorded in the B4 change.
 - [x] 3.5 Check the candidate as a user would. `npx omnisnap@0.2.0-rc.1 version`, and `omnisnap version` from `pip install --pre omnisnap==0.2.0rc1`, both print `v0.2.0-rc.1` on Linux. `omnisnap.org` names `v0.2.0-rc.1`. Look at how the generated release notes read (design: Risks). Verify: the outputs are recorded here, and a decision on `--notes-start-tag` for the stable release is noted.
   - 2026-11-27, on Linux: `npx omnisnap@0.2.0-rc.1 version` and a plain `npm i omnisnap` print `omnisnap v0.2.0-rc.1`; `pip install --pre omnisnap==0.2.0rc1` gives `omnisnap v0.2.0-rc.1` and `__version__` `0.2.0rc1`; `omnisnap.org` names `v0.2.0-rc.1` and `0.2.0rc1`. The generated notes list PRs #18 to #22 against `v0.1.0-rc.7`; the owner adds hand-written notes in the GitHub release. Left: the `--notes-start-tag` decision for `v0.2.0`, whose generated notes would list only the bump PR against rc.1.
@@ -71,11 +74,12 @@
   - Released 2026-11-28: the tag is annotated, on `4d68f82`. Release run 46175620749 is green with every job. On the macOS runners Safari's window was blank again, and the retake was used: the self-test's Safari capture and every Safari page of the omnisnap.org demo carry the shotNote "the window screenshot held none of the page's text: taken with element screenshots of `<html>`", are `ok`, and show the pages (text and images; corrosion-vst.org checked by eye). The rendered demo has no `null`. The GitHub release is a pre-release with the five binaries and `SHA256SUMS`. npm: `dist-tags.latest` is `0.2.0-rc.4` on `omnisnap` and the five platform packages (win32-x64 showed up in the registry about two minutes after the others), and `omnisnap@0.2.0-rc.4` pins them at `0.2.0-rc.4`. PyPI: `0.2.0rc4` with five files. `npx omnisnap@0.2.0-rc.4 version` and `pip install --pre omnisnap==0.2.0rc4` print `v0.2.0-rc.4` on the owner's laptop. Between the PR and the tag, the PR's report self-test (46174920559, which runs the released rc.3 binary) failed on the same blank Safari, as rc.3 does.
   - Superseded by 3.9 for the stable (owner's call, 2026-11-28: v0.2.0 waits for the website redesign).
 
-- [ ] 3.9 The candidate `v0.2.0-rc.5` (owner's call, 2026-11-28): rc.4's code plus the omnisnap.org redesign (OpenSpec change `redesign-website`), and the bump to rc.5. The binary, the packages and the Action are unchanged from rc.4; the site's build, pages, stylesheet, script, fonts and screenshot change.
+- [x] 3.9 The candidate `v0.2.0-rc.5` (owner's call, 2026-11-28): rc.4's code plus the omnisnap.org redesign (OpenSpec change `redesign-website`), and the bump to rc.5. The binary, the packages and the Action are unchanged from rc.4; the site's build, pages, stylesheet, script, fonts and screenshot change.
   - The release notes ship in `docs/release-notes/v0.2.0-rc.5.md`.
 
   Verify: the pull request's CI is green; after the owner tags it, the release run is green with every job; npm `latest` is `0.2.0-rc.5` on all six packages and PyPI lists `0.2.0rc5`; omnisnap.org serves the redesigned pages and names rc.5 (the live checks are `redesign-website` task 6.3). Record the run IDs here.
   - PR #26, 2026-11-28: all checks green on 2da7b79 (CI 46192091876, report self-test 46192091897, walkthrough 46192091957).
+  - Released 2026-11-28: the tag is annotated and signed, on `234b957`. Release run 46197887129 is green with every job (build and publish, both self-tests on three OSes, the deploy with the demo on three hosts, npm and PyPI); CI 46197790965 and Walkthrough 46197791016 on `main` are green. The GitHub release is a pre-release with the five binaries and `SHA256SUMS`. npm: `dist-tags.latest` is `0.2.0-rc.5` on `omnisnap` and the five platform packages, and `omnisnap@0.2.0-rc.5` pins them at `0.2.0-rc.5`. PyPI: `0.2.0rc5` with five files. omnisnap.org serves the redesigned pages, names rc.5, and its demo is rc.5's with no `null`; the schema headers and the www redirect hold. The live pages were checked with axe and screenshots, with no sideways scroll (History ZANZIBAR-84; `redesign-website` task 6.3).
 
 ## 4. The stable `v0.2.0`
 
@@ -88,7 +92,7 @@
   - the `SPEC-ci-action.md` decision log records "stable `0.2.0`, not `0.1.0`, not `v1`" with the reasons
 
   Verify: `go run ./tools/release --version v0.2.0 --dry-run --stage` passes; `git grep -n -e '0\.2\.0-rc\.5' -e '0\.2\.0rc5' -e '--pre'` finds only history text; `git diff v0.2.0-rc.5 -- '*.go' '*.js' .github/workflows` shows only version-string lines.
-- [ ] 4.3 The owner merges and pushes `v0.2.0`. Verify: the release run is green with every job, and the GitHub release is "Latest" and not a pre-release (`gh release view v0.2.0 --json isPrerelease,isLatest`). Record the run ID here.
+- [ ] 4.3 The owner merges and pushes `v0.2.0`, cut from rc.5's code plus the bump. Verify: the release run is green with every job, and the GitHub release is "Latest" and not a pre-release (`gh release view v0.2.0 --json isPrerelease,isLatest`); `git diff v0.2.0-rc.5 v0.2.0 -- '*.go' '*.js' .github/workflows` touches no Go, JavaScript or workflow logic, only version strings. Record the run ID here.
 - [ ] 4.4 Check the spec's scenarios:
   - plain `pip install omnisnap` and `npm i omnisnap` install `0.2.0` on Linux, Windows and macOS (the walkthrough or a by-hand run on each);
   - `omnisnap version` prints `v0.2.0`;
@@ -97,9 +101,11 @@
   - "Install (network)" is green on the tag.
 
   Verify: every outcome is recorded here with its run ID or command output.
-- [ ] 4.5 Update `README.md`'s "Next, from the backlog" list and the backlog statuses (B2-B6 done, with the tag; B7 for `0.3.0`). Verify: `go test ./test/internals/` passes.
+- [ ] 4.5 Update `README.md`'s "Next, from the backlog" list and the backlog **Status** lines: B2-B6 done with the tag, each pointing at its change instead of repeating its record; B7 for `0.3.0`. `tasks/todo.md` gets no new entry: it is a closed record, and planned work lives in its OpenSpec change (owner's call, ZANZIBAR-88, 2026-11-28). Verify: `go test ./test/internals/` passes.
 
 ## Workflow follow-up
 
+- `tasks/todo.md` Task 95 tracked this change until 2026-11-28; it now points here. Its open items are tasks 4.1 to 4.5.
+- After the `v0.2.0` tag (the freeze allows no Go edits before it): five Go comments still cite the deleted `specs/SPEC-ground-truth-mutant-policy.md`, merged into `specs/SPEC-ground-truth.md` §2 and Decisions on 2026-11-28: `internal/groundtruth/labels.go:18`, `internal/groundtruth/mutate.go:102`, `internal/groundtruth/label_test.go:271`, `internal/groundtruth/mutate_browsers_test.go:40`, `internal/pipeline/findings.go:28`. Repoint them. Task 4.2's new README status note should send "what is still open" to `tasks/backlog.md` and `openspec/changes/`, not to `tasks/todo.md` (a closed record since ZANZIBAR-88).
 - Archive this change after `v0.2.0` is out and task 4.4 is recorded, and the four changes it depends on are archived.
-- When "what earns `v1`" is decided, add it to `tasks/todo.md` as a checkpoint with criteria (design: Open Questions).
+- When "what earns `v1`" is decided, it becomes its own OpenSpec change, with the criteria as its tasks (design: Open Questions). It does not go into `tasks/todo.md` (ZANZIBAR-88).

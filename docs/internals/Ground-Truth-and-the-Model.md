@@ -40,7 +40,7 @@ The same planted gates run on what the npm and PyPI packages return in a fresh i
 
 [`omnisnap-lab mutate`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/mutate.go) injects **one** realistic cross-engine bug into a settled real page, in one engine only, measures, and reverts. The 19 operators ([`MutateOps`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/mutate.go)): width shrink, padding, padding-left, margin-top, nudge, hide, invisible, gap, wrap-narrow, font-up, nowrap, align-self, overlap, clip, order, letter-spacing, line-height, border, ellipsis-clip. The operator is fixed by the seed, so the same page and seed always inject the same bug; when the target's class is shared by 30 elements or fewer, the whole class gets it, as a stylesheet bug would. Mutants are injected in Firefox and compared with the clean Blink captures, the same pair as the natural corpus. A mutant gets the same screenshot and probes as a clean capture ([`capture.Evidence`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/evidence.go)), so its causes carry the same evidence.
 
-**Labels** ([`label.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/label.go)): a same-engine diff (clean versus mutated) shows what the bug changed; a cross-engine cause is **positive** when it sits on a changed element in the target's neighbourhood and was not already a cause in the clean diff. A mutant that moves nothing is kept as ineffective. The policy is in [`SPEC-ground-truth-mutant-policy.md`](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-ground-truth-mutant-policy.md).
+**Labels** ([`label.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/label.go)): a same-engine diff (clean versus mutated) shows what the bug changed; a cross-engine cause is **positive** when it sits on a changed element in the target's neighbourhood and was not already a cause in the clean diff. A mutant that moves nothing is kept as ineffective. The policy is in [`SPEC-ground-truth.md` §2](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-ground-truth.md#2-mutation-testing-omnisnap-lab-mutate), and what it replaced under its [Decisions](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-ground-truth.md#decisions).
 
 ## The crawl, the dataset, the model
 
@@ -77,7 +77,7 @@ The crawl's biggest result was a rule instead: 72% of the Report causes on real 
 
 ## Spec
 
-[`specs/SPEC-ground-truth.md`](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-ground-truth.md) and [`specs/SPEC-ground-truth-mutant-policy.md`](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-ground-truth-mutant-policy.md).
+[`specs/SPEC-ground-truth.md`](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-ground-truth.md) (the mutant policy, once its own delta spec, is in §2 and Decisions).
 
 ## Source files
 

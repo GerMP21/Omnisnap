@@ -98,7 +98,7 @@ When the job's `fontParity` is on, the CLI runs the font probe in every engine b
 
 ## Where the code differs from the spec
 
-Nothing found for the steps, the failure policy, the crash policy or resume. The WebKit viewport handling has its own delta spec, [`SPEC-capture-webkit-viewport.md`](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-capture-webkit-viewport.md).
+Nothing found for the steps, the failure policy, the crash policy or resume. The WebKit viewport handling without a private display is an open problem, [backlog B19](https://github.com/GerMP21/Omnisnap/blob/main/tasks/backlog.md#b19-a-webkitgtk-lane-that-cannot-be-sized-is-still-compared-with-the-other-engines) (it was the delta spec `SPEC-capture-webkit-viewport.md` until 2026-11-28).
 
 ## Spec
 

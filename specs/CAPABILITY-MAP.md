@@ -2,7 +2,7 @@
 
 **Status: approved 2026-11-08.** Shared conventions: [CONVENTIONS.md](CONVENTIONS.md). Module ids are stable: specs, plans and tasks refer to them.
 
-v1 = the local **Inspector** plus a **report-only GitHub Action**, shipped as one Go binary with thin npm/PyPI wrappers (PRD changelogs 1.1.0–1.4.0, [one-pager](docs/ideas/omnisnap.md)). Each module has its own spec, `SPEC-<id>.md` in this folder (linked in the table).
+v1 = the local **Inspector** plus a **report-only GitHub Action**, shipped as one Go binary with thin npm/PyPI wrappers (PRD changelogs 1.1.0–1.4.0, the [one-pager](../tasks/plan.md#the-one-pager-2026-11-08) in `tasks/plan.md`). Each module has its own spec, `SPEC-<id>.md` in this folder (linked in the table).
 
 ## Modules
 

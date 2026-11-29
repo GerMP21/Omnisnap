@@ -531,10 +531,10 @@ The task list with every check and what backs it is [`tasks/todo.md`](tasks/todo
 | [`action/`](action/README.md), [`.github/workflows/report.yml`](.github/workflows/report.yml) | the composite action and the reusable report workflow |
 | [`packages/`](packages) | the npm wrapper and its platform packages, the PyPI wrapper |
 | [`schema/`](schema/README.md) | the five JSON Schemas of the bundle contracts, published at `https://omnisnap.org/schema/` |
-| [`docs/`](docs/) | [quickstart](docs/quickstart.md), [Action setup](docs/github-action-setup.md), [one-pager](docs/ideas/omnisnap.md), [PRD](docs/prd.md), [scientific grounding](docs/SCIENTIFIC_GROUNDING.md), [precision research](docs/research/) |
+| [`docs/`](docs/) | [quickstart](docs/quickstart.md), [Action setup](docs/github-action-setup.md); the [one-pager](tasks/plan.md#the-one-pager-2026-11-08) is in the plan |
 | [`docs/internals/`](docs/internals/Home.md) | the developer wiki: how every module works inside, published to the [GitHub Wiki](https://github.com/GerMP21/Omnisnap/wiki) |
 | [`specs/`](specs/CAPABILITY-MAP.md) | the module specs and their shared [conventions](specs/CONVENTIONS.md) |
-| [`tasks/`](tasks/plan.md) | the implementation plan and the task list |
+| [`tasks/`](tasks/plan.md) | the v1 plan, its closed task list, and the [backlog](tasks/backlog.md) of problems not planned yet; planned work is in [`openspec/changes/`](openspec/changes) |
 | [`testdata/planted/`](testdata/planted) | the planted pages and their expectations |
 | [`tools/release/`](tools/release) | release builds, staging for the packages, the platform wheels |
 | [`spikes/layout-diff/`](spikes/layout-diff/README.md) | the throwaway Node.js prototype: results, lessons, and the pieces the Go core keeps |

@@ -304,6 +304,6 @@ The cost is one file and one extra run.
 | The template to copy | [`.github/workflow-templates/omnisnap-fork-comment.yml`](../.github/workflow-templates/omnisnap-fork-comment.yml) |
 | The reusable workflow it calls | [`.github/workflows/report-comment.yml`](../.github/workflows/report-comment.yml) |
 | The reusable workflow that produces the report | [`.github/workflows/report.yml`](../.github/workflows/report.yml) |
-| The spec | [`../specs/SPEC-ci-action-fork-template.md`](../specs/SPEC-ci-action-fork-template.md) |
+| The spec | [`../specs/SPEC-ci-action.md`, Permissions and forks](../specs/SPEC-ci-action.md#permissions-and-forks) |
 | The Action's own spec | [`../specs/SPEC-ci-action.md`](../specs/SPEC-ci-action.md) |
 | GitHub's rules | [Events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) |

@@ -17,7 +17,7 @@ body:
       options:
         - label: I searched existing issues and pull requests, and this hasn't been reported yet.
           required: true
-        - label: I checked the planned work (`tasks/todo.md`) and the known limitations in [`docs/status-2026-11-18.md`](https://github.com/GerMP21/Omnisnap/blob/main/docs/status-2026-11-18.md).
+        - label: I checked the known problems in [`tasks/backlog.md`](https://github.com/GerMP21/Omnisnap/blob/main/tasks/backlog.md), the planned work in [`openspec/changes/`](https://github.com/GerMP21/Omnisnap/tree/main/openspec/changes), and the Status note at the top of the [README](https://github.com/GerMP21/Omnisnap#readme).
           required: true
         - label: I can reproduce the bug with the steps below.
           required: true
