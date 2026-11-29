@@ -132,7 +132,7 @@ can become their own items:
 
 ## B2: Selectors count only captured siblings, so they can name the wrong element
 
-**Status:** done in code (2026-11-26), OpenSpec change [`fix-selector-sibling-index`](../openspec/changes/fix-selector-sibling-index/tasks.md) (the record: tasks 2.3, 2.5, 5.1 and 5.2); closes with the `v0.2.0` tag (`release-v0-2-0` task 4.5).
+**Status:** done in code (2026-11-26), OpenSpec change [`fix-selector-sibling-index`](../openspec/changes/archive/2026-11-29-fix-selector-sibling-index/tasks.md) (the record: tasks 2.3, 2.5, 5.1 and 5.2); closes with the `v0.2.0` tag (`release-v0-2-0` task 4.5).
 
 ### Problem
 
@@ -226,7 +226,7 @@ omnisnap` skips pre-releases, so the README and the PyPI README have to say
 
 ## B4: `omnisnap install firefox` fails on Windows
 
-**Status:** done in code (2026-11-26), OpenSpec change [`fix-windows-firefox-install`](../openspec/changes/fix-windows-firefox-install/tasks.md) (the record: tasks 3.5, 6.1 and 6.2); green on the `v0.2.0-rc.2` tag (`release-v0-2-0` task 3.4); closes with the `v0.2.0` tag (task 4.5).
+**Status:** done in code (2026-11-26), OpenSpec change [`fix-windows-firefox-install`](../openspec/changes/archive/2026-11-29-fix-windows-firefox-install/tasks.md) (the record: tasks 3.5, 6.1 and 6.2); green on the `v0.2.0-rc.2` tag (`release-v0-2-0` task 3.4); closes with the `v0.2.0` tag (task 4.5).
 
 ### Problem
 
@@ -335,7 +335,7 @@ present?").
 
 ## B5: The release self-tests never run on a release
 
-**Status:** in progress, OpenSpec change [`run-self-tests-on-release`](../openspec/changes/run-self-tests-on-release/tasks.md): every task done (5.3 and 5.4 on the rc.1 and rc.2 release runs); left: archive the change. Closes with the `v0.2.0` tag (`release-v0-2-0` task 4.5).
+**Status:** in progress, OpenSpec change [`run-self-tests-on-release`](../openspec/changes/archive/2026-11-29-run-self-tests-on-release/tasks.md): every task done (5.3 and 5.4 on the rc.1 and rc.2 release runs); archived 2026-11-29. Closes with the `v0.2.0` tag (`release-v0-2-0` task 4.5).
 
 ### Problem
 
@@ -411,7 +411,7 @@ not promise something that never happens.
 
 ## B6: Every browser stays open for the whole job, and the memory adds up
 
-**Status:** in progress, OpenSpec change [`cap-live-browsers`](../openspec/changes/cap-live-browsers/tasks.md): done in code (`--max-browsers`, default 3, and the Linux out-of-memory score; the record is in tasks 1.1 to 4.3); closes with the `v0.2.0` tag (`release-v0-2-0` task 4.5). Deferred to after `v0.2.0` by the owner (2026-11-26) and still open here: the optional out-of-memory test on a 4 GB VM (change task 2.5) and the planted gates with all eight engines live at once (task 3.7's second run).
+**Status:** in progress, OpenSpec change [`cap-live-browsers`](../openspec/changes/archive/2026-11-29-cap-live-browsers/tasks.md): done in code (`--max-browsers`, default 3, and the Linux out-of-memory score; the record is in tasks 1.1 to 4.3); closes with the `v0.2.0` tag (`release-v0-2-0` task 4.5). Deferred to after `v0.2.0` by the owner (2026-11-26) and still open here: the optional out-of-memory test on a 4 GB VM (change task 2.5) and the planted gates with all eight engines live at once (task 3.7's second run).
 
 ### Problem
 
@@ -544,7 +544,7 @@ PyPI publish it (B5 made them wait for exactly these gates).
 
 ## B9: Windows Defender can make the Firefox install's last rename fail
 
-**Status:** proposed (2026-11-26, from the pre-release review of PR #20). Not blocking `v0.2.0`; check during `fix-windows-firefox-install` task 6.2.
+**Status:** proposed (2026-11-26, from the pre-release review of PR #20). Not blocking `v0.2.0`. It was to be checked during `fix-windows-firefox-install` task 6.2, but that task was replaced by CI checks on a hosted runner with no real-time scanning (run 45874593211, 2026-11-26), and nothing records it being checked. `internal/install/install.go:221` still renames once, with no retry (documentation audit, 2026-11-29).
 
 ### Problem
 
@@ -1020,3 +1020,195 @@ hand, which the real writer never produces.
    behaviour.
 3. Existing mutant bundles are re-labeled or re-exported, and the dataset
    counts are compared before and after.
+
+---
+
+## B21: `--neutral` only changes the label, not the launch
+
+**Status:** proposed (2026-11-29, documentation audit, History ZANZIBAR-93). The v0.2.0 docs say what the flag does today (`release-v0-2-0` task 5.3).
+
+### Problem
+
+`SPEC-branded.md` ("`--neutral`"), `README.md:173` and `:239`, and
+`omnisnap --help` promise a fresh profile with Brave's Shields and Edge's
+tracking prevention turned off. The only code that reads the job's
+`neutral` field is `writeBundle` (`internal/cli/bundle.go:39-40`), which
+sets each engine's `profile` in `host.json` to `neutral`. The launch ignores
+it: `startBlink` (`internal/cli/env.go:89-96`) still copies a fresh warmed
+template for a branded browser when one exists, and nothing changes a Brave
+or Edge pref or switch. `internal/branded/neutral.go`, which the spec lists,
+does not exist. So a warmed Brave is labelled `neutral`.
+
+The other side of the same label: `host.json` says `fresh` for every engine
+without `--neutral`, even when a warmed template was used. `ProfileWarm`
+(`internal/schema/host.go:19`) is never set.
+
+### Success criteria (proposed)
+
+1. With `--neutral`, branded browsers start from a fresh profile, never a
+   warmed template, with Brave's Shields and Edge's tracking prevention off
+   (switches or prefs, as `SPEC-branded.md` says).
+2. `host.json` records the profile each engine actually ran with: `warm`
+   when a template was copied, `neutral` under `--neutral`, `fresh`
+   otherwise.
+3. A browsers-tagged test on the branded test page (`testdata/branded/`)
+   shows the blocked hosts load under `--neutral` and stay blocked when warm.
+4. The owner decides whether this ships in a `0.2.x` patch (the documented
+   meaning, implemented) or in `0.3.0` (the v0.2.0 docs say "label only").
+
+---
+
+## B22: `--resume --retry-failed` does not retry failed captures of a reachable page
+
+**Status:** proposed (2026-11-29, documentation audit, History ZANZIBAR-93).
+
+### Problem
+
+`SPEC-capture.md:33` and the wiki's Capture-Pipeline page say
+`--retry-failed` takes failed captures again, and `capture.Plan.done`
+(`internal/capture/lanes.go:215-228`) is written for that: under
+`RetryFailed` an error file no longer counts as done. It is never reached for
+a page that loaded. `ResumeState` (`internal/capture/resume.go`) marks a page
+`Done` when every engine has a capture or an error file, and the page loop
+(`internal/cli/run.go:195`) skips a page when
+`st.Done && (!st.Unreachable || !o.retryFailed)`, which is true for any
+reachable page with failed captures. So the flag only retries pages marked
+unreachable, as its `--help` line says, and failed captures stay failed.
+
+### Success criteria (proposed)
+
+1. With `--resume --retry-failed`, a page whose bundle holds
+   `<engine>-<run>.error.txt` is captured again for those engines. Its
+   finished captures are kept.
+2. Without `--retry-failed`, `--resume` still skips it.
+3. A unit test with a fake session covers both cases, and the `--help` line,
+   the README row and the spec say the same thing.
+
+---
+
+## B23: After a stable release, a candidate's release run redeploys omnisnap.org
+
+**Status:** proposed (2026-11-29, documentation audit, History ZANZIBAR-93). Fix after the `v0.2.0` tag (workflow logic is frozen until then) and before the next candidate is tagged.
+
+### Problem
+
+`release.yml`'s `deploy` job calls `deploy.yml` for every tag it releases, with
+no prerelease condition, and the site's install commands come from the tag
+(`site/index.html` uses `{{version}}`, `{{npm_version}}` and
+`{{pypi_version}}`). Once `v0.2.0` is out, the next candidate, for example
+`v0.2.1-rc.1`, would switch omnisnap.org to that candidate's install commands,
+which plain `npm i omnisnap` and `pip install omnisnap` don't install. A
+manual dispatch of `deploy.yml` with no tag does the same: it picks the newest
+release with a `SHA256SUMS` asset, prereleases included (its comment says so
+because every release so far was one).
+
+### Success criteria (proposed)
+
+1. A candidate's release run does not deploy the site once a stable release
+   exists. Before any stable release it still does, as now.
+2. `deploy.yml` dispatched without a tag deploys the newest stable release,
+   or the newest candidate when there is no stable release.
+3. `docs/internals/Release-Process.md`, `Website.md` and `SPEC-website.md` say
+   so.
+
+---
+
+## B24: `omnisnap <command> --help` fails with an unrelated error
+
+**Status:** proposed (2026-11-29, documentation audit, History ZANZIBAR-93).
+
+### Problem
+
+Only the top-level `omnisnap --help` prints usage and exits 0. On the
+`v0.2.0-rc.5` code, each subcommand answers `--help` with an error:
+
+| Command | Output | Exit |
+|---|---|---|
+| `run --help` | `flag: help requested` | 1 |
+| `merge --help` | `merge needs bundle directories and -o <merged-dir>` | 1 |
+| `comment --help` | Go's default flag usage | 1 |
+| `browsers --help` | `unexpected argument "--help"` | 1 |
+| `install --help` | `install takes one browser: firefox` | 1 |
+| `uninstall --help` | `uninstall takes one browser: firefox` | 1 |
+| `warm --help` | `--help is not installed` (reads `--help` as a browser) | 2 |
+
+The top-level usage also leaves out `comment --limit`.
+
+### Success criteria (proposed)
+
+1. `omnisnap <command> --help` and `-h` print that command's usage and exit 0,
+   for every command.
+2. A table test in `internal/cli` runs each command with `--help`.
+3. The usage lists every flag, `comment --limit` included.
+
+---
+
+## B25: The release tool does not check the Action's version defaults
+
+**Status:** proposed (2026-11-29, documentation audit, History ZANZIBAR-93).
+
+### Problem
+
+`docs/internals/Release-Process.md:16` says `tools/release --stage` refuses a
+tag the package files were not bumped for, so that rc.6's mistake (rc.5's
+versions in the packages and the Action default) fails the build.
+`checkPackageVersions` (`tools/release/main.go:268`) reads only the six npm
+`package.json` files and the two PyPI version files. The `version` default in
+`action/action.yml`, the default in `.github/workflows/report.yml` and the
+fork template's pin are not checked. Only the grep in the bump checklist
+catches them.
+
+### Success criteria (proposed)
+
+1. `--stage` also fails when `action/action.yml`'s `version` default,
+   `report.yml`'s `version` default or the fork template's
+   `report-comment.yml@` pin is not the tag.
+2. A test in `tools/release` covers a stale Action default.
+3. `Release-Process.md` lists what the check covers.
+
+---
+
+## B26: The npm and PyPI wrappers cannot set the browser cap or neutral mode
+
+**Status:** proposed (2026-11-29, documentation audit, History ZANZIBAR-93).
+
+### Problem
+
+v0.2.0 adds `--max-browsers` (default 3), and the job file has `neutral`.
+Neither `run()` in `packages/npm/omnisnap/index.js` nor `run()` in
+`packages/pypi/omnisnap/_run.py` can pass them, so a test suite that calls
+the wrapper always runs with three live browsers and a normal profile. npm's
+`cwd` option exists but is not in its README.
+
+### Success criteria (proposed)
+
+1. Both wrappers accept `maxBrowsers` / `max_browsers` and `neutral`, pass
+   them to the CLI, and document them, with `cwd`.
+2. The wrapper tests assert the arguments each option produces.
+3. A patch release may add these options (CONVENTIONS "Versioning": a patch
+   may add optional inputs).
+
+---
+
+## B27: The wrapper types say they are generated, and nothing generates them
+
+**Status:** proposed (2026-11-29, documentation audit, History ZANZIBAR-93).
+
+### Problem
+
+`packages/npm/omnisnap/index.d.ts:1-2` and
+`packages/pypi/omnisnap/types.py:1-3` say they are "generated from
+schema/*.schema.json by packages/types/generate.*" with "a drift check in CI".
+`packages/types/` has never existed (`git log --all -- packages/types` is
+empty), no workflow runs a drift check, and `SPEC-wrappers.md` (lines 45, 63
+and 73, and success criterion 3) describes both. The types are hand-written,
+so a schema field added in a patch can be missing from them without anything
+failing.
+
+### Success criteria (proposed)
+
+1. Either a generator under `packages/types/` writes both files from the
+   schemas and CI fails when they drift, or the headers and `SPEC-wrappers.md`
+   say the types are hand-written and a test compares their field names with
+   `summary.schema.json`.
+2. The owner picks which.

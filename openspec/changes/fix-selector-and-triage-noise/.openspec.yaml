@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-11-29
+goal: "Backlog B12 and B13: non-breaking spaces stay inside one class, and the
+  design-intent check stops flooding planted pages"

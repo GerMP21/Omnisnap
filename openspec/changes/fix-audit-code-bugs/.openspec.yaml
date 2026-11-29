@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-11-29
+goal: Fix the code bugs the 2026-11-29 documentation audit found (backlog
+  B22-B27) in v0.2.0-rc.6

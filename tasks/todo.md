@@ -1139,16 +1139,16 @@ lanes (2, 23), the wrapper publishes (83, 84) and the crawl and model decision
 **Estimated scope:** S
 
 ## Task 91: Selectors follow the DOM and are valid CSS (backlog B2)
-Tracked in [openspec/changes/fix-selector-sibling-index/tasks.md](../openspec/changes/fix-selector-sibling-index/tasks.md) (moved 2026-11-28).
+Tracked in [openspec/changes/archive/2026-11-29-fix-selector-sibling-index/tasks.md](../openspec/changes/archive/2026-11-29-fix-selector-sibling-index/tasks.md) (moved 2026-11-28).
 
 ## Task 92: `omnisnap install firefox` works on Windows (backlog B4)
-Tracked in [openspec/changes/fix-windows-firefox-install/tasks.md](../openspec/changes/fix-windows-firefox-install/tasks.md) (moved 2026-11-28).
+Tracked in [openspec/changes/archive/2026-11-29-fix-windows-firefox-install/tasks.md](../openspec/changes/archive/2026-11-29-fix-windows-firefox-install/tasks.md) (moved 2026-11-28).
 
 ## Task 93: The release self-tests run on every release (backlog B5)
-Tracked in [openspec/changes/run-self-tests-on-release/tasks.md](../openspec/changes/run-self-tests-on-release/tasks.md) (moved 2026-11-28).
+Tracked in [openspec/changes/archive/2026-11-29-run-self-tests-on-release/tasks.md](../openspec/changes/archive/2026-11-29-run-self-tests-on-release/tasks.md) (moved 2026-11-28).
 
 ## Task 94: At most `--max-browsers` live browsers, and the Linux OOM score (backlog B6)
-Tracked in [openspec/changes/cap-live-browsers/tasks.md](../openspec/changes/cap-live-browsers/tasks.md) (moved 2026-11-28).
+Tracked in [openspec/changes/archive/2026-11-29-cap-live-browsers/tasks.md](../openspec/changes/archive/2026-11-29-cap-live-browsers/tasks.md) (moved 2026-11-28).
 
 ## Task 95: Leave the release candidates with `v0.2.0` (backlog B3)
 Tracked in [openspec/changes/release-v0-2-0/tasks.md](../openspec/changes/release-v0-2-0/tasks.md) (moved 2026-11-28).

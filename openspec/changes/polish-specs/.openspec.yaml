@@ -1,0 +1,5 @@
+schema: spec-driven
+created: 2026-11-29
+goal: "The specs' polish findings of the 2026-11-29 audit are fixed: project
+  structure lists, stale counts and lists, anchors"
+skip_specs: true

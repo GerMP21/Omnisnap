@@ -1,0 +1,5 @@
+schema: spec-driven
+created: 2026-11-29
+goal: Every page of docs/internals/ matches the code at the rc.6 tag, including
+  the areas the audit did not check
+skip_specs: true

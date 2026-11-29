@@ -103,9 +103,74 @@
   Verify: every outcome is recorded here with its run ID or command output.
 - [ ] 4.5 Update `README.md`'s "Next, from the backlog" list and the backlog **Status** lines: B2-B6 done with the tag, each pointing at its change instead of repeating its record; B7 for `0.3.0`. `tasks/todo.md` gets no new entry: it is a closed record, and planned work lives in its OpenSpec change (owner's call, ZANZIBAR-88, 2026-11-28). Verify: `go test ./test/internals/` passes.
 
+## 5. Found in the documentation audit (2026-11-29, History ZANZIBAR-93)
+
+The read-only audit of every document at `44d8299` found these before the stable. The full list, with the evidence for each finding, was saved outside the repository. The code bugs it found are backlog items B21 to B27. The specs, the wiki, the records and the polish of the user docs go to their own changes. Task 5.1 comes before 4.3; 5.2 goes with 4.2, 5.4 with 4.1, and 5.3 and 5.5 any time before 4.3. All of them are docs, specs or version-string edits, which the freeze allows.
+
+- [ ] 5.1 Meet the stable gate and fix its record:
+  - The owner dispatches "Install (network)" on `v0.2.0-rc.5` (`gh workflow run install.yml --ref v0.2.0-rc.5`). CONVENTIONS ("Versioning") and Release-Process step 1 require it on the candidate the stable is cut from. The last dispatch was on rc.2 (46019957093), and none ran on rc.3, rc.4 or rc.5.
+  - In `docs/internals/Release-Process.md` step 6, add the step that was missing: for a candidate, dispatch "Install (network)" on the tag and record it before a stable is cut from it.
+  - Make the freeze say what is meant, in `Release-Process.md:7` and in CONVENTIONS "Versioning": no Go, JavaScript or workflow logic changes between the candidate and its stable. Version strings, release notes, documentation, specs and templates may change, as they already have since rc.5 (44d8299).
+  - `specs/release-versioning/spec.md:86`: rewrite the scenario "v0.2.0 follows v0.2.0-rc.1" around the candidate the stable is cut from. rc.1's install run failed, and 16 Go files changed after it.
+  - The owner decides whether `v0.2.0-rc.3`, whose release run failed and which was never published to npm or PyPI, counts as a broken release to retract in `go.mod` (CONVENTIONS: "the broken tag is retracted"). Record the decision here. If it does count, the retract line goes in with the 4.2 bump.
+  - Bookkeeping: tick 3.7 with its outcome (release run 46070636019 failed, superseded by 3.8). In 4.5, close B6 for what shipped and keep the two deferred checks (cap-live-browsers 2.5 and 3.7's second run) open. In `design.md`, change decision 5's grep from rc.1 to rc.5, and point Risks at task 3.5's `--notes-start-tag` decision.
+
+  Verify: the run ID is green on `ubuntu-latest` and `windows-latest` and recorded here, `openspec validate --all --strict` passes, and `go test ./test/internals/` passes.
+- [ ] 5.2 With 4.2, also reword the places that still call the release a candidate:
+  - `docs/quickstart.md:3` ("From the release (a candidate for now)")
+  - `README.md:508` ("The current release is the candidate …")
+  - the `version` input's description in `action/action.yml:10` ("default the current release candidate"); a description, not logic
+  - `docs/github-action-setup.md:16`: say that the tag must name a published release, without a version
+  - the "Slow Linux setup: use `v0.1.0-rc.5` or later" callout at `README.md:306`, `action/README.md:7` and `docs/github-action-setup.md:332`: replace it with what the setup does now (packages cached per runner image, `setup-timeout` 300 s, a first run may lose WebKitGTK)
+  - `specs/CAPABILITY-MAP.md`'s "Omnisnap v1" title and its "Not in v1" section, and "the v1 plan" in `AGENTS.md:30`
+  - `specs/SPEC-ci-action.md:202`: the decision log describes rc.4's changes under rc.5; split the entry
+  - `docs/release-notes/v0.2.0-rc.5.md:11` and the rc.5 GitHub release body ("There is no analytics"), together with the beacon rewording (ZANZIBAR-86)
+
+  Verify: task 4.2's grep, with `-e 'candidate'` added, finds only history text.
+- [ ] 5.3 Correct what the user docs get wrong:
+  - **Jobs and artifacts.** `docs/github-action-setup.md:281`, `:324` and `:327`, and `docs/github-action-fork-comments.md:22` and `:277` say there are three jobs, with artifacts `omnisnap-Linux` and `omnisnap-Windows`. There are four jobs (`macos` defaults to `every`), and the artifacts are named `<artifact-prefix>-<runner label>` (`report.yml:99`). Linux discovers Chrome, Chromium, Edge, Firefox and WebKitGTK, and macOS Chrome, Edge, Firefox and Safari.
+  - **Setup timeout.** Past `setup-timeout` the job captures with Chrome, Chromium, Edge and Firefox, not only Chrome and Firefox (`README.md:314`, `action/README.md:15` and `:45`, `docs/github-action-setup.md:340`).
+  - **Runner image.** `docs/github-action-setup.md:82`, `:29` and `:204` describe Ubuntu 24.04; `ubuntu-latest` is 26.04 (Node 24, Python 3.14, Ruby 3.3, PHP 8.5).
+  - **Inputs.** `docs/github-action-setup.md:11` points at `action/README.md` for the inputs, which has no list. Add an inputs and outputs table for the composite action to `action/README.md`.
+  - **Examples without `permissions:` and `name:`.** Add both to `action/README.md:22` and `docs/quickstart.md:91`, and `name: Omnisnap report` to `site/index.html:213`.
+  - **Fork pull requests.** The comment step is skipped on a fork pull request, not failed (`docs/github-action-fork-comments.md:25`, `:51` and `:227`).
+  - **The `binary` input.** The composite action's `binary` input works in any repository (`docs/github-action-setup.md:19`).
+  - **`start` on macOS.** The `start` guidance also has to cover macOS (`docs/github-action-setup.md:91`, `:104` and `:209`).
+  - **Binary lookup order.** It is `OMNISNAP_BINARY`, then the platform package or wheel, then `PATH` (`packages/npm/omnisnap/README.md:20`, `packages/pypi/README.md:16`).
+  - **The `/schema/` page.** It says every file names its schema (`tools/site/build.py:452`); only `host.json`, `summary.json` and job files do.
+  - **Browsers a run needs.** A run needs a Blink baseline plus a browser of another family (`docs/quickstart.md:21`).
+  - **Network access.** `omnisnap warm` also reaches the network: it visits example.com and wikipedia.org (`docs/quickstart.md:115`, `README.md:243`).
+  - **WebKitGTK packages.** Name them on Linux (`README.md:234`): `webkitgtk-webdriver weston fonts-liberation fonts-noto-mono`, or `webkit2gtk-driver` on older images.
+  - **Quickstart summary.** `tools/site/build.py:58` promises a package-manager install that the quickstart doesn't have. Add one to the guide or drop it from the summary.
+  - **Sandbox switch.** `OMNISNAP_NO_SANDBOX=1` adds `--no-sandbox` and `--disable-dev-shm-usage` (`CONTRIBUTING.md:176`).
+  - **Engine id `webkit`.** It doesn't exist. Use `webkitgtk` or `safari` in `SPEC-bundle-schema.md:29`, `SPEC-cli.md:32` and `SPEC-wrappers.md:25`, and in the `engineId` description of `schema/job.schema.json:65` (a description edit, allowed within `1.json`).
+  - **`--neutral`.** Say what v0.2.0 does: it only records `profile: neutral` in `host.json`, and the launch is unchanged (`README.md:173` and `:239`, `specs/SPEC-branded.md:30`; backlog B21).
+
+  Verify: `go test ./test/internals/` and `python3 -m unittest discover tools/site` pass, and `git diff v0.2.0-rc.5 -- '*.go' '*.js' .github/workflows` shows no logic change.
+- [ ] 5.4 With 4.1, correct `docs/release-notes/v0.2.0.md`:
+  - `:40`, Upgrading: add `version: v0.2.0` for those who pass it, and the `report-comment.yml@v0.2.0` ref in a copied `fork-comment.yml`.
+  - `:26`: add `report.yml`'s new `artifact-prefix` input.
+  - `:14`: a file at an existing schema URL only ever gains optional fields. Mention the capture schema's new `nt` and `sr` fields.
+  - `:28`: on a first install the free-space check is still skipped (B10).
+  - `:3`: rc.1 was retracted, so the candidates were `v0.1.0-rc.2` to `rc.7`.
+  - `:34`: on macOS, Safari now captures in the same group as Chrome, Edge and Firefox.
+  - `:22`: `omnisnap merge` does not detect a mix of bundles from 0.1.0 candidates and 0.2.0.
+  - `--neutral` as in 5.3.
+  - The beacon line (ZANZIBAR-86).
+
+  Verify: every claim is traced to a commit in `git log v0.1.0-rc.7..v0.2.0-rc.5` or to the code.
+- [ ] 5.5 Licenses of what ships. `THIRD-PARTY-NOTICES.md` lists only the agent skills, and says nothing it lists ships. Add the following, and reword its introduction:
+  - the modules linked into every binary: `github.com/coder/websocket` (ISC), `golang.org/x/sys` (BSD-3-Clause, Windows builds) and the Go standard library (BSD-3-Clause); `go list -deps ./cmd/omnisnap`, with `GOOS=windows` too, is the check;
+  - the IBM Plex fonts served by omnisnap.org: `site/fonts/`, SIL OFL 1.1, `site/fonts/OFL.txt`, from `@ibm/plex-sans` 2.0.0 and `@ibm/plex-mono` 2.5.0.
+
+  The owner decides whether the release assets and the packages carry the notices too. That is a `tools/release` change, so it comes after the tag, as its own item.
+
+  Verify: every non-standard-library module in `go list -deps ./cmd/omnisnap` (Linux and Windows) and every file in `site/fonts/` is named in the notices.
+
 ## Workflow follow-up
 
-- `tasks/todo.md` Task 95 tracked this change until 2026-11-28; it now points here. Its open items are tasks 4.1 to 4.5.
+- `tasks/todo.md` Task 95 tracked this change until 2026-11-28; it now points here. Its open items are tasks 4.1 to 4.5 and 5.1 to 5.5.
+- After the `v0.2.0` tag, and before the next candidate is tagged: backlog B23 (a candidate's release run would redeploy omnisnap.org with the candidate's install commands).
 - After the `v0.2.0` tag (the freeze allows no Go edits before it): five Go comments still cite the deleted `specs/SPEC-ground-truth-mutant-policy.md`, merged into `specs/SPEC-ground-truth.md` §2 and Decisions on 2026-11-28: `internal/groundtruth/labels.go:18`, `internal/groundtruth/mutate.go:102`, `internal/groundtruth/label_test.go:271`, `internal/groundtruth/mutate_browsers_test.go:40`, `internal/pipeline/findings.go:28`. Repoint them. Task 4.2's new README status note should send "what is still open" to `tasks/backlog.md` and `openspec/changes/`, not to `tasks/todo.md` (a closed record since ZANZIBAR-88).
 - Archive this change after `v0.2.0` is out and task 4.4 is recorded, and the four changes it depends on are archived.
 - When "what earns `v1`" is decided, it becomes its own OpenSpec change, with the criteria as its tasks (design: Open Questions). It does not go into `tasks/todo.md` (ZANZIBAR-88).
