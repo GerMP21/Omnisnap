@@ -17,7 +17,8 @@
     { "if": { "$ref": "#/$defs/is/page-done" }, "then": { "$ref": "#/$defs/page-done" } },
     { "if": { "$ref": "#/$defs/is/diff" }, "then": { "$ref": "#/$defs/diff" } },
     { "if": { "$ref": "#/$defs/is/done" }, "then": { "$ref": "#/$defs/done" } },
-    { "if": { "$ref": "#/$defs/is/error" }, "then": { "$ref": "#/$defs/error" } }
+    { "if": { "$ref": "#/$defs/is/error" }, "then": { "$ref": "#/$defs/error" } },
+    { "if": { "$ref": "#/$defs/is/warm" }, "then": { "$ref": "#/$defs/warm" } }
   ],
   "$defs": {
     "is": {
@@ -28,7 +29,8 @@
       "page-done": { "required": ["type"], "properties": { "type": { "const": "page-done" } } },
       "diff": { "required": ["type"], "properties": { "type": { "const": "diff" } } },
       "done": { "required": ["type"], "properties": { "type": { "const": "done" } } },
-      "error": { "required": ["type"], "properties": { "type": { "const": "error" } } }
+      "error": { "required": ["type"], "properties": { "type": { "const": "error" } } },
+      "warm": { "required": ["type"], "properties": { "type": { "const": "warm" } } }
     },
     "slug": { "$ref": "https://omnisnap.org/schema/job/1.json#/$defs/slug" },
     "engineId": { "$ref": "https://omnisnap.org/schema/job/1.json#/$defs/engineId" },
@@ -99,6 +101,19 @@
       "description": "A fatal error: the run stops.",
       "required": ["message"],
       "properties": { "message": { "type": "string", "minLength": 1 } }
+    },
+    "warm": {
+      "description": "A branded browser's template profile is being built before the captures (SPEC-branded.md): started, then done or failed. A failed warm does not stop the run: that engine is captured from a fresh profile.",
+      "required": ["engine", "status"],
+      "properties": {
+        "engine": { "$ref": "#/$defs/engineId" },
+        "status": { "enum": ["started", "done", "failed"] },
+        "version": { "type": "string" },
+        "pages": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "error": { "type": "string", "minLength": 1 }
+      },
+      "if": { "properties": { "status": { "const": "failed" } } },
+      "then": { "required": ["error"] }
     }
   }
 }

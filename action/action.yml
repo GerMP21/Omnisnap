@@ -208,6 +208,12 @@ runs:
         # rejects it and would capture nothing.
         help=$("$OMNISNAP_BIN" --help 2>&1 || true)
         case "$help" in *--max-browsers*) args+=(--max-browsers 4) ;; esac
+        # No warm in CI (owner, 2026-11-29, align-specs-with-code Open
+        # Question 1): hosted runners start Edge, whose blocking was never
+        # measured above 0, and a warm would cost 20-40 s per run and visit two
+        # outside sites from the consumer's CI. Same guard: an older binary
+        # has no --no-warm and never warms anyway.
+        case "$help" in *--no-warm*) args+=(--no-warm) ;; esac
         if [ "$ALLOW_SMALL" = "true" ]; then args+=(--allow-small-pages); fi
         set +e
         "$OMNISNAP_BIN" "${args[@]}" | tee omnisnap-progress.ndjson

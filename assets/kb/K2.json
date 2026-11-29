@@ -1,0 +1,13 @@
+{
+  "id": "K2",
+  "revision": 1,
+  "order": 20,
+  "expected": true,
+  "title": "line-height: normal resolves differently",
+  "rule": "pitch-normal",
+  "params": { "minPitchDelta": 0.2 },
+  "explanation": "line-height: normal is derived from the font's metrics: {pitchA:.2f}px per line in {engineA}, {pitchB:.2f}px in {engineB} ({lines:d} lines)",
+  "fix": "set an explicit numeric line-height",
+  "fixture": "15-kb-line-height-normal",
+  "validatedOn": [{ "engine": "chrome", "version": "155.0.8059.39" }, { "engine": "firefox", "version": "153.6.0" }, { "engine": "webkitgtk", "version": "2.50.4" }]
+}

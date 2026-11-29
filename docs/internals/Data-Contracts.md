@@ -18,7 +18,7 @@ Every document carries its schema's `$id` in `$schema`: `https://omnisnap.org/sc
 
 ## job.json
 
-Pages (each a `url` and an optional `slug`), `engines` (absent = every discovered engine), `baseline`, `viewport`, `runs`, `probes`, `fontParity`, `neutral`, `timeouts` (`navigationMs`, `scriptMs`) and `output`. `resolve` fills the defaults: it rejects a page that is not an http(s) URL, derives a slug from the URL when none is given, and makes duplicate slugs unique with `-2`, `-3` ([`options.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/options.go)). `probes` and `fontParity` default to on, `neutral` to off ([`options.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/options.go)).
+Pages (each a `url` and an optional `slug`), `engines` (absent = every discovered engine; `webkit` names this platform's WebKit and is resolved by `makePlan`, so the bundle records the resolved id), `baseline`, `viewport`, `runs`, `probes`, `fontParity`, `neutral`, `timeouts` (`navigationMs`, `scriptMs`) and `output`. `resolve` fills the defaults: it rejects a page that is not an http(s) URL, derives a slug from the URL when none is given, and makes duplicate slugs unique with `-2`, `-3` ([`options.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/options.go)). `probes` and `fontParity` default to on, `neutral` to off ([`options.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/options.go)).
 
 ## The bundle
 
@@ -28,7 +28,7 @@ What one `omnisnap` run writes, here for a page captured in Chrome (the baseline
 <output>/
   summary.json                        every result (summary schema)
   report.html                         the viewer
-  host.json                           OS, architecture, the engines with versions and profile kinds
+  host.json                           OS, architecture, the engines with versions, profile kinds and components
   <slug>/page.json                    url, slug, capturedAt
   <slug>/findings.json                full evidence of every cause, per engine pair
   <slug>/<engine>-<run>.json          capture file (geometry tree + metadata)
@@ -37,6 +37,8 @@ What one `omnisnap` run writes, here for a page captured in Chrome (the baseline
   <slug>/<engine>-<run>.error.txt     only when that capture failed or was skipped
   <slug>/failed.json                  only when the page was unreachable
 ```
+
+Each engine in `host.json` (and in `summary.json`'s `hosts`) carries its own `profile` ([`HostEngine`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/host.go)): `warm` when its browser ran from a copy of a warmed template, `neutral` in a neutral job, else `fresh`. A `warm` engine also carries `components`, the blocking components found in its template (`[{name, version}]`; `[]` when the scan found none, absent for a template warmed before v0.2.0-rc.6). Each result's `engine.profile` is the same label ([Branded browsers](Branded-Browsers)).
 
 Files are written atomically (to a temporary name, then renamed: [`internal/fsutil`](https://github.com/GerMP21/Omnisnap/tree/main/internal/fsutil)), so an interrupted run never leaves a half-written capture. That is what lets `--resume` trust what it finds.
 
@@ -55,6 +57,7 @@ Files are written atomically (to a temporary name, then renamed: [`internal/fsut
 | `b` | border box `[x, y, w, h]` in document pixels |
 | `d`, `p` | computed `display` and `position` |
 | `hid` | not visible |
+| `bg` | has a CSS background image, a `url()` or a gradient; the appearance check compares it. Older captures have none |
 | `o`, `of` | pixels of content beyond the box, and the `overflow` values |
 | `tr` | text is truncated (ellipsis or line clamp) |
 | `ia` | interactive |
@@ -107,8 +110,13 @@ With `--json`, stdout is NDJSON: one object per line with `ts` and `type`. The t
 | `diff` | defined in the schema, never sent (see below) |
 | `done` | the job finished: the path of `summary.json` |
 | `error` | a fatal error ended the run |
+| `warm` | a run builds Brave's or Edge's template before its captures: `started` (with the pages it visits), then `done` or `failed` (with the error) ([Branded browsers](Branded-Browsers)) |
 
-A consumer must skip types it does not know: new types are additive ([`ErrUnknownEvent`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/progress.go)). A run on one page in three engines sends, in order: `engine` ×3 (discovered), `job`, `engine` ×3 (launched), `page-start`, `capture` ×6, `page-done`, `done`.
+A consumer must skip types it does not know: new types are additive ([`ErrUnknownEvent`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/progress.go)). A run on one page in three engines sends, in order: `engine` ×3 (discovered), `job`, `engine` ×3 (launched), `page-start`, `capture` ×6, `page-done`, `done`. A run that warms Brave or Edge sends its `warm` events after `job` and before the first `launched`.
+
+## Validating a file by hand
+
+`go run ./internal/schema/cmd/validate [-schema name] <file>...` checks bundle files against the schemas ([`main.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/cmd/validate/main.go)). It takes the schema from `-schema`, else the file's `$schema`, else its name in a bundle (`host.json`, `summary.json`, `job.json`, `<engine>-<run>.json` for a capture); a `.ndjson` file is a progress stream, checked line by line, and a bad line is named by its number. It prints `ok <file>`, or the file and the validator's errors, and exits 0 when all are valid, 1 when any is not, 2 for a usage problem or a file whose schema it cannot tell. It compiles the schemas through [`schematest.Compile`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/schematest/schematest.go), the same code the tests use. The validator library is never linked into the shipped binary: [`TestValidatorNotShipped`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/deps_test.go) runs `go list -deps ./cmd/omnisnap` for linux, darwin and windows. (`testdata/progress/three-engines-planted.ndjson` does not validate: it is normalized, without `ts`, `ms` and `version`, for the e2e comparison.)
 
 ## Versioning
 
@@ -117,7 +125,8 @@ Additive fields are a minor change: consumers ignore unknown fields. A removal o
 ## Tests
 
 - Every schema compiles, and every valid fixture in [`testdata/schema`](https://github.com/GerMP21/Omnisnap/tree/main/testdata/schema) validates while every invalid one fails, with [`santhosh-tekuri/jsonschema`](https://github.com/santhosh-tekuri/jsonschema) ([`validate_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/validate_test.go)).
-- Go values round-trip through JSON unchanged ([`roundtrip_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/roundtrip_test.go)).
+- Go values round-trip through JSON unchanged ([`roundtrip_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/roundtrip_test.go)); `TestHostComponents` checks that `components` is absent unless set and that an empty list stays `[]`.
+- The validate command on every fixture, a progress stream with one bad line, the name and `$schema` rules and its usage errors ([`TestValidateCommand`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/cmd/validate/main_test.go)); the dependency guard `TestValidatorNotShipped`.
 
 ## Where the code differs from the spec
 
@@ -129,13 +138,14 @@ Additive fields are a minor change: consumers ignore unknown fields. A removal o
 
 ## Source files
 
-- [`internal/schema/schema.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/schema.go): the schema ids
+- [`internal/schema/schema.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/schema.go): the schema ids and `Names` (the schemas `omnisnap version` lists; `TestNamesMatchSchemaFiles` keeps it equal to `schema/`)
 - [`internal/schema/job.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/job.go): job.json
 - [`internal/schema/host.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/host.go): host and machine
 - [`internal/schema/capture.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/capture.go): capture files
 - [`internal/schema/summary.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/summary.go): summary.json
 - [`internal/schema/progress.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/progress.go): progress events
-- [`internal/schema/schematest/schematest.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/schematest/schematest.go): validating JSON against the schemas in tests
+- [`internal/schema/schematest/schematest.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/schematest/schematest.go): `Compile` (every schema, once) and `Validate` for tests
+- [`internal/schema/cmd/validate/main.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/cmd/validate/main.go): the contributor command `go run ./internal/schema/cmd/validate`
 - [`schema/README.md`](https://github.com/GerMP21/Omnisnap/blob/main/schema/README.md): the schemas' README
 - [`schema/job.schema.json`](https://github.com/GerMP21/Omnisnap/blob/main/schema/job.schema.json): job.json
 - [`schema/host.schema.json`](https://github.com/GerMP21/Omnisnap/blob/main/schema/host.schema.json): host and machine

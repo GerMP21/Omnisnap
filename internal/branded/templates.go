@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/GerMP21/Omnisnap/internal/schema"
 )
 
 // Warmed template profiles (Task 65): a branded browser needs a profile whose
@@ -21,6 +23,9 @@ type Template struct {
 	Version string // the browser version it was warmed with
 	Built   time.Time
 	Dir     string
+	// Components are the blocking components the warm found in the profile
+	// (omnisnap-template.json); nil for a template without that file.
+	Components []schema.Component
 }
 
 // Fresh reports whether a template is still usable for version now: same major
@@ -78,6 +83,11 @@ func Find(cache, browser, version string, now time.Time) (*Template, error) {
 		}
 		if best == nil || t.Built.After(best.Built) {
 			best = t
+		}
+	}
+	if best != nil {
+		if m, ok := readTemplateMeta(best.Dir); ok {
+			best.Components = m.Components
 		}
 	}
 	return best, nil

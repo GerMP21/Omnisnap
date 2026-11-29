@@ -72,7 +72,7 @@ The crawl's biggest result was a rule instead: 72% of the Report causes on real 
 
 ## Where the code differs from the spec
 
-- **Two stale lines in `SPEC-ground-truth.md` §4.** It says the frequency table "ships empty until the first crawl" (it ships 300 fingerprints) and that `gbdt.txt` is "loaded by `leaves`" (the binary evaluates `gbdt.json` itself; see [Triage](Triage)).
+- **A stale line in `SPEC-ground-truth.md` §4.** It says the frequency table "ships empty until the first crawl" (it ships 300 fingerprints).
 - **`tools/sites.py`** is named in §3 as an alternative; it does not exist at this commit. The crawl list comes from `omnisnap-lab sites`.
 
 ## Spec

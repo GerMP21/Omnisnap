@@ -6,6 +6,7 @@ import (
 
 	"github.com/GerMP21/Omnisnap/internal/discovery"
 	"github.com/GerMP21/Omnisnap/internal/drivers"
+	"github.com/GerMP21/Omnisnap/internal/schema"
 )
 
 // restartable is one engine's browser for the job, which the crash policy can
@@ -17,9 +18,25 @@ type restartable struct {
 	// afterSession runs after every session opened (nil: nothing): the
 	// out-of-memory score is re-applied to the browsers' trees.
 	afterSession func()
+	// profile and components are how the first launch started the browser
+	// (profileOf); a relaunch keeps them, so the bundle labels the engine
+	// the way its first captures were taken.
+	profile    schema.Profile
+	components []schema.Component
 
 	mu  sync.Mutex
 	cur engine // nil after a relaunch that failed
+}
+
+// newRestartable wraps the engine's first browser.
+func newRestartable(b discovery.Browser, launch func(context.Context, discovery.Browser) (engine, error), eng engine, afterSession func()) *restartable {
+	prof, comps := profileOf(eng)
+	return &restartable{b: b, launch: launch, cur: eng, afterSession: afterSession, profile: prof, components: comps}
+}
+
+// Profile is the first launch's profile.
+func (r *restartable) Profile() (schema.Profile, []schema.Component) {
+	return r.profile, r.components
 }
 
 func (r *restartable) NewSession(ctx context.Context) (drivers.Session, error) {

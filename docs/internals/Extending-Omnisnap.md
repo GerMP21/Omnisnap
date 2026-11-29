@@ -8,9 +8,9 @@ Recipes for the changes people make most often: which files to touch, which test
 
 An expected engine difference that should be explained away (or, like K5, named with its fix).
 
-1. Add the matcher to [`Match`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kb.go) in `internal/triage/kb.go`: the signature, and a `KB{ID, Title, Explanation, Fix, Expected}`. Order matters: the first entry that matches wins.
+1. Add `assets/kb/<id>.json` ([the format](Triage#1-knowledge-base)). If an existing rule in [`kbrules.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kbrules.go) fits, the entry is data only: name the rule, give its params, write the texts from the values it provides. A new kind of signature needs a new rule there: its params, the placeholders it provides, and its match function. Pick an `order` (the first entry that matches wins), and raise `revision` whenever a later edit changes the rule, a param or a text.
 2. Add a planted `kb` fixture page that triggers it ([below](#a-planted-page)) and expect it to be explained.
-3. Add a unit test next to [`kb_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kb_test.go). Mutation-test the bound if it could explain a real bug away (that is how K4's bound was found).
+3. Add a unit test next to [`kb_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kb_test.go), and the rule's edges to the boundary table in [`kb_data_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kb_data_test.go). `TestKnowledgeBaseLoads` checks the expected order of ids, so add the new id there. Mutation-test the bound if it could explain a real bug away (that is how K4's bound was found).
 4. Decide the feature question: adding the id to `FeatureKB` means retraining.
 5. Update the table in [`SPEC-triage.md`](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-triage.md) §1, and the [Triage](Triage) page.
 
@@ -37,7 +37,7 @@ An expected engine difference that should be explained away (or, like K5, named 
 
 1. Add it to the [catalog](https://github.com/GerMP21/Omnisnap/blob/main/internal/discovery/catalog.go) with every name it goes by, and to the per-OS sources that should find it (the Windows catalog, the macOS bundle ids).
 2. Add a fixture for each OS source (a `reg query` dump, an `Info.plist`) and a test in that OS's discovery test file.
-3. If it blocks requests itself, it is a branded browser: see [Branded browsers](Branded-Browsers).
+3. If it blocks requests itself, it is a branded browser: see [Branded browsers](Branded-Browsers). `omnisnap warm` accepts it at once. A run warms it on first use only once it is added to [`Warmable`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/warm.go), after its blocking has been measured, because a run that warms visits two outside sites.
 4. Update [`SPEC-discovery.md`](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-discovery.md).
 
 **A new engine family or protocol** is a larger change across five modules:

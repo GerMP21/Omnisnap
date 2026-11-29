@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/GerMP21/Omnisnap/internal/process"
+	"github.com/GerMP21/Omnisnap/internal/schema"
+	"github.com/GerMP21/Omnisnap/internal/triage"
 )
 
 // Version is the release version, set at build time with
@@ -122,6 +124,13 @@ func runVersion(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "omnisnap: version takes no arguments")
 		return ExitUsage
 	}
+	// The first line stays `omnisnap <tag>`: scripts and tools/release read it.
 	fmt.Fprintf(stdout, "omnisnap %s\n", Version)
+	var schemas []string
+	for _, n := range schema.Names {
+		schemas = append(schemas, n+"/"+schema.Major)
+	}
+	fmt.Fprintf(stdout, "schemas: %s\n", strings.Join(schemas, " "))
+	fmt.Fprintf(stdout, "model: %s\n", triage.ModelVersion())
 	return ExitOK
 }

@@ -53,7 +53,7 @@ each mutant against the clean baseline, so a mutant's findings and its
 - **The novelty column is recomputed at export** from the shipped frequency table. The table only exists after a crawl, so a `findings.json` written before it stores a zero in `novelty_other_pages`; the exporter fills the column from the same table and the same fingerprint that inference uses, which keeps the training row and the served row identical whatever order the pipeline ran in.
 - **Training** (`tools/train.py`, Python + LightGBM): binary objective, 300 rounds, 15 leaves, `scale_pos_weight` = negatives / positives; GroupKFold by **site** (no site in both train and test).
 - **Metrics** (precision on this table depends on how many bugs were injected, so it is not reported): recall on injected bugs (Wilson 95%), false alarms on natural causes (share reported, Report causes per clean page), compared with the rules tier **at equal recall**; planted recall and control reports for the model tier. The threshold is matched **per slice of pages**, not once globally: a single global threshold makes the comparison look better than it is (the model tier's headline number came from a threshold that was too low for the pages the corpus covers). `--scores` writes the out-of-fold score of every row and `--holdout` names the pages whose classes the corpus table never saw, so the two are measured apart.
-- **Exports:** `gbdt.txt` (native, loaded by `leaves`), `gbdt.json` (dump), `gbdt-meta.json` (features, τ, metrics), `fingerprints.json`; `parity.csv` for the serving parity test and `testdata/model/parity.json`, the 30-row fixture the Go evaluator is checked against (it must be regenerated with the model, or the parity test grades a stale model). Rows with a negative label are dropped and counted, not read as negatives: planted rows are a held-out check.
+- **Exports:** `gbdt.json` (evaluated by `internal/triage`), `gbdt.txt` (provenance, not loaded), `gbdt-meta.json` (features, τ, metrics), `fingerprints.json`; `parity.csv` for the serving parity test and `testdata/model/parity.json`, the 30-row fixture the Go evaluator is checked against (it must be regenerated with the model, or the parity test grades a stale model). Rows with a negative label are dropped and counted, not read as negatives: planted rows are a held-out check.
 - **Deterministic:** the same dataset produces byte-identical `gbdt.txt`, `gbdt.json`, `gbdt-meta.json` and parity fixture (fixed seeds, `deterministic=True`); verified 2026-11-19 on 7755 rows.
 - **The frequency table** (`omnisnap-lab fingerprints --bundles <crawl-out>`) counts, per cause class, the occurrences and the pages that show it, and ships as `assets/model/fingerprints.json`. It ships empty until the first crawl; an empty table means novelty is absent, never that every cause is unsurprising.
 
@@ -69,8 +69,8 @@ go run ./cmd/omnisnap-lab sites --n 500 --out crawl-sites.json
 go run ./cmd/omnisnap-lab crawl --list crawl-sites.json --out ~/omnisnap-data/bundles --limit 120
 go run ./cmd/omnisnap-lab diff --bundles ~/omnisnap-data/bundles          # findings.json for clean pages
 go run ./cmd/omnisnap-lab mutate --bundles ~/omnisnap-data/bundles [--require-effective]
-go run ./cmd/omnisnap-lab dataset --bundles ~/omnisnap-data/bundles --group crawl --label 0 --out dataset.csv
-python tools/train.py --data ~/omnisnap-data --out assets/model
+go run ./cmd/omnisnap-lab dataset --bundles ~/omnisnap-data/bundles --group crawl --label 0 --out ~/omnisnap-data/dataset.csv
+python tools/train.py --data ~/omnisnap-data --models assets/model
 go test ./internal/triage/... -run ModelParity
 ```
 

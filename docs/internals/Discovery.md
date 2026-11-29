@@ -5,7 +5,7 @@
 ## Inputs and outputs
 
 - **In:** the machine: its file system, environment, and on Windows the registry. Everything is reached through [`Options`](https://github.com/GerMP21/Omnisnap/blob/main/internal/discovery/discovery.go): a file system, `Getenv`, a registry query, a file-version reader, a Spotlight query and a Safari-enabled check. Tests replace each one with fixtures. The default file system is `os.DirFS("/")`, except on Windows: there every absolute path starts with a drive letter, which `os.DirFS` refuses, so the default is [`driveFS`](https://github.com/GerMP21/Omnisnap/blob/main/internal/discovery/drivefs_windows.go), which reads `C:/...` names from that drive. Without it the PATH and install-cache sources found nothing on a real Windows machine (fixed in `v0.2.0`; the fixtures had hidden it).
-- **Out:** a sorted list of [`Browser`](https://github.com/GerMP21/Omnisnap/blob/main/internal/discovery/discovery.go): `id` (`chrome`, `firefox-esr`, `webkitgtk`, `wpe`, `safari`…), name, family, protocol (`cdp`, `bidi`, `classic`), executable, WebDriver binary for Classic, version (`""` when no file says), source, and notes the caller must respect.
+- **Out:** a sorted list of [`Browser`](https://github.com/GerMP21/Omnisnap/blob/main/internal/discovery/discovery.go): `id` (`chrome`, `firefox-esr`, `webkitgtk`, `wpe`, `safari`…; never `webkit`, which is a job-level alias the CLI resolves, [CLI and orchestration](CLI-and-Orchestration)), name, family, protocol (`cdp`, `bidi`, `classic`), executable, WebDriver binary for Classic, version (`""` when no file says), source, and notes the caller must respect.
 
 ## How it works
 

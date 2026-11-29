@@ -62,7 +62,7 @@
       "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$"
     },
     "engineId": {
-      "description": "A browser id from discovery: chrome, firefox, firefox-esr, webkit, safari, edge, brave, ...",
+      "description": "A browser id from discovery (chrome, firefox, firefox-esr, webkitgtk, wpe, safari, edge, brave, …), or webkit for this platform's WebKit",
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]{0,39}$"
     },

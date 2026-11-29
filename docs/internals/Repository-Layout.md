@@ -8,7 +8,7 @@ Every tracked top-level entry on `main`, then every package under `internal/`. L
 |---|---|
 | [`cmd/`](https://github.com/GerMP21/Omnisnap/tree/main/cmd) | The two binaries: [`omnisnap`](https://github.com/GerMP21/Omnisnap/tree/main/cmd/omnisnap) (the product; `main` calls `cli.Main`) and [`omnisnap-lab`](https://github.com/GerMP21/Omnisnap/tree/main/cmd/omnisnap-lab) (ground-truth tooling, never released). |
 | [`internal/`](https://github.com/GerMP21/Omnisnap/tree/main/internal) | All Go code of the product, one package per module (below). |
-| [`assets/`](https://github.com/GerMP21/Omnisnap/tree/main/assets) | Files embedded in the binary: [`inject/`](https://github.com/GerMP21/Omnisnap/tree/main/assets/inject) (the JavaScript run in the page: `stabilize.js`, `extract.js`, `probes.js`, with `SHA256SUMS`) and [`model/`](https://github.com/GerMP21/Omnisnap/tree/main/assets/model) (the tree model `gbdt.txt`, its metadata, and the `fingerprints.json` novelty table). |
+| [`assets/`](https://github.com/GerMP21/Omnisnap/tree/main/assets) | Files embedded in the binary: [`inject/`](https://github.com/GerMP21/Omnisnap/tree/main/assets/inject) (the JavaScript run in the page: `stabilize.js`, `extract.js`, `probes.js`, with `SHA256SUMS`) and [`kb/`](https://github.com/GerMP21/Omnisnap/tree/main/assets/kb) (the knowledge-base entries, one JSON file each) and [`model/`](https://github.com/GerMP21/Omnisnap/tree/main/assets/model) (the tree model `gbdt.txt`, its metadata, and the `fingerprints.json` novelty table). |
 | [`schema/`](https://github.com/GerMP21/Omnisnap/tree/main/schema) | The public JSON Schemas: job, capture, host, progress, summary. Published at `omnisnap.org/schema/…`. |
 | [`action/`](https://github.com/GerMP21/Omnisnap/tree/main/action) | The composite GitHub Action (`action.yml`), its Linux engine setup script and its README. |
 | [`packages/`](https://github.com/GerMP21/Omnisnap/tree/main/packages) | The npm packages (`omnisnap` and five `@omnisnap/<os>-<arch>` platform packages) and the PyPI package. |
@@ -45,7 +45,7 @@ Every tracked top-level entry on `main`, then every package under `internal/`. L
 | [`merge`](https://github.com/GerMP21/Omnisnap/tree/main/internal/merge) | `merge` | Several machines' bundles into one. |
 | [`pipeline`](https://github.com/GerMP21/Omnisnap/tree/main/internal/pipeline) | — | The analysis half for one page pair; writes `findings.json`. |
 | [`process`](https://github.com/GerMP21/Omnisnap/tree/main/internal/process) | `process` | Starting browsers isolated and never leaving one behind. |
-| [`schema`](https://github.com/GerMP21/Omnisnap/tree/main/internal/schema) | `bundle-schema` | Go types of every public contract, and their validation. |
+| [`schema`](https://github.com/GerMP21/Omnisnap/tree/main/internal/schema) | `bundle-schema` | Go types of every public contract; validation for tests (`schematest/`) and the contributor command `cmd/validate/`, neither in the shipped binary. |
 | [`selector`](https://github.com/GerMP21/Omnisnap/tree/main/internal/selector) | `layout-diff` | The CSS selector that names an element in causes and DOM audit findings. |
 | [`testutil`](https://github.com/GerMP21/Omnisnap/tree/main/internal/testutil) | — | Test helpers. |
 | [`triage`](https://github.com/GerMP21/Omnisnap/tree/main/internal/triage) | `triage` | KB, consequences, tier, evidence (in [`evidence/`](https://github.com/GerMP21/Omnisnap/tree/main/internal/triage/evidence)), model score, grouping. |

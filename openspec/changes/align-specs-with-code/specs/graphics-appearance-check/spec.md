@@ -14,7 +14,7 @@ The appearance-only SSIM check SHALL compare every matched, visible, non-empty `
 - **THEN** the result has an `appearance` cause on the swapped `img`
 
 ### Requirement: Elements with a background image are compared
-The check SHALL also compare an element whose capture marks a CSS background image (a computed `background-image` with at least one `url()` image), under the same conditions and threshold. Before comparing, the boxes of the element's descendants that have their own text or are themselves compared graphics SHALL be painted out in both crops. A gradient alone does not mark an element.
+The check SHALL also compare an element whose capture marks a CSS background image (a computed `background-image` with at least one `url()` image or gradient function), under the same conditions and threshold. Before comparing, the boxes of the element's descendants that have their own text or are themselves compared graphics SHALL be painted out in both crops.
 
 #### Scenario: A background image swapped in Firefox only
 - **WHEN** a planted page whose `div` shows a different `background-image` in Firefox is compared between Chrome and Firefox
@@ -23,6 +23,10 @@ The check SHALL also compare an element whose capture marks a CSS background ima
 #### Scenario: Text over a background image is not a cause
 - **WHEN** a control page with a heading over a background image is compared in every engine
 - **THEN** no `appearance` cause is reported on the element with the background image
+
+#### Scenario: The same gradient in every engine is not a cause
+- **WHEN** a control page with a gradient panel is compared in every engine
+- **THEN** no `appearance` cause is reported on the panel
 
 #### Scenario: Captures without the mark
 - **WHEN** captures written before the mark existed are compared
@@ -33,4 +37,4 @@ A capture SHALL mark each element that has a background image with the optional 
 
 #### Scenario: Marked element
 - **WHEN** a page with `<div style="background-image: url(a.png)">` is captured
-- **THEN** that node has `"bg": 1`, and a node with only a `linear-gradient` background has no `bg`
+- **THEN** that node has `"bg": 1`, a node with only a `linear-gradient(...)` background also has `"bg": 1`, and a node with `background-image: none` has no `bg`

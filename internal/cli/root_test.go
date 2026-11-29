@@ -5,6 +5,8 @@ import (
 	"flag"
 	"strings"
 	"testing"
+
+	"github.com/GerMP21/Omnisnap/internal/triage"
 )
 
 func TestMainExitCodesAndOutput(t *testing.T) {
@@ -19,7 +21,7 @@ func TestMainExitCodesAndOutput(t *testing.T) {
 			name:       "version prints the version",
 			args:       []string{"omnisnap", "version"},
 			wantCode:   ExitOK,
-			wantStdout: "omnisnap " + Version + "\n",
+			wantStdout: "omnisnap " + Version + "\nschemas: capture/1 host/1 job/1 progress/1 summary/1\nmodel: " + triage.ModelVersion() + "\n",
 		},
 		{
 			name:       "no arguments is a usage error",

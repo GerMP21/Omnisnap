@@ -491,11 +491,11 @@ Open questions and `docs/status-2026-11-19.md`:
 | Host ids on merge: runner OS name, or `--host-id` | `SPEC-merge.md` | CLI flag, summary hosts |
 | Merge deduplicates the same finding across hosts in the PR comment | `SPEC-merge.md` | comment format |
 | A config file (`omnisnap.json`) or job files only | `SPEC-cli.md` | CLI |
-| With only Blink browsers, suggest `omnisnap install firefox` with exit code 2 | `SPEC-cli.md` | exit codes |
+| ~~With only Blink browsers, suggest `omnisnap install firefox` with exit code 2~~ answered: the hint, with exit code 0; exit 2 means no usable baseline (align-specs-with-code task 9.1, 2026-11-29) | `SPEC-cli.md` | exit codes |
 | Pages under 50 elements count as bot walls, or only with blocked requests or a challenge title | status report, `SPEC-capture.md` | which pages are compared; the comment's Not checked table |
 | Discovery lists browsers it cannot drive (Safari without `--enable`) with a note | `SPEC-discovery.md` | `browsers --json` output |
 | Viewports beyond 1280×800 | `SPEC-capture.md` | job schema, summary |
-| WebKitGTK as a "same-engine only" engine, or a CLI change | B19 (was `SPEC-capture-webkit-viewport.md`) | CLI, summary |
+| ~~WebKitGTK as a "same-engine only" engine, or a CLI change~~ answered: no, it is compared, with the viewport note (B19, won't do, 2026-11-29) | B19 (was `SPEC-capture-webkit-viewport.md`) | CLI, summary |
 | ~~Selectors that count hidden siblings (B2)~~ answered: in `0.2.0` (B2) | backlog B2 | capture schema or selector text |
 | An interrupt (Ctrl-C) exits 4, the code for "a bug, please report it": give interrupts their own code (130, as shells do)? Found 2026-11-26 | `SPEC-cli.md` | exit codes |
 | ~~`labels.json` carries cause ids~~ answered: it writes `causes` (finding ids) since 545f049 (2026-11-18) | `SPEC-ground-truth.md`, Open questions (was `SPEC-ground-truth-mutant-policy.md`) | lab output (not public: can wait) |
@@ -855,7 +855,7 @@ omnisnap.org's demo. Both now go through the `h` helper, which skips nulls;
 
 ## B19: A WebKitGTK lane that cannot be sized is still compared with the other engines
 
-**Status:** proposed, on hold (not approved 2026-11-18; option C stays in code). Moved here on 2026-11-28 from the delta spec `specs/SPEC-capture-webkit-viewport.md`, now deleted. Its second open question was already B7's row "WebKitGTK as a 'same-engine only' engine, or a CLI change"; the two are merged here, and B7's row points at this item. Not blocking `v0.2.0`.
+**Status:** won't do (owner, 2026-11-29): a lane that cannot be sized keeps being compared, with its viewport note; recorded in OpenSpec change [`align-specs-with-code`](../openspec/changes/align-specs-with-code/tasks.md) task 8.2. (Before: proposed, on hold, not approved 2026-11-18, option C in code; moved here on 2026-11-28 from the delta spec `specs/SPEC-capture-webkit-viewport.md`, now deleted, and merged with B7's row "WebKitGTK as a 'same-engine only' engine, or a CLI change".)
 
 ### Problem
 
@@ -1026,6 +1026,8 @@ hand, which the real writer never produces.
 ## B21: `--neutral` only changes the label, not the launch
 
 **Status:** proposed (2026-11-29, documentation audit, History ZANZIBAR-93). The v0.2.0 docs say what the flag does today (`release-v0-2-0` task 5.3).
+
+Criterion 2's `warm` half shipped in `align-specs-with-code` (task 3.4, 2026-11-29): an engine that ran from a copied template records `warm`, with its components, also under `--neutral`; the others record `neutral` under `--neutral`, else `fresh`. The neutral launch (criteria 1 and 3) is still open.
 
 ### Problem
 
@@ -1212,3 +1214,36 @@ failing.
    say the types are hand-written and a test compares their field names with
    `summary.schema.json`.
 2. The owner picks which.
+
+---
+
+## B28: A live run demotes a real image swap to Info
+
+**Status:** proposed (2026-11-29, found by `align-specs-with-code` task 4.6's live planted run; History ZANZIBAR-121).
+
+### Problem
+
+On a live `omnisnap run`, the four planted appearance bugs on media elements
+(`appearance-image-swap`, `appearance-svg-fill`, `appearance-canvas`,
+`appearance-filter`) each give one `appearance` cause at `#target`, in the
+**Info** tier. The media-strut exception (`SPEC-triage.md` §3,
+`lineHeightOnMedia` in `internal/triage/tier.go`) demotes a cause whose only
+kind and consequence are `appearance`, on a media tag, when the `lh` probe
+removes it. A pure appearance cause has no geometry difference, so the first
+probe already shows none and the mechanism is `lh` even when the pixels
+changed for another reason. HEAD (`4684d57`) does the same: the swap page
+gives `img#target` Info with mechanism `lh`.
+
+`TestPlantedAppearanceBugs` does not catch it: it calls `pipeline.Run`
+without probes, so no mechanism is set and the cause stays in Report. The
+planted gates count only the layout bugs (24/24), not the appearance pages.
+The new `appearance-background-swap` (a `div`, not a media tag) is Report.
+
+### Success criteria (proposed)
+
+1. The `lh` mechanism is only given to a cause the line-height probe changes,
+   so a cause with no geometry difference does not get it. Or the media-strut
+   exception asks for a geometry kind next to `appearance`.
+2. A live planted run reports the four swaps in the Report tier, and the
+   crawl's media-strut causes stay Info (the 457-site numbers in §3).
+3. The e2e appearance test runs with probes, as a live run does.

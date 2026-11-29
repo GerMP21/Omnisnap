@@ -106,6 +106,14 @@ func TestCaptureFlag(t *testing.T) {
 	if err := json.Unmarshal(b, &back); err != nil || !back.IA || back.Hid {
 		t.Errorf("unmarshal %s: %+v, %v", b, back, err)
 	}
+	// bg (align-specs-with-code): a background image, written only when set.
+	b, err = json.Marshal(Node{T: "div", Bg: true, B: [4]float64{0, 0, 10, 10}, D: "block"})
+	if err != nil || !bytes.Contains(b, []byte(`"bg":1`)) {
+		t.Errorf("%s: want bg as 1 (%v)", b, err)
+	}
+	if b, _ = json.Marshal(n); bytes.Contains(b, []byte(`"bg"`)) {
+		t.Errorf("%s: bg written when unset", b)
+	}
 }
 
 // nt (change fix-selector-sibling-index) is written only when set, so a node

@@ -6,9 +6,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
+	"slices"
 	"strings"
 	"sync"
+	"time"
 
+	"github.com/GerMP21/Omnisnap/internal/branded"
 	"github.com/GerMP21/Omnisnap/internal/capture"
 	"github.com/GerMP21/Omnisnap/internal/discovery"
 	"github.com/GerMP21/Omnisnap/internal/schema"
@@ -25,6 +29,15 @@ type plan struct {
 	engines  []discovery.Browser // baseline first
 	skipped  []schema.Skipped
 	noAudit  bool
+	// profiles is how each launched engine's profile was started (by id);
+	// writeBundle labels the engines from it.
+	profiles map[string]engineProfile
+}
+
+// engineProfile is one engine's profile as its launch reported it.
+type engineProfile struct {
+	profile    schema.Profile
+	components []schema.Component
 }
 
 // runJob captures every page in every engine, in groups of at most
@@ -39,7 +52,7 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 		r.fatal(fmt.Errorf("discovery: %w", err))
 		return ExitInternal
 	}
-	p, err := makePlan(j, found)
+	p, err := makePlan(j, found, runtime.GOOS)
 	if err != nil {
 		r.fatal(err)
 		return ExitNoBrowser
@@ -58,6 +71,10 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 		fmt.Sprintf("omnisnap %s: %d page(s), %s (baseline %s) -> %s", Version, len(j.Pages), strings.Join(ids, ", "), p.baseline.ID, p.out))
 	for _, s := range p.skipped {
 		r.event(nil, fmt.Sprintf("  skipped %s: %s", s.Engine, s.Reason))
+	}
+	if err := warmBranded(ctx, p, o, r, e); err != nil {
+		r.fatal(err) // interrupted while warming
+		return ExitInternal
 	}
 
 	// At most maxBrowsers browsers are alive at once (change
@@ -129,7 +146,12 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 				p.skipped = append(p.skipped, schema.Skipped{Engine: b.ID, Reason: "launch failed: " + err.Error()})
 				continue
 			}
-			running[b.ID] = &restartable{b: b, launch: e.launch, cur: eng, afterSession: afterSession}
+			running[b.ID] = newRestartable(b, e.launch, eng, afterSession)
+			if p.profiles == nil {
+				p.profiles = map[string]engineProfile{}
+			}
+			prof, comps := running[b.ID].Profile()
+			p.profiles[b.ID] = engineProfile{prof, comps}
 			group = append(group, b)
 			r.event(schema.NewEngineEvent(r.now(), b.ID, schema.EngineLaunched, b.Version, ""), "")
 		}
@@ -304,10 +326,90 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 	return ExitOK
 }
 
+// warmBranded builds a template for each planned Brave or Edge that has no
+// fresh one, before the first group launches (SPEC-branded.md; design
+// Decision 2 of align-specs-with-code): no capture browser is live while the
+// warming one is, so the live-browser cap holds. The user is told first. A
+// failed warm leaves that engine on a fresh profile and the run goes on; only
+// an interrupt is returned.
+func warmBranded(ctx context.Context, p *plan, o options, r *reporter, e env) error {
+	if e.template == nil || e.warm == nil || o.noWarm || (p.job.Neutral != nil && *p.job.Neutral) {
+		return nil
+	}
+	// The notice and a failure are never silent: under --quiet they go to
+	// stderr, with --json they are the warm events.
+	tell := func(ev any, line string) {
+		if r.quiet && !r.json {
+			fmt.Fprintln(r.err, line)
+			return
+		}
+		r.event(ev, line)
+	}
+	logf := func(format string, a ...any) {
+		if o.verbose && !r.json && !r.quiet {
+			fmt.Fprintf(r.out, "  "+format+"\n", a...)
+		}
+	}
+	for _, b := range p.engines {
+		if !branded.Warmable(b.ID) || e.template(b) != nil {
+			continue
+		}
+		pages := branded.WarmPages
+		tell(schema.NewWarmEvent(r.now(), b.ID, schema.WarmStarted, b.Version, pages, ""),
+			fmt.Sprintf("warming %s %s first so its blocking lists load: visiting %s, about %s (once every 7 days or after a major update; --no-warm skips it)",
+				b.ID, b.Version, strings.Join(pages, " and "), time.Duration(len(pages))*branded.WarmSettle))
+		start := time.Now()
+		if _, err := e.warm(ctx, b, logf); err != nil {
+			if cerr := ctx.Err(); cerr != nil {
+				return cerr
+			}
+			tell(schema.NewWarmEvent(r.now(), b.ID, schema.WarmFailed, b.Version, nil, err.Error()),
+				fmt.Sprintf("  %s: warm failed, capturing it from a fresh profile: %v", b.ID, err))
+			continue
+		}
+		r.event(schema.NewWarmEvent(r.now(), b.ID, schema.WarmDone, b.Version, nil, ""),
+			fmt.Sprintf("  %s: template ready in %s", b.ID, time.Since(start).Round(time.Second)))
+	}
+	return nil
+}
+
+// webkitAlias is the engine id that names this platform's WebKit
+// (align-specs-with-code Decision 5). It is resolved here, never in
+// discovery, so `browsers --json` and merge only ever see real ids.
+const webkitAlias = "webkit"
+
+// webkitIDs are the discovered ids `webkit` may name, in preference order.
+func webkitIDs(goos string) []string {
+	switch goos {
+	case "darwin":
+		return []string{"safari"}
+	case "windows":
+		return nil
+	default:
+		return []string{"webkitgtk", "wpe"}
+	}
+}
+
+// resolveWebKit returns the id `webkit` names on goos, or "" and the reason
+// for the job's skipped list.
+func resolveWebKit(goos string, byID map[string]discovery.Browser) (string, string) {
+	ids := webkitIDs(goos)
+	if len(ids) == 0 {
+		return "", "WebKit does not run on Windows: no WebKit engine exists there"
+	}
+	for _, id := range ids {
+		if _, ok := byID[id]; ok {
+			return id, ""
+		}
+	}
+	return "", "no WebKit engine found (looked for " + strings.Join(ids, ", ") + ")"
+}
+
 // makePlan picks the baseline and the engines (SPEC-bundle-schema.md, job
 // rules): the baseline must be a Blink browser that is installed (default
-// chrome, else the first Blink found).
-func makePlan(j *schema.Job, found []discovery.Browser) (*plan, error) {
+// chrome, else the first Blink found). goos is the platform `webkit`
+// resolves for.
+func makePlan(j *schema.Job, found []discovery.Browser, goos string) (*plan, error) {
 	byID := map[string]discovery.Browser{}
 	for _, b := range found {
 		byID[b.ID] = b
@@ -348,6 +450,33 @@ func makePlan(j *schema.Job, found []discovery.Browser) (*plan, error) {
 		for _, b := range found {
 			wanted = append(wanted, b.ID)
 		}
+	}
+	// `webkit` becomes the platform's WebKit before the lookup; an engine named
+	// twice (directly and through the alias) runs once. The job records the
+	// resolved ids, so no bundle names `webkit` for an engine that ran.
+	if slices.Contains(wanted, webkitAlias) {
+		seen := map[string]bool{}
+		var resolved []string
+		for _, id := range wanted {
+			if id == webkitAlias {
+				r, reason := resolveWebKit(goos, byID)
+				if r == "" {
+					p.skipped = append(p.skipped, schema.Skipped{Engine: webkitAlias, Reason: reason})
+					resolved = append(resolved, webkitAlias) // the job keeps what was asked
+					seen[webkitAlias] = true
+					continue
+				}
+				id = r
+			}
+			if !seen[id] {
+				seen[id] = true
+				resolved = append(resolved, id)
+			}
+		}
+		j.Engines = resolved
+		wanted = slices.DeleteFunc(slices.Clone(resolved), func(id string) bool {
+			return id == webkitAlias
+		})
 	}
 	p.engines = []discovery.Browser{p.baseline}
 	for _, id := range wanted {

@@ -185,6 +185,9 @@
     node.d = cs.display;
     if (cs.position !== 'static') node.p = cs.position;
     if (cs.visibility !== 'visible' || cs.opacity === '0') node.hid = 1;
+    // A CSS background image (url() or a gradient) is a graphic the appearance
+    // check compares, with the text over it painted out (align-specs-with-code).
+    if (/url\(|gradient\(/.test(cs.backgroundImage)) node.bg = 1;
 
     if (cw > 0 || ch > 0) {
       const ox = sw - cw;

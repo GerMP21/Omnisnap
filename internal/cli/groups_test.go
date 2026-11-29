@@ -55,7 +55,7 @@ func TestMaxBrowsersFlag(t *testing.T) {
 func launchesAndCloses(m *fakeMachine) string {
 	var out []string
 	for _, l := range m.log {
-		if !strings.HasPrefix(l, "nav ") {
+		if strings.HasPrefix(l, "launch ") || strings.HasPrefix(l, "close ") {
 			out = append(out, l)
 		}
 	}

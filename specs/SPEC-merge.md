@@ -49,7 +49,7 @@ Per conventions. Merge is a pure function over parsed summaries plus a file-copy
 
 ## Success criteria
 
-1. Three bundles from ubuntu, windows and macos runners merge into one valid bundle whose report shows Safari results from macOS next to the others. (Two of the three are reachable today: the CI matrices have no macOS runner — see `SPEC-ci-action.md`.)
+1. Three bundles from ubuntu, windows and macos runners merge into one valid bundle whose report shows Safari results from macOS next to the others.
 2. Byte-identical output for the same inputs in any order.
 3. Each conflict case fails with a message naming the bundle and the field.
 4. Merging bundles of 50 pages each takes < 5 s plus file copying.

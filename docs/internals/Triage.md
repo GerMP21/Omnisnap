@@ -13,17 +13,19 @@ For every cause, in this order:
 
 ### 1. Knowledge base
 
-[`Match`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kb.go) tries the known engine differences:
+[`Match`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kb.go) tries the known engine differences, the entries of [`assets/kb/`](https://github.com/GerMP21/Omnisnap/tree/main/assets/kb) in their `order`; the first whose rule matches wins. Each entry is a JSON file: its id, title, `expected`, a `revision`, the name of one rule in [`kbrules.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kbrules.go) with that rule's `params` (the thresholds), the `explanation` and `fix` templates (`{name}` or `{name:verb}` fills in a value the rule provides), and optionally the planted `fixture` it is checked on and the engines it was `validatedOn` (informational). `loadKB` reads them once, strictly: an unknown field, rule, param or placeholder is an error, and a bad embedded file panics on first use rather than explain nothing.
 
-| Id | Signature | Expected | Fix |
-|---|---|---|---|
-| K1 | the line pitch differs by the rounding of a fractional computed line-height, same text, lines and font | yes | whole-pixel line-height |
-| K2 | `line-height: normal`, pitch from font metrics | yes | an explicit line-height |
-| K4 | a `width` cause, same font and line count, own-text width ratio in (0.95, 1.05), and the text's change accounts for the box's (at most Δtext + 2 px); table cells exempt | yes | none, unless it wraps, clips or overflows |
-| K5 | a wrap difference on an unbreakable token (a URL, or 25+ characters without a space) | no | `overflow-wrap: anywhere` or `<wbr>` |
-| K8 | a native form control with no explicit size | yes | an explicit control size and `box-sizing` |
+| Id | Rule | Signature | Expected | Fix |
+|---|---|---|---|---|
+| K1 | `pitch-fractional` | the line pitch differs by the rounding of a fractional computed line-height, same text, lines and font | yes | whole-pixel line-height |
+| K2 | `pitch-normal` | `line-height: normal`, pitch from font metrics | yes | an explicit line-height |
+| K4 | `text-advance` | a `width` cause, same font and line count, own-text width ratio in (0.95, 1.05), and the text's change accounts for the box's (at most Δtext + 2 px); table cells exempt | yes | none, unless it wraps, clips or overflows |
+| K5 | `long-token` | a wrap difference on an unbreakable token (a URL, or 25+ characters without a space) | no | `overflow-wrap: anywhere` or `<wbr>` |
+| K8 | `form-control-size` | a native form control with no explicit size | yes | an explicit control size and `box-sizing` |
 
 An **expected** entry explains the difference away (Info, unless a hard consequence). K5 is not expected: it names the cause and its fix but does not demote it. K4's box-change bound was found by mutation testing: without it, a shrunken paragraph was explained away as text advance ([`TestK4Bound`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kb_test.go)).
+
+The entries were Go code until align-specs-with-code moved them to data. The matcher they replaced is kept in [`kb_legacy_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kb_legacy_test.go), and [`TestKBDataParity`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kb_data_test.go) requires the same `KB` (id, texts, `expected`) from both, on every cause of the golden planted pages and on a table of each rule's boundaries.
 
 ### 2. Consequences
 
@@ -87,6 +89,7 @@ The summary carries a compact form; `findings.json` carries all of it.
 ## Tests
 
 - [`TestGoldenTriageParity`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/golden_test.go): the spike's tiers and explanations on the golden captures.
+- [`kb_data_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kb_data_test.go): the shipped entries load in order (`TestKnowledgeBaseLoads`), each malformed entry is rejected (`TestKnowledgeBaseRejects`), and `TestKBDataParity` against the replaced matcher; [`kb_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kb_test.go): `TestK4Bound`.
 - [`consequences_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/consequences_test.go): consequences, tiers, the image-replacement demotion, the line-height-on-media demotion.
 - [`model_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/model_test.go): `TestModelParity` (the same probabilities as LightGBM on [`testdata/model/parity.json`](https://github.com/GerMP21/Omnisnap/blob/main/testdata/model/parity.json)), the metadata's feature names, a model with different features refused.
 - [`features_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/features_test.go): the feature vector matches the spike's. [`novelty_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/novelty_test.go): stable fingerprints, a bad table, the shipped table.
@@ -94,8 +97,6 @@ The summary carries a compact form; `findings.json` carries all of it.
 
 ## Where the code differs from the spec
 
-- **The knowledge base is Go code, not data.** The spec describes versioned entries in `assets/kb/`, each with a detection signature, an explanation template, a fix, the engine versions it was validated on, and its fixture page. The entries are written in [`kb.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kb.go), and a [`KB`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/types.go) has an id, title, explanation, fix and whether it is expected. There are no engine-version ranges (the spec's own open question: Safari 27 may lay out fractional line-heights with subpixel precision).
-- **No `leaves` library.** The spec evaluates `gbdt.txt` with `github.com/dmitryikh/leaves`. The code evaluates the JSON dump `gbdt.json` with its own evaluator, so there is no dependency; `gbdt.txt` is still embedded ([`assets/model/embed.go`](https://github.com/GerMP21/Omnisnap/blob/main/assets/model/embed.go)) but not read.
 
 ## Spec
 
@@ -105,12 +106,14 @@ The summary carries a compact form; `findings.json` carries all of it.
 
 - [`internal/triage/types.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/types.go): the types: `Finding`, `Assessment`, `KB`
 - [`internal/triage/group.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/group.go): `Build`: grouping causes into findings
-- [`internal/triage/kb.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kb.go): the knowledge base, `Match`
+- [`internal/triage/kb.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kb.go): the knowledge base: `Match`, the loader `loadKB` and the template renderer
+- [`internal/triage/kbrules.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kbrules.go): the five matching rules, with their params and the values they provide
+- [`assets/kb/embed.go`](https://github.com/GerMP21/Omnisnap/blob/main/assets/kb/embed.go): embeds the entries, `K1.json` … `K8.json`
 - [`internal/triage/consequences.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/consequences.go): consequences
 - [`internal/triage/tier.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/tier.go): `tierOf`
 - [`internal/triage/novelty.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/novelty.go): the novelty table
 - [`internal/triage/features.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/features.go): the model's 82 features
-- [`internal/triage/model.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/model.go): the tree model evaluator and `Compatible`
+- [`internal/triage/model.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/model.go): the tree model evaluator, `Compatible`, and `ModelVersion` (the `model:` line of `omnisnap version`)
 - [`internal/triage/evidence/mechanism.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/evidence/mechanism.go): the mechanism, from the probes
 - [`internal/triage/evidence/perception.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/evidence/perception.go): perceptual events
 - [`internal/triage/evidence/consensus.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/evidence/consensus.go): consensus across engines

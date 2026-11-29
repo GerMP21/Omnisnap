@@ -91,7 +91,7 @@ flowchart BT
 | `dom-audit` | [`internal/domaudit`](https://github.com/GerMP21/Omnisnap/tree/main/internal/domaudit) | [DOM audit](DOM-Audit) |
 | `layout-diff` | [`internal/layoutdiff`](https://github.com/GerMP21/Omnisnap/tree/main/internal/layoutdiff), [`internal/selector`](https://github.com/GerMP21/Omnisnap/tree/main/internal/selector) | [Layout diff](Layout-Diff) |
 | `appearance-diff` | [`internal/appearance`](https://github.com/GerMP21/Omnisnap/tree/main/internal/appearance) | [Appearance diff](Appearance-Diff) |
-| `triage` | [`internal/triage`](https://github.com/GerMP21/Omnisnap/tree/main/internal/triage), [`assets/model`](https://github.com/GerMP21/Omnisnap/tree/main/assets/model) | [Triage](Triage) |
+| `triage` | [`internal/triage`](https://github.com/GerMP21/Omnisnap/tree/main/internal/triage), [`assets/kb`](https://github.com/GerMP21/Omnisnap/tree/main/assets/kb), [`assets/model`](https://github.com/GerMP21/Omnisnap/tree/main/assets/model) | [Triage](Triage) |
 | `branded` | [`internal/branded`](https://github.com/GerMP21/Omnisnap/tree/main/internal/branded) | [Branded browsers](Branded-Browsers) |
 | `ground-truth` | [`internal/groundtruth`](https://github.com/GerMP21/Omnisnap/tree/main/internal/groundtruth), [`cmd/omnisnap-lab`](https://github.com/GerMP21/Omnisnap/tree/main/cmd/omnisnap-lab), [`tools/train.py`](https://github.com/GerMP21/Omnisnap/blob/main/tools/train.py) | [Ground truth and the model](Ground-Truth-and-the-Model) |
 | `viewer` | [`internal/viewer`](https://github.com/GerMP21/Omnisnap/tree/main/internal/viewer) | [Viewer](Viewer) |

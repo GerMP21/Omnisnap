@@ -41,6 +41,18 @@
         "profile": {
           "description": "fresh: new temporary profile; warm: a warmed template (SPEC-branded); neutral: features that block requests turned off.",
           "enum": ["fresh", "warm", "neutral"]
+        },
+        "components": {
+          "description": "With profile warm: the blocking lists and other components found in the template when it was warmed, as their manifests name them. Absent for other profiles and for a template warmed before they were recorded; empty when none was found.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "version"],
+            "properties": {
+              "name": { "type": "string" },
+              "version": { "type": "string" }
+            }
+          }
         }
       }
     }

@@ -58,7 +58,7 @@ Publishing: [`wiki.yml`](https://github.com/GerMP21/Omnisnap/blob/main/.github/w
 | [`testdata/planted`](https://github.com/GerMP21/Omnisnap/tree/main/testdata/planted) | the planted pages and `expectations.json` |
 | [`testdata/drivers/transcripts`](https://github.com/GerMP21/Omnisnap/tree/main/testdata/drivers/transcripts) | recorded CDP, BiDi and Classic sessions |
 | [`testdata/discovery`](https://github.com/GerMP21/Omnisnap/tree/main/testdata/discovery) | `reg query` dumps and `Info.plist` files |
-| [`testdata/schema`](https://github.com/GerMP21/Omnisnap/tree/main/testdata/schema) | valid and invalid examples per schema |
+| [`testdata/schema`](https://github.com/GerMP21/Omnisnap/tree/main/testdata/schema) | valid and invalid examples per schema, in `<name>/{valid,invalid}/`; any of them, or a real bundle file, can be checked by hand with `go run ./internal/schema/cmd/validate <file>` ([Data contracts](Data-Contracts#validating-a-file-by-hand)) |
 | [`testdata/install`](https://github.com/GerMP21/Omnisnap/tree/main/testdata/install) | a fake Firefox, signed sums, the test key |
 | [`testdata/model/parity.json`](https://github.com/GerMP21/Omnisnap/blob/main/testdata/model/parity.json) | 30 rows scored by LightGBM, for the Go evaluator |
 | [`testdata/viewer`](https://github.com/GerMP21/Omnisnap/tree/main/testdata/viewer) | summaries for the viewer, single and merged |

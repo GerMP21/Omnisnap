@@ -26,6 +26,26 @@ import (
 	"github.com/GerMP21/Omnisnap/internal/viewer"
 )
 
+// profileOf is the profile an engine is labelled with: warm when its browser
+// ran from a copy of a warmed template (also under --neutral, whose launch is
+// not yet neutral: backlog B21), else neutral when the job is neutral, else
+// fresh. Only a warm profile has components.
+func (p *plan) profileOf(id string) (schema.Profile, []schema.Component) {
+	if ep := p.profiles[id]; ep.profile == schema.ProfileWarm {
+		return schema.ProfileWarm, ep.components
+	}
+	if p.job.Neutral != nil && *p.job.Neutral {
+		return schema.ProfileNeutral, nil
+	}
+	return schema.ProfileFresh, nil
+}
+
+// engineProfileOf is profileOf's profile alone.
+func engineProfileOf(p *plan, id string) schema.Profile {
+	prof, _ := p.profileOf(id)
+	return prof
+}
+
 // writeBundle writes host.json, summary.json and report.html. The summary is
 // built from the capture files in the bundle, not from memory, so a resumed
 // run can rebuild it the same way.
@@ -35,13 +55,11 @@ import (
 // whose engine is the baseline itself (a single-engine capture).
 func writeBundle(p *plan) (schema.Summary, error) {
 	host := schema.Host{Schema: schema.ID("host"), Machine: machine()}
-	profile := schema.ProfileFresh
-	if p.job.Neutral != nil && *p.job.Neutral {
-		profile = schema.ProfileNeutral
-	}
 	for _, b := range p.engines {
+		profile, components := p.profileOf(b.ID)
 		host.Engines = append(host.Engines, schema.HostEngine{
 			ID: b.ID, Family: b.Family, Version: b.Version, Executable: b.Executable, Profile: profile,
+			Components: components,
 		})
 	}
 	s := schema.NewSummary(Version, *p.job)
@@ -69,7 +87,7 @@ func writeBundle(p *plan) (schema.Summary, error) {
 				Host:     host.Machine,
 				Page:     schema.ResultPage{Slug: page.Slug, URL: page.URL},
 				Baseline: schema.ResultBaseline{Engine: p.baseline.ID, Version: p.baseline.Version},
-				Engine:   schema.ResultEngine{Engine: b.ID, Family: b.Family, Version: b.Version, Profile: profile},
+				Engine:   schema.ResultEngine{Engine: b.ID, Family: b.Family, Version: b.Version, Profile: engineProfileOf(p, b.ID)},
 				Status:   schema.StatusOK,
 			}
 			eng, engErr := readCapture(p.out, page.Slug, b.ID)

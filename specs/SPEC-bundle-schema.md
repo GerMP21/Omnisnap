@@ -16,7 +16,7 @@ Users: the wrappers' authors (npm/PyPI), the CI Action, anyone scripting Omnisna
 
 ## Tech stack
 
-JSON Schema draft 2020-12 files in `schema/`; Go types in `internal/schema` generated **from** or **checked against** the schemas (schema is the source of truth). Validation in tests with a Go JSON Schema validator (ask first which; candidate `github.com/santhosh-tekuri/jsonschema/v6`, test-only dependency).
+JSON Schema draft 2020-12 files in `schema/`; Go types in `internal/schema` generated **from** or **checked against** the schemas (schema is the source of truth). Validation with `github.com/santhosh-tekuri/jsonschema/v6` (adopted): in tests through `internal/schema/schematest`, and in the contributor command `internal/schema/cmd/validate`. Never in the shipped binary: `TestValidatorNotShipped` checks `go list -deps ./cmd/omnisnap` on linux, darwin and windows.
 
 ## Contracts
 
@@ -38,7 +38,7 @@ JSON Schema draft 2020-12 files in `schema/`; Go types in `internal/schema` gene
 }
 ```
 
-Rules: `pages` 1..n; `slug` defaults to a sanitized URL; `engines` absent = every discovered engine; `baseline` must be a Blink browser present (default `chrome`, else the first Blink found); `runs` ≥ 1 (2 recommended: run b masks dynamic content).
+Rules: `pages` 1..n; `slug` defaults to a sanitized URL; `engines` absent = every discovered engine; `webkit` is an alias for this platform's WebKit (`safari` on macOS; `webkitgtk`, else `wpe`, on Linux; skipped with a reason on Windows), resolved before the plan, so a bundle records the resolved id and an engine named both ways runs once; `baseline` must be a Blink browser present (default `chrome`, else the first Blink found); `runs` ≥ 1 (2 recommended: run b masks dynamic content).
 
 ### Bundle layout
 
@@ -46,7 +46,7 @@ Rules: `pages` 1..n; `slug` defaults to a sanitized URL; `engines` absent = ever
 <output>/
   summary.json                 results (this schema)
   report.html                  viewer (SPEC-viewer)
-  host.json                    machine: OS, arch, fonts resolved, engines with versions and profile kinds
+  host.json                    machine: OS, arch, fonts resolved, engines with versions, profile kinds and components
   <slug>/page.json             url, slug, captured-at
   <slug>/findings.json         full evidence of every cause, per engine pair
   <slug>/<engine>-<run>.json   capture file (geometry)
@@ -55,6 +55,8 @@ Rules: `pages` 1..n; `slug` defaults to a sanitized URL; `engines` absent = ever
   <slug>/<engine>-<run>.error.txt        when that capture failed
   <slug>/failed.json           page unreachable (baseline failed or bot wall)
 ```
+
+Each engine in `host.json` has its own `profile`: `warm` when its browser ran from a copy of a warmed template (`SPEC-branded.md`), also in a neutral job, whose launch is not yet neutral; else `neutral` in a neutral job; else `fresh`. A `warm` engine carries `components`, the blocking components its template holds, `[{ "name", "version" }]` (both strings): `[]` when the warm found none, absent for a template warmed before `0.2.0-rc.6`. Each result's `engine.profile` is the same label. `components` is additive within `host/1.json`.
 
 ### Capture file
 
@@ -67,6 +69,7 @@ Rules: `pages` 1..n; `slug` defaults to a sanitized URL; `engines` absent = ever
 | `sr` | `1` on each child of an open shadow root (the shadow tree, not the light DOM). `document.querySelector` cannot reach into a shadow tree, so selectors name the shadow host instead (`SPEC-layout-diff.md`, "Selectors"). Captures from before `0.2.0` have none. |
 | `b` | border box `[x, y, w, h]`, document px, 0.1 px precision |
 | `d`, `p`, `hid` | display, position (if not static), invisible (visibility/opacity) |
+| `bg` | has a CSS background image: a `url()` image or a gradient function (optional; the appearance check compares it, `SPEC-appearance-diff.md`) |
 | `tx`, `th`, `ln`, `tw`, `ti`, `lt` | own text (truncated), hash, line count, text extent, text inset from box left, line tops |
 | `lh`, `fs`, `ff`, `fw`, `ws` | typography of text owners |
 | `o`, `of` | overflow amount `[x, y]` px and overflow modes `"x/y"` |
@@ -134,7 +137,7 @@ Nullable cause fields: `boxes.baseline` / `boxes.engine` (the element exists on 
 
 ### Progress events (NDJSON, `--json`)
 
-One object per line: `{"ts": "...", "type": "<type>", ...}` with types `job`, `engine` (discovered/launched/failed), `page-start`, `capture` (engine, run, ok, ms, nodes | error), `page-done`, `diff` (page, engine, report, info), `done` (summary path), `error` (fatal). Unknown types must be ignored by consumers.
+One object per line: `{"ts": "...", "type": "<type>", ...}` with types `job`, `engine` (discovered/launched/failed), `page-start`, `capture` (engine, run, ok, ms, nodes | error), `page-done`, `diff` (page, engine, report, info), `done` (summary path), `error` (fatal), `warm` (engine, status started/done/failed, version, pages on `started`, error on `failed`: a run building a branded browser's template before its captures, `SPEC-branded.md`). Unknown types must be ignored by consumers.
 
 ### Versioning
 
@@ -144,12 +147,15 @@ Each schema carries a major version in its URL. Additive fields = minor (consume
 
 ```
 go test ./internal/schema/...                    # schema + Go type agreement, golden validation
-go run ./internal/schema/cmd/validate <file>     # validate any artifact (dev helper)
+go run ./internal/schema/cmd/validate [-schema name] <file>...
+                                                 # validate artifacts: the schema from -schema, $schema, or the
+                                                 # bundle file name; .ndjson is progress, line by line;
+                                                 # prints `ok <file>`; exit 0 valid, 1 invalid, 2 usage/unknown
 ```
 
 ## Project structure
 
-`schema/{job,capture,summary,progress,host}.schema.json` · `internal/schema/` (types, `Validate`, version constants) · `testdata/schema/{valid,invalid}/` fixtures.
+`schema/{job,capture,summary,progress,host}.schema.json` · `internal/schema/` (types, `Names`, version constants) · `internal/schema/schematest/` (`Compile`, `Validate` for tests) · `internal/schema/cmd/validate/` (the contributor command) · `testdata/schema/<name>/{valid,invalid}/` fixtures.
 
 ## Code style
 

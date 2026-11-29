@@ -1,0 +1,13 @@
+{
+  "id": "K5",
+  "revision": 1,
+  "order": 30,
+  "expected": false,
+  "title": "Long token (URL) breaks differently",
+  "rule": "long-token",
+  "params": { "minTokenLength": 25 },
+  "explanation": "{token:q} wraps to {linesA:d} line(s) in {engineA} and {linesB:d} in {engineB}: engines apply different line-break opportunities to long tokens",
+  "fix": "overflow-wrap: anywhere (or insert <wbr> break points)",
+  "fixture": "26-code-scroll",
+  "validatedOn": [{ "engine": "chrome", "version": "155.0.8059.39" }, { "engine": "firefox", "version": "153.6.0" }, { "engine": "webkitgtk", "version": "2.50.4" }]
+}

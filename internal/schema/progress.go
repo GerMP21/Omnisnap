@@ -20,6 +20,7 @@ const (
 	EventDiff      EventType = "diff"
 	EventDone      EventType = "done"
 	EventError     EventType = "error"
+	EventWarm      EventType = "warm"
 )
 
 // ErrUnknownEvent is returned by DecodeEvent for a type this version does not
@@ -117,6 +118,29 @@ type ErrorEvent struct {
 	Message string `json:"message"`
 }
 
+// WarmStatus is what happened to a branded browser's warm.
+type WarmStatus string
+
+// Warm statuses.
+const (
+	WarmStarted WarmStatus = "started"
+	WarmDone    WarmStatus = "done"
+	WarmFailed  WarmStatus = "failed"
+)
+
+// WarmEvent is sent when a run builds a branded browser's template before
+// its captures (SPEC-branded.md): started (with the pages it visits), then
+// done or failed (Error set). A new type rather than an engine status, so
+// consumers that validate older schemas skip it instead of rejecting it.
+type WarmEvent struct {
+	Header
+	Engine  string     `json:"engine"`
+	Status  WarmStatus `json:"status"`
+	Version string     `json:"version,omitempty"`
+	Pages   []string   `json:"pages,omitempty"`
+	Error   string     `json:"error,omitempty"`
+}
+
 func header(ts time.Time, t EventType) Header { return Header{TS: ts.UTC(), Type: t} }
 
 // NewJobEvent returns a job event.
@@ -160,6 +184,11 @@ func NewErrorEvent(ts time.Time, message string) ErrorEvent {
 	return ErrorEvent{header(ts, EventError), message}
 }
 
+// NewWarmEvent returns a warm event; errMsg is required for WarmFailed.
+func NewWarmEvent(ts time.Time, engine string, status WarmStatus, version string, pages []string, errMsg string) WarmEvent {
+	return WarmEvent{header(ts, EventWarm), engine, status, version, pages, errMsg}
+}
+
 // DecodeEvent decodes one NDJSON line into its typed event, as a value
 // (e.g. CaptureEvent). It returns ErrUnknownEvent for a type it does not know.
 func DecodeEvent(line []byte) (any, error) {
@@ -184,6 +213,8 @@ func DecodeEvent(line []byte) (any, error) {
 		return decodeAs[DoneEvent](line)
 	case EventError:
 		return decodeAs[ErrorEvent](line)
+	case EventWarm:
+		return decodeAs[WarmEvent](line)
 	default:
 		return nil, fmt.Errorf("%w: %q", ErrUnknownEvent, h.Type)
 	}

@@ -10,7 +10,7 @@ For every page of a job and every engine, produce a **comparable** capture: the 
 
 ### Per page, per engine, per run
 
-1. **Normalize** (launch-time parts live in `process`): viewport 1280×800, DPR 1 (WebKit: measure-and-correct loop), root scrollbar and gutter hidden (`scrollbar-width: none` on the root), font parity verified once per run (`check-fonts`).
+1. **Normalize** (launch-time parts live in `process`): viewport 1280×800, DPR 1 (WebKit: measure-and-correct loop). An engine that cannot be sized (WebKitGTK without a private display) is captured at the size it got: `meta.vw`/`meta.vh` record it, `meta.shotNote` says `viewport could only be sized to <W>x<H>`, and it is still compared, with the warning `layout viewport differs` when the layout widths differ (backlog B19, won't do). Then: root scrollbar and gutter hidden (`scrollbar-width: none` on the root), font parity verified once per run (`check-fonts`).
 2. **Navigate**: `load` within 30 s; then network idle (500 ms quiet, max 8 s) where the driver supports it; Classic: fixed 1.5 s settle.
 3. **Stabilize** (`stabilize.js`, unchanged): `readyState`, `document.fonts.ready`, stepped scroll to trigger lazy content (jumping to the bottom misses middle content), wait for images, finish or freeze animations, two animation frames, then **freeze JS timers** (the saved `requestAnimationFrame` is kept for later settling).
 4. **Extract** (`extract.js`): geometry tree (format in `SPEC-bundle-schema.md`).
@@ -42,12 +42,12 @@ For every page of a job and every engine, produce a **comparable** capture: the 
 ```
 go test ./internal/capture/...                         # unit: policy, resume, lane scheduling, atomic writes (fake drivers)
 go test -tags browsers ./internal/capture/...          # real engines on the planted suite
-go run ./cmd/omnisnap capture --job testdata/jobs/planted.json   # manual
+go run ./cmd/omnisnap run <job.json> --allow-small-pages   # manual: a job listing the served planted pages
 ```
 
 ## Project structure
 
-`internal/capture/{capture.go, page.go, lanes.go, policy.go, resume.go, fonts.go, inject.go}`; `assets/inject/{stabilize,extract,probes}.js`; `testdata/jobs/`.
+`internal/capture/{capture.go, page.go, lanes.go, policy.go, resume.go, fonts.go, inject.go}`; `assets/inject/{stabilize,extract,probes}.js`; `testdata/planted/` (the pages, served over HTTP).
 
 ## Code style
 
@@ -69,7 +69,7 @@ Per conventions. The pipeline steps are plain functions over a `drivers.Session`
 ## Success criteria
 
 1. Planted suite, Chrome + Firefox + WebKitGTK, 2 runs: 0 failed captures; run a and run b identical on static pages.
-2. Every engine reports exactly 1280×800 CSS px viewport (`meta.vw`, `meta.vh`).
+2. Every engine that can be sized reports exactly 1280×800 CSS px viewport (`meta.vw`, `meta.vh`); one that cannot records the size it got, with the `shotNote`, and is compared with the `layout viewport differs` warning.
 3. Geometry matches the spike captures within 0.1 px per box (golden).
 4. Wall time on the planted suite ≤ 1.2 × the WebKit lane alone (lanes work).
 5. On a 100-site live crawl: no capture exceeds 120 s; unreachable pages cost ≤ 35 s each; `--resume` after a kill recaptures nothing already done.

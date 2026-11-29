@@ -40,6 +40,7 @@ const runFlagsHelp = `Flags (for <url> and run; they override the job file):
   --retry-failed      with --resume, retry failed captures and unreachable pages
   --allow-small-pages do not treat a page under 50 elements as a bot wall
   --no-audit          skip the single-engine layout audit
+  --no-warm           do not warm Brave or Edge first (no visits outside the job)
   --neutral           fresh profiles, branded blocking disabled where possible
   --json              NDJSON progress on stdout, nothing else
   --quiet             print only the report path and errors

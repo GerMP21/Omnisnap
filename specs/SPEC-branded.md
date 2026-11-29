@@ -14,10 +14,12 @@ Measured again on 2026-11-18 with the browser tests in `internal/branded` (Brave
 
 ### Warmed template profiles
 
-- `omnisnap warm <browser>` (and automatically on first use, with a progress message): launch the browser with a fresh template profile, visit a few neutral pages, wait until the blocking components report ready (Brave: adblock component and filter-list versions; Edge: Trust Protection Lists component), close.
+- **A warm** launches the browser with a fresh profile, visits two neutral pages (`https://example.com/`, `https://www.wikipedia.org/`), waits for network idle and then a fixed 8 s settle on each (`branded.WarmSettle`; no readiness signal is read), closes it, and copies the profile into the cache. A warm in which no page loaded fails and saves nothing: a template without lists would count as fresh for 7 days.
+- **On first use.** A run that includes Brave or Edge (`branded.Warmable`), with no fresh template for that browser's major version, warms it before the first capture browser launches, so the live-browser cap holds. It prints a line naming the browser, its version, the two pages and about how long it takes (on stderr under `--quiet`); with `--json` it emits the `warm` progress event, `started` then `done` or `failed`. A failed warm leaves that engine on a fresh profile and does not change the exit code. An interrupt during a warm ends the run with exit 4, no summary and no template. A neutral job (`--neutral`, `neutral: true`) never warms, and `--no-warm` turns it off. Opera and Vivaldi are not warmed automatically: their blocking was never measured.
+- **`omnisnap warm <browser>`** builds or rebuilds a template by hand, for any branded Blink browser. It exits 4 when the warm fails.
 - Templates live in the user cache (`<cache>/omnisnap/templates/<browser>-<version>/`); every capture uses a **copy** (`SPEC-process.md`).
 - A template is rebuilt when the browser's major version changes or it is older than 7 days.
-- Filter-list and component versions are recorded in `host.json` and `summary.json`.
+- Filter-list and component versions are recorded in `host.json` and `summary.json`'s `hosts`: a warm scans the profile's component directories (a per-browser table in `internal/branded/components.go`) for each one's highest version and its manifest name, and writes them into the template as `omnisnap-template.json`, which the copy a browser runs from leaves out. An engine that ran from a template has `profile: warm` and `components: [{name, version}]` (`SPEC-bundle-schema.md`); a template warmed before `0.2.0-rc.6` has no `components`.
 
 ### Blocked-request attribution
 
@@ -27,7 +29,7 @@ Measured again on 2026-11-18 with the browser tests in `internal/branded` (Brave
 
 ### `--neutral`
 
-Fresh profile, Brave with Shields disabled through its launch switches or prefs where possible, Edge with tracking prevention set to off by prefs. The result records `profile: neutral`. Not the default.
+Fresh profile, Brave with Shields disabled through its launch switches or prefs where possible, Edge with tracking prevention set to off by prefs. The result records `profile: neutral`. Not the default. Until that launch exists (backlog B21), a branded browser that has a fresh template still runs from it under `--neutral` and records `profile: warm`, the true label (owner, 2026-11-29).
 
 ## Commands
 
@@ -39,7 +41,7 @@ go run ./cmd/omnisnap warm brave
 
 ## Project structure
 
-`internal/branded/{warm.go, templates.go, blocked.go, neutral.go}`; `testdata/branded/` local test page that requests known-blocked hosts (served from a local server with host mapping).
+`internal/branded/{warm.go, templates.go, components.go, blocked.go, neutral.go}`; `testdata/branded/` local test page that requests known-blocked hosts (served from a local server with host mapping).
 
 ## Code style
 
@@ -67,4 +69,4 @@ Per conventions. Attribution is a pure function over a result and its failed-req
 ## Open questions
 
 - Edge tracking prevention blocked nothing under headless automation (spike), and nothing headed on Linux either (2026-11-18). **My call: Edge is not claimed for `blockedBy` attribution** until the Windows artifact shows a non-zero count; Edge still runs as shipped and its layout differences are reported like any Blink browser. I would rather under-claim than report a cause I cannot reproduce, but this is the weakest of the branded decisions — reopen when `branded-blocked` reports blocked requests on `windows-latest`.
-- Should `warm` run automatically in CI (first run per runner) or require the cache to be restored from a previous run?
+- ~~Should `warm` run automatically in CI (first run per runner) or require the cache to be restored from a previous run?~~ Answered (owner, 2026-11-29): the Action passes `--no-warm`. Hosted runners start Edge, whose blocking was never measured above 0, so a warm would cost 20-40 s per run and visit two outside sites from the consumer's CI for no measured effect (`SPEC-ci-action.md`).

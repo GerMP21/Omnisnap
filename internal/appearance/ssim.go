@@ -71,6 +71,16 @@ func ssimOf(a, b []float64) float64 {
 // Similarity is the best SSIM between two registered crops over the offset
 // search. ok is false when a crop is degenerate or outside the screenshot.
 func Similarity(imgA, imgB image.Image, boxA, boxB [4]float64) (float64, bool) {
+	return SimilarityWithHoles(imgA, imgB, boxA, boxB, nil, nil)
+}
+
+// SimilarityWithHoles is Similarity with parts of the crops painted out: the
+// hole boxes of either side (document px, like the element's box) are taken
+// relative to their element, and their union is filled in both crops with
+// each crop's background luma before comparing. A background image is
+// compared this way, without the text drawn over it, whose glyphs every
+// engine rasterizes differently (align-specs-with-code, design Decision 4).
+func SimilarityWithHoles(imgA, imgB image.Image, boxA, boxB [4]float64, holesA, holesB [][4]float64) (float64, bool) {
 	if imgA == nil || imgB == nil {
 		return 0, false
 	}
@@ -81,19 +91,30 @@ func Similarity(imgA, imgB image.Image, boxA, boxB [4]float64) (float64, bool) {
 	if w < 2 || h < 2 {
 		return 0, false
 	}
+	// Holes relative to the window's origin (the element's corner plus the
+	// inset), the same for both sides.
+	var holes [][4]float64
+	for _, hb := range holesA {
+		holes = append(holes, [4]float64{hb[0] - boxA[0] - maxOffset, hb[1] - boxA[1] - maxOffset, hb[2], hb[3]})
+	}
+	for _, hb := range holesB {
+		holes = append(holes, [4]float64{hb[0] - boxB[0] - maxOffset, hb[1] - boxB[1] - maxOffset, hb[2], hb[3]})
+	}
+	ga, _, _, okA := grayCrop(imgA, [4]float64{boxA[0] + maxOffset, boxA[1] + maxOffset, float64(w), float64(h)})
+	if !okA {
+		return 0, false
+	}
+	paint(ga, w, h, holes)
 	best := 0.0
 	found := false
 	for dy := -maxOffset; dy <= maxOffset; dy++ {
 		for dx := -maxOffset; dx <= maxOffset; dx++ {
-			ga, _, _, okA := grayCrop(imgA, [4]float64{boxA[0] + maxOffset, boxA[1] + maxOffset, float64(w), float64(h)})
-			if !okA {
-				continue
-			}
 			gb, _, _, okB := grayCrop(imgB, [4]float64{
 				boxB[0] + maxOffset + float64(dx), boxB[1] + maxOffset + float64(dy), float64(w), float64(h)})
 			if !okB {
 				continue
 			}
+			paint(gb, w, h, holes)
 			if s := ssimOf(ga, gb); !found || s > best {
 				best, found = s, true
 			}
@@ -103,6 +124,34 @@ func Similarity(imgA, imgB image.Image, boxA, boxB [4]float64) (float64, bool) {
 		return 0, false
 	}
 	return best, true
+}
+
+// paint fills the holes (window px) of a w×h luma crop with its background
+// luma, the histogram mode of the pixels outside the holes.
+func paint(lum []float64, w, h int, holes [][4]float64) {
+	if len(holes) == 0 {
+		return
+	}
+	in := make([]bool, len(lum))
+	for _, hb := range holes {
+		x0, y0 := max(0, int(math.Floor(hb[0]))), max(0, int(math.Floor(hb[1])))
+		x1, y1 := min(w, int(math.Ceil(hb[0]+hb[2]))), min(h, int(math.Ceil(hb[1]+hb[3])))
+		for y := y0; y < y1; y++ {
+			for x := x0; x < x1; x++ {
+				in[y*w+x] = true
+			}
+		}
+	}
+	outside := make([]bool, len(lum))
+	for i := range in {
+		outside[i] = !in[i]
+	}
+	bg := backgroundLuma(lum, outside)
+	for i := range lum {
+		if in[i] {
+			lum[i] = bg
+		}
+	}
 }
 
 // Graphics are the tags whose drawn content geometry cannot see.

@@ -13,7 +13,7 @@
   - the other captures' modification times are unchanged.
 
   Also: `TestResumeSkipsUnreachableUnlessRetryFailed` still passes, and the test fails with `run.go`'s old condition.
-- [ ] 2.3 Cover a lost engine and a failed run a. One fake-machine case where a crash took an engine out of the job, so its later captures are "skipped" error files: `--resume --retry-failed` recaptures only that engine's pages. One case where run a failed, so there is no run b file: Firefox captures both runs. Also check engine groups: in `groups_test.go`, a failed capture in group 2 is retried without relaunching group 1's engines. Verify: `go test ./internal/cli/ -run 'Resume|Retry' -count=1` passes.
+- [x] 2.3 Cover a lost engine and a failed run a. One fake-machine case where a crash took an engine out of the job, so its later captures are "skipped" error files: `--resume --retry-failed` recaptures only that engine's pages. One case where run a failed, so there is no run b file: Firefox captures both runs. Also check engine groups: in `groups_test.go`, a failed capture in group 2 is the only page navigated again (`TestResumeRetryFailedPerGroup`). Group 1's engines still launch: under `--resume` every group launches its browsers before its pages are checked, with or without `--retry-failed`, and the owner chose on 2026-11-29 to keep that and test navigations only. Verify: `go test ./internal/cli/ -run 'Resume|Retry' -count=1` passes. Done 2026-11-29: `TestResumeRetriesLostEngine`, `TestResumeRetriesFailedRunA` and `TestResumeRetryFailedPerGroup` pass.
 - [x] 2.4 Update the docs for B22:
   - `README.md`'s `--retry-failed` row;
   - `specs/SPEC-capture.md`'s Resume bullet (`:34`): `--retry-failed` takes failed and skipped captures again, as well as unreachable pages;

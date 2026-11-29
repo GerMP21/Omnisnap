@@ -36,6 +36,7 @@ type options struct {
 	retryFailed bool
 	allowSmall  bool
 	noAudit     bool
+	noWarm      bool // never build a branded template during a run (SPEC-branded.md)
 	neutral     bool
 	json        bool
 	quiet       bool
@@ -85,6 +86,7 @@ func runFlags(o *options) *flag.FlagSet {
 	fs.BoolVar(&o.retryFailed, "retry-failed", false, "with --resume, retry failed captures and unreachable pages")
 	fs.BoolVar(&o.allowSmall, "allow-small-pages", false, "do not treat a page under 50 elements as a bot wall (planted and lab pages)")
 	fs.BoolVar(&o.noAudit, "no-audit", false, "skip the single-engine layout audit")
+	fs.BoolVar(&o.noWarm, "no-warm", false, "do not warm Brave or Edge before the captures (no visits outside the job)")
 	fs.BoolVar(&o.neutral, "neutral", false, "fresh profile with branded browsers' blocking disabled where possible")
 	fs.BoolVar(&o.json, "json", false, "NDJSON progress on stdout, nothing else")
 	fs.BoolVar(&o.quiet, "quiet", false, "print only the report path and errors")

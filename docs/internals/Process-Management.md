@@ -30,7 +30,7 @@ Every browser starts through [`spawn`](https://github.com/GerMP21/Omnisnap/blob/
 | WPE (Linux) | `WPEWebDriver`; MiniBrowser `--headless --size=<viewport>` and a config file carrying the font families ([`wpe.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/wpe.go)). No compositor; the viewport is exact. |
 | Safari (macOS) | `safaridriver` on a free port ([`safari_darwin.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/safari_darwin.go)); a visible window by design. |
 
-Branded browsers start from a **copy** of a warmed template profile ([`template.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/template.go), [Branded browsers](Branded-Browsers)). Only the branded checks start Blink with a window (`StartBlinkVisible`); the product always runs it headless.
+Branded browsers start from a **copy** of a warmed template profile ([`template.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/template.go), [Branded browsers](Branded-Browsers)). `CopyProfile` leaves out lock and socket files, `DevToolsActivePort` and the template's own `omnisnap-template.json` (`TemplateMetaFile`). Only the branded checks start Blink with a window (`StartBlinkVisible`); the product always runs it headless.
 
 ### Three cleanup layers
 

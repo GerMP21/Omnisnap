@@ -44,4 +44,15 @@ type HostEngine struct {
 	Version    string  `json:"version"` // "" when it could not be read without launching
 	Executable string  `json:"executable,omitempty"`
 	Profile    Profile `json:"profile"`
+	// Components are the blocking lists and other components a warmed
+	// template held (SPEC-branded.md): present, maybe empty, for a template
+	// that recorded them; absent for every other profile, and for a template
+	// warmed before they were recorded.
+	Components []Component `json:"components,omitzero"`
+}
+
+// Component is one component of a warmed profile, as its manifest names it.
+type Component struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
 }

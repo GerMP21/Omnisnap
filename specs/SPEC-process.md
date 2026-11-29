@@ -10,7 +10,7 @@ Why it matters (spike evidence): killed runs left orphaned Firefox profiles in `
 
 ## Tech stack
 
-`os/exec`; Windows Job Objects via `golang.org/x/sys/windows` (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`); Unix process groups (`Setpgid`, kill by negative pgid); Weston (`--backend=headless`) for WebKitGTK, Xvfb as fallback. The PE VERSIONINFO fallback for a portable build's version runs PowerShell once, only when the registry has no `DisplayVersion`: the standard library has no VERSIONINFO reader and `x/sys` does not either.
+`os/exec`; Windows Job Objects via `golang.org/x/sys/windows` (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`); Unix process groups (`Setpgid`, kill by negative pgid); Weston (`--backend=headless`) for WebKitGTK; without Weston the lane runs on the desktop session (see Testing strategy). The PE VERSIONINFO fallback for a portable build's version runs PowerShell once, only when the registry has no `DisplayVersion`: the standard library has no VERSIONINFO reader and `x/sys` does not either.
 
 ## Behaviour
 

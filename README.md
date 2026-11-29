@@ -60,7 +60,7 @@ curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.2.0-rc.5/om
 curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.2.0-rc.5/SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
 chmod +x omnisnap_v0.2.0-rc.5_linux_amd64 && sudo mv omnisnap_v0.2.0-rc.5_linux_amd64 /usr/local/bin/omnisnap
-omnisnap version
+omnisnap version                       # the tag, then the schema and model versions
 ```
 
 `omnisnap <command> --help` prints one command's usage.
@@ -154,14 +154,14 @@ omnisnap comment <merged-bundle> [--report-url U] [--run-url U] [--limit N]   th
 omnisnap warm <browser>                prepare Brave's or Edge's blocking profile
 omnisnap install firefox [--channel release|esr] [--version v]
 omnisnap uninstall firefox [--channel release|esr]
-omnisnap version
+omnisnap version                       the tag, the schema versions and the model's training date and hash
 ```
 
 Flags for `<url>` and `run` (they override the job file):
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `--engines a,b,c` | every discovered engine | engines to capture |
+| `--engines a,b,c` | every discovered engine | engines to capture; `webkit` names this platform's WebKit (Safari, WebKitGTK or WPE) |
 | `--baseline id` | `chrome` | the engine every other one is compared with (a Blink browser) |
 | `--out dir` | `./omnisnap-out` | output directory |
 | `--runs n` | `2` | captures per engine and page; the second run reveals dynamic content |
@@ -172,6 +172,7 @@ Flags for `<url>` and `run` (they override the job file):
 | `--allow-small-pages` | | do not treat a page under 50 elements as a bot wall (test and fixture pages) |
 | `--max-browsers N` | 3 | browsers alive at once; more engines are captured in groups of N |
 | `--no-audit` | | skip the single-engine layout audit |
+| `--no-warm` | | do not warm Brave or Edge before the captures, so the run visits no page outside the job |
 | `--neutral` | | fresh profiles, branded blocking disabled where possible |
 | `--json` | | NDJSON progress on stdout, nothing else |
 | `--quiet` / `--verbose` | | only the report path and errors / more detail on errors |
@@ -236,14 +237,17 @@ it.
 - **WebKitGTK** runs on a private, headless Weston display (install `weston`);
   WPE needs no display.
 - **Branded browsers run as shipped**: Brave's Shields and Edge's tracking
-  prevention act as they do for your users, from a prepared profile
-  (`omnisnap warm brave`). Differences they cause are explained by the
-  requests they blocked. `--neutral` turns that off.
+  prevention act as they do for your users, from a profile prepared on first
+  use. Differences they cause are explained by the requests they blocked.
+  `--neutral` turns that off, and `omnisnap warm brave` rebuilds the profile
+  now.
 - **No Firefox?** `omnisnap install firefox` downloads Mozilla's official
   build, verifies its SHA-512 and Mozilla's OpenPGP signature on
   `SHA512SUMS`, and keeps it in the Omnisnap cache; `uninstall firefox`
-  removes it. It is the only command that downloads anything, and only when
-  you run it.
+  removes it, and downloads only when you run it. A run that includes Brave
+  or Edge visits example.com and wikipedia.org once per browser every 7 days,
+  or after a major version change, to prepare its profile, unless the job is
+  neutral or you pass `--no-warm`.
 - **Memory.** By default Omnisnap uses every browser it finds, but keeps at
   most three open at once: with more, it captures every page with the first
   three (the baseline among them), closes them, and goes on with the next

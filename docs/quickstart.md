@@ -54,7 +54,10 @@ bin/omnisnap report ./omnisnap-out           # re-render the report
 
 No Firefox? `bin/omnisnap install firefox` downloads Mozilla's official build,
 verifies its SHA-512 **and** Mozilla's OpenPGP signature, and keeps it in the
-Omnisnap cache; `uninstall firefox` removes it. Nothing else downloads anything.
+Omnisnap cache; `uninstall firefox` removes it. A run that includes Brave or
+Edge visits example.com and wikipedia.org once per browser every 7 days, or
+after a major version change, to prepare its profile, unless the job is neutral
+or you pass `--no-warm`. Nothing else goes to the network.
 
 **Memory.** By default Omnisnap uses every browser it finds, but keeps at
 most three open at once: with more, it captures every page with the first
@@ -63,7 +66,8 @@ group. Pages are then captured minutes apart between groups, so a page that
 changes over time can differ between them. `--max-browsers N` changes the
 limit (with enough memory, set it to the number of engines to capture them
 all together), and `--engines` runs fewer browsers, for example
-`--engines chrome,firefox,webkitgtk` (one per engine family). On Linux, if
+`--engines chrome,firefox,webkit` (one per engine family; `webkit` is
+WebKitGTK, else WPE, on Linux and Safari on macOS). On Linux, if
 memory still runs out, the system closes one of Omnisnap's browsers before
 your own programs; Omnisnap retries that capture or reports the engine.
 
@@ -112,5 +116,8 @@ path and the troubleshooting table: [github-action-setup.md](github-action-setup
 ## Privacy
 
 Captures, reports and browser profiles stay in the output directory and the
-Omnisnap cache. There is no service and no upload; `install firefox` is the only
-network command, and only when invoked.
+Omnisnap cache. There is no service and no upload. `install firefox` downloads
+only when invoked. A run that includes Brave or Edge visits example.com and
+wikipedia.org once per browser every 7 days, or after a major version change,
+so the browser fetches its blocking lists; `--no-warm` or a neutral job turns
+that off. No page content or result is sent anywhere.

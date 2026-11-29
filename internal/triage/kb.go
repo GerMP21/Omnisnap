@@ -1,17 +1,24 @@
 package triage
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
-	"math"
+	"io/fs"
 	"regexp"
+	"slices"
 	"strings"
+	"sync"
 
+	kbassets "github.com/GerMP21/Omnisnap/assets/kb"
 	"github.com/GerMP21/Omnisnap/internal/layoutdiff"
 	"github.com/GerMP21/Omnisnap/internal/schema"
 )
 
 // Knowledge base (SPEC-triage.md, Task 52): expected, systematic engine
-// differences, as data plus one matcher. Ported from lib/triage.mjs.
+// differences. Each entry is data in assets/kb (texts, thresholds, the
+// engines it was validated on) and names one matching rule in kbrules.go.
+// Ported from lib/triage.mjs; moved to data by align-specs-with-code.
 
 var formControls = map[string]bool{"input": true, "select": true, "textarea": true, "button": true}
 
@@ -60,88 +67,179 @@ func dominantType(n *layoutdiff.Node) (schema.LineHeight, float64, string, strin
 // lineInfo delegates to layoutdiff (the calibration model shares it).
 func lineInfo(n *layoutdiff.Node) (int, float64, bool) { return layoutdiff.LineInfo(n) }
 
-var longToken = regexp.MustCompile(`(://|\S{25,})`)
-
-// Match finds the knowledge-base entry that explains a cause, if any.
+// Match finds the knowledge-base entry that explains a cause, if any: the
+// entries of assets/kb in their order, the first whose rule matches.
 func Match(c layoutdiff.Cause, ctx Context) *KB {
 	if c.Side != "A" || c.Other == nil {
 		return nil
 	}
-	a, b := c.Node, c.Other
-	d := c.D
-	if d == nil {
-		d = &layoutdiff.Delta{}
-	}
-	lah, lafs, laff, lafw, oka := dominantType(a)
-	lbh, lbfs, lbff, lbfw, okb := dominantType(b)
-	engines := ctx.Engines
-
-	// K1 / K2: line pitch differs, same text, same lines, same font.
-	if oka && okb && lafs == lbfs && laff == lbff && lafw == lbfw && lah == lbh {
-		la, lpa, oka := lineInfo(a)
-		lb, lpb, okb := lineInfo(b)
-		if oka && okb && la == lb {
-			dp := lpb - lpa
-			if !lah.Normal && lah.PX != math.Trunc(lah.PX) && math.Abs(dp) >= 0.05 && math.Abs(dp) <= 1 {
-				height := "a small drift"
-				if d.DH != 0 {
-					height = fmt.Sprintf("%+.1fpx", d.DH)
-				}
-				return &KB{ID: "K1", Expected: true, Title: "Fractional line-height rounded differently",
-					Explanation: fmt.Sprintf("line-height %vpx is laid out at %.2fpx per line in %s vs %.2fpx in %s; over %d lines that is %s",
-						lah.PX, lpb, engines.B, lpa, engines.A, la, height),
-					Fix: fmt.Sprintf("use a whole-pixel line-height, e.g. line-height: %dpx (or round(calc(...), 1px))", int(math.Round(lah.PX)))}
-			}
-			if lah.Normal && math.Abs(dp) >= 0.2 {
-				return &KB{ID: "K2", Expected: true, Title: "line-height: normal resolves differently",
-					Explanation: fmt.Sprintf("line-height: normal is derived from the font's metrics: %.2fpx per line in %s, %.2fpx in %s (%d lines)",
-						lpa, engines.A, lpb, engines.B, la),
-					Fix: "set an explicit numeric line-height"}
-			}
+	in := newKBInput(c, ctx)
+	for _, e := range knowledgeBase() {
+		vals, ok := e.rule.match(in, e.Params, e.state)
+		if !ok {
+			continue
 		}
-	}
-	// K5: a long unbreakable token (URL, long word) breaks across lines differently.
-	if d.DLN != 0 && longToken.MatchString(a.TX()) {
-		tx := a.TX()
-		if len(tx) > 40 {
-			tx = tx[:40]
-		}
-		return &KB{ID: "K5", Expected: false, Title: "Long token (URL) breaks differently",
-			Explanation: fmt.Sprintf("%q wraps to %d line(s) in %s and %d in %s: engines apply different line-break opportunities to long tokens",
-				tx, a.LN(), engines.A, b.LN(), engines.B),
-			Fix: "overflow-wrap: anywhere (or insert <wbr> break points)"}
-	}
-	// K8: native form control with a different default size.
-	if formControls[a.N.T] && (d.DW != 0 || d.DH != 0) {
-		parts := ""
-		if d.DW != 0 {
-			parts = fmt.Sprintf("width %+.1fpx", d.DW)
-		}
-		if d.DH != 0 {
-			if parts != "" {
-				parts += ", "
-			}
-			parts += fmt.Sprintf("height %+.1fpx", d.DH)
-		}
-		return &KB{ID: "K8", Expected: true, Title: "Form control default size differs",
-			Explanation: fmt.Sprintf("<%s> has engine-specific default dimensions (%s)", a.N.T, parts),
-			Fix:         "give the control an explicit width/height and box-sizing"}
-	}
-	// K4: own text measures differently (shaping/hinting), same font, same lines.
-	if contains(c.Kinds, "width") && d.DLN == 0 && a.HasText() && b.HasText() &&
-		a.TW() != 0 && b.TW() != 0 && oka && okb && lafs == lbfs && laff == lbff && lafw == lbfw {
-		ratio := b.TW() / a.TW()
-		boxChange := math.Abs(b.N.B[2] - a.N.B[2])
-		// Table cells are exempt: an auto-layout column follows its widest text.
-		explains := a.N.T == "td" || a.N.T == "th" || boxChange <= math.Abs(b.TW()-a.TW())+2
-		if ratio > 0.95 && ratio < 1.05 && explains {
-			return &KB{ID: "K4", Expected: true, Title: "Text advance differs",
-				Explanation: fmt.Sprintf("the same text in the same font measures %gpx in %s and %gpx in %s (glyph advances, hinting)",
-					a.TW(), engines.A, b.TW(), engines.B),
-				Fix: "no fix needed unless it causes wrapping, clipping or overflow"}
-		}
+		return &KB{ID: e.ID, Expected: e.Expected, Title: e.Title,
+			Explanation: e.explanation.render(vals), Fix: e.fix.render(vals)}
 	}
 	return nil
+}
+
+// kbEntry is one assets/kb/<id>.json file (SPEC-triage.md §1).
+type kbEntry struct {
+	ID          string             `json:"id"`
+	Revision    int                `json:"revision"` // up when the rule, params or text change
+	Order       int                `json:"order"`    // evaluation order; the first match wins
+	Expected    bool               `json:"expected"`
+	Title       string             `json:"title"`
+	Rule        string             `json:"rule"`
+	Params      map[string]float64 `json:"params"`
+	Explanation string             `json:"explanation"`
+	Fix         string             `json:"fix"`
+	Fixture     string             `json:"fixture,omitempty"` // the planted page it is checked on
+	ValidatedOn []struct {
+		Engine  string `json:"engine"`
+		Version string `json:"version"`
+	} `json:"validatedOn,omitempty"` // informational: gates nothing
+
+	rule             kbRule
+	state            any
+	explanation, fix kbTemplate
+}
+
+var (
+	kbOnce    sync.Once
+	kbEntries []*kbEntry
+	kbErr     error
+)
+
+// knowledgeBase loads assets/kb once. The files are embedded, so an error is
+// a build defect: TestKnowledgeBaseLoads catches it, and Match panics rather
+// than silently explain nothing.
+func knowledgeBase() []*kbEntry {
+	kbOnce.Do(func() { kbEntries, kbErr = loadKB(kbassets.Files) })
+	if kbErr != nil {
+		panic(fmt.Sprintf("triage: knowledge base: %v", kbErr))
+	}
+	return kbEntries
+}
+
+// loadKB decodes every *.json in fsys strictly, checks each entry against
+// its rule (known rule, exactly its params, only the placeholders it
+// provides), and sorts by order.
+func loadKB(fsys fs.FS) ([]*kbEntry, error) {
+	names, err := fs.Glob(fsys, "*.json")
+	if err != nil {
+		return nil, err
+	}
+	var out []*kbEntry
+	ids, orders := map[string]bool{}, map[int]bool{}
+	for _, name := range names {
+		b, err := fs.ReadFile(fsys, name)
+		if err != nil {
+			return nil, err
+		}
+		dec := json.NewDecoder(bytes.NewReader(b))
+		dec.DisallowUnknownFields()
+		var e kbEntry
+		if err := dec.Decode(&e); err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		if e.ID == "" || e.Revision < 1 || e.Title == "" {
+			return nil, fmt.Errorf("%s: id, revision (>= 1) and title are required", name)
+		}
+		if ids[e.ID] {
+			return nil, fmt.Errorf("%s: duplicate id %s", name, e.ID)
+		}
+		if orders[e.Order] {
+			return nil, fmt.Errorf("%s: duplicate order %d", name, e.Order)
+		}
+		ids[e.ID], orders[e.Order] = true, true
+		r, ok := kbRules[e.Rule]
+		if !ok {
+			return nil, fmt.Errorf("%s: unknown rule %q", name, e.Rule)
+		}
+		e.rule = r
+		for _, p := range r.params {
+			if _, ok := e.Params[p]; !ok {
+				return nil, fmt.Errorf("%s: rule %s needs param %q", name, e.Rule, p)
+			}
+		}
+		for p := range e.Params {
+			if !slices.Contains(r.params, p) {
+				return nil, fmt.Errorf("%s: rule %s has no param %q", name, e.Rule, p)
+			}
+		}
+		if r.prepare != nil {
+			if e.state, err = r.prepare(e.Params); err != nil {
+				return nil, fmt.Errorf("%s: %w", name, err)
+			}
+		}
+		if e.explanation, err = parseKBTemplate(e.Explanation, r.provides); err != nil {
+			return nil, fmt.Errorf("%s: explanation: %w", name, err)
+		}
+		if e.fix, err = parseKBTemplate(e.Fix, r.provides); err != nil {
+			return nil, fmt.Errorf("%s: fix: %w", name, err)
+		}
+		out = append(out, &e)
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("no entries")
+	}
+	slices.SortFunc(out, func(a, b *kbEntry) int { return a.Order - b.Order })
+	return out, nil
+}
+
+// kbTemplate is an entry's text: literal parts and placeholders, `{name}` or
+// `{name:verb}`, rendered with fmt's %verb (default v).
+type kbTemplate []kbPart
+
+type kbPart struct {
+	lit, name, verb string
+}
+
+var (
+	kbPlaceholder = regexp.MustCompile(`\{([A-Za-z]+)(?::([^{}]+))?\}`)
+	kbVerbs       = map[string]bool{"v": true, "d": true, "g": true, "q": true, ".2f": true, "+.1f": true}
+)
+
+func parseKBTemplate(s string, provides []string) (kbTemplate, error) {
+	var t kbTemplate
+	last := 0
+	for _, m := range kbPlaceholder.FindAllStringSubmatchIndex(s, -1) {
+		lit := s[last:m[0]]
+		if strings.ContainsAny(lit, "{}") {
+			return nil, fmt.Errorf("stray brace in %q", lit)
+		}
+		name, verb := s[m[2]:m[3]], "v"
+		if m[4] >= 0 {
+			verb = s[m[4]:m[5]]
+		}
+		if !slices.Contains(provides, name) {
+			return nil, fmt.Errorf("placeholder {%s}: the rule provides %v", name, provides)
+		}
+		if !kbVerbs[verb] {
+			return nil, fmt.Errorf("placeholder {%s:%s}: unknown verb", name, verb)
+		}
+		t = append(t, kbPart{lit: lit}, kbPart{name: name, verb: verb})
+		last = m[1]
+	}
+	if strings.ContainsAny(s[last:], "{}") {
+		return nil, fmt.Errorf("stray brace in %q", s[last:])
+	}
+	return append(t, kbPart{lit: s[last:]}), nil
+}
+
+func (t kbTemplate) render(vals map[string]any) string {
+	var b strings.Builder
+	for _, p := range t {
+		if p.name == "" {
+			b.WriteString(p.lit)
+			continue
+		}
+		fmt.Fprintf(&b, "%"+p.verb, vals[p.name])
+	}
+	return b.String()
 }
 
 func contains(ss []string, s string) bool {

@@ -25,12 +25,31 @@ type env struct {
 	// oom re-applies the highest out-of-memory score to every launched tree
 	// (Linux; a no-op elsewhere): called after each new session.
 	oom func() error
+	// template returns the browser's fresh warmed template, nil when it has
+	// none; warm builds one (SPEC-branded.md). nil hooks mean no warming.
+	template func(discovery.Browser) *branded.Template
+	warm     func(context.Context, discovery.Browser, func(string, ...any)) (branded.Template, error)
 }
 
 // engine is one running browser: one per engine for its group of the job.
 type engine interface {
 	NewSession(ctx context.Context) (drivers.Session, error)
 	Close(ctx context.Context) error
+}
+
+// profiler is an engine that says how its profile was started: blinkEngine
+// reports warm, with the template's components, when it runs from a copy of
+// a warmed template. An engine without it started from a fresh profile.
+type profiler interface {
+	Profile() (schema.Profile, []schema.Component)
+}
+
+// profileOf is how eng's profile was started.
+func profileOf(eng engine) (schema.Profile, []schema.Component) {
+	if p, ok := eng.(profiler); ok {
+		return p.Profile()
+	}
+	return schema.ProfileFresh, nil
 }
 
 func defaultEnv() env {
@@ -41,6 +60,26 @@ func defaultEnv() env {
 		launch: launch,
 		cache:  func() (string, error) { return install.CacheDir(nil) },
 		oom:    process.ApplyOOMScore,
+		template: func(b discovery.Browser) *branded.Template {
+			cache, err := install.CacheDir(nil)
+			if err != nil {
+				return nil
+			}
+			t, err := branded.Find(filepath.Dir(cache), b.ID, b.Version, time.Now())
+			if err != nil {
+				return nil
+			}
+			return t
+		},
+		warm: func(ctx context.Context, b discovery.Browser, logf func(string, ...any)) (branded.Template, error) {
+			cache, err := install.CacheDir(nil)
+			if err != nil {
+				return branded.Template{}, err
+			}
+			return branded.Warm(ctx, branded.WarmOptions{
+				Browser: b.ID, Exe: b.Executable, Version: b.Version, Cache: filepath.Dir(cache), Logf: logf,
+			})
+		},
 	}
 }
 
@@ -72,7 +111,7 @@ func launchBlink(ctx context.Context, b discovery.Browser) (engine, error) {
 	// Branded browsers run from a copy of their warmed template when one is
 	// fresh (SPEC-branded.md): a fresh profile has not downloaded its
 	// blocking lists and would behave like Chrome.
-	p, err := startBlink(ctx, b)
+	p, t, err := startBlink(ctx, b)
 	if err != nil {
 		return nil, err
 	}
@@ -81,19 +120,21 @@ func launchBlink(ctx context.Context, b discovery.Browser) (engine, error) {
 		_ = p.Close(context.WithoutCancel(ctx))
 		return nil, err
 	}
-	return &blinkEngine{proc: p, cdp: c}, nil
+	return &blinkEngine{proc: p, cdp: c, template: t}, nil
 }
 
 // startBlink uses the warmed template for branded browsers, else a fresh
-// profile.
-func startBlink(ctx context.Context, b discovery.Browser) (*process.Blink, error) {
+// profile. It returns the template it copied, nil for a fresh profile.
+func startBlink(ctx context.Context, b discovery.Browser) (*process.Blink, *branded.Template, error) {
 	cache, err := install.CacheDir(nil)
 	if err == nil {
 		if t, ferr := branded.Find(filepath.Dir(cache), b.ID, b.Version, time.Now()); ferr == nil && t != nil {
-			return process.StartBlinkTemplate(ctx, b.Executable, "", t.Dir)
+			p, err := process.StartBlinkTemplate(ctx, b.Executable, "", t.Dir)
+			return p, t, err
 		}
 	}
-	return process.StartBlink(ctx, b.Executable, "")
+	p, err := process.StartBlink(ctx, b.Executable, "")
+	return p, nil, err
 }
 
 func launchGecko(ctx context.Context, b discovery.Browser) (engine, error) {
@@ -110,8 +151,19 @@ func launchGecko(ctx context.Context, b discovery.Browser) (engine, error) {
 }
 
 type blinkEngine struct {
-	proc *process.Blink
-	cdp  *cdp.Browser
+	proc     *process.Blink
+	cdp      *cdp.Browser
+	template *branded.Template // the warmed template copied for it; nil: fresh
+}
+
+// Profile is warm, with the template's components, when the browser runs from
+// a copy of a warmed template, also under --neutral (whose launch is not yet
+// neutral, backlog B21); otherwise fresh.
+func (e *blinkEngine) Profile() (schema.Profile, []schema.Component) {
+	if e.template != nil {
+		return schema.ProfileWarm, e.template.Components
+	}
+	return schema.ProfileFresh, nil
 }
 
 func (e *blinkEngine) NewSession(ctx context.Context) (drivers.Session, error) {

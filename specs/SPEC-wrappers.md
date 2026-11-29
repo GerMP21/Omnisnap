@@ -22,7 +22,7 @@ import { run } from 'omnisnap';
 
 const summary = await run({
   pages: [{ url: 'http://localhost:3000/' }],
-  engines: ['chrome', 'firefox', 'webkit'],
+  engines: ['chrome', 'firefox', 'webkit'], // webkit: this platform's WebKit (an alias)
   out: './omnisnap-out',
   onProgress: (event) => console.log(event.type),
 });

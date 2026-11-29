@@ -14,7 +14,7 @@ Every `SPEC-<id>.md` covers the six core areas for its module and inherits every
 
 ## Dependencies
 
-- **Standard library first.** Allowed without asking: `golang.org/x/sys` (Windows Job Objects, registry), `github.com/coder/websocket` (CDP/BiDi transport), `github.com/dmitryikh/leaves` (tree model).
+- **Standard library first.** Allowed without asking: `golang.org/x/sys` (Windows Job Objects, registry), `github.com/coder/websocket` (CDP/BiDi transport), `github.com/santhosh-tekuri/jsonschema/v6` (schema validation in tests and the contributor validator only, never linked into `cmd/omnisnap`).
 - **Anything else: ask first.** It is a discussion before it is a dependency.
 - **The license must be compatible with the AGPL v3.** Apache-2.0, MIT, BSD and ISC are; GPL-2.0-only is not. A dependency that is vendored or shipped is listed in `THIRD-PARTY-NOTICES.md`.
 
@@ -28,8 +28,9 @@ cmd/omnisnap-lab/        NOT shipped: ground-truth tooling (mutation capture, da
 internal/<module>/       one package per module id (bundle-schema -> internal/schema, layout-diff -> internal/layoutdiff, ...)
 internal/drivers/{cdp,bidi,classic}/
 assets/inject/           embedded JS (from spikes/layout-diff/inject/)
-assets/kb/               knowledge base entries (YAML or JSON, versioned)
-assets/model/            trained tree model (gbdt.txt) + metadata
+assets/kb/               knowledge base entries, one JSON file each (data plus a rule name, versioned)
+assets/model/            trained tree model: gbdt.json (evaluated), gbdt.txt (provenance),
+                         gbdt-meta.json, fingerprints.json
 schema/                  JSON Schemas (job, capture, summary, progress, host), published at
                          omnisnap.org/schema/ by the website Worker, deployed with each release
                          (.github/workflows/deploy.yml, SPEC-website.md)
@@ -127,14 +128,14 @@ How a release is numbered and what its number promises. The steps to cut one are
 - **The schema is the contract.** The JSON Schemas in `schema/` are the source of truth, Go types are checked against them, and their `$id`s are published at `https://omnisnap.org/schema/`. Changes are additive; a breaking change needs a new major version, not an edit to `1.json` (see [Versioning](#versioning)).
 - **Every threshold has evidence.** Numbers that came from the spike (tolerances, limits, costs) are named constants with a comment pointing at the measurement. Don't tune a threshold to make one page pass: say which pages it was checked against and what the false-positive and false-negative effect is.
 - **Report, don't block.** The GitHub Action is report-only: it must not fail a build (`SPEC-ci-action.md`). A pass/fail mode is deferred until report mode has produced noise data on real projects; a contribution doesn't enable it.
-- **Nothing leaves the machine.** Captures, bundles and reports stay in the output directory and the OS temp directory. See **Never** below for profiles, downloads and third-party content.
+- **Nothing leaves the machine.** Captures, bundles and reports stay in the output directory and the OS temp directory. See **Never** below for profiles, downloads and third-party content. The one automatic network access is the warm of Brave or Edge (`SPEC-branded.md`): it visits two fixed public pages so the browser fetches its blocking lists, at most once per browser every 7 days or after a major version change, and sends no page content or result anywhere. `--no-warm` and `--neutral` turn it off.
 - **Clean up.** Every process and temporary profile a test starts must be gone when it finishes; `go test -race ./...` is required before committing anything that touches concurrency.
 
 ## Boundaries
 
 - **Always:** run unit tests and lint before committing; keep the planted suite green; record every threshold's evidence; write captures and reports only under the job's output directory and the OS temp directory; clean up every process and temp profile.
 - **Ask first:** adding a dependency; changing a schema (needs a version bump); changing an injected script; changing a tolerance or threshold; anything that downloads; changing the Report/Info tier rule.
-- **Never:** use the user's real browser profile; download browsers or models without an explicit command; send page content or results anywhere; fail a CI build in report-only mode; label findings by hand as ground truth; commit captured third-party page content outside `testdata/` fixtures we own.
+- **Never:** use the user's real browser profile; download browsers or models without an explicit command (a branded browser's warm fetches its own blocking lists, nothing else); send page content or results anywhere; fail a CI build in report-only mode; label findings by hand as ground truth; commit captured third-party page content outside `testdata/` fixtures we own.
 
 ## Evidence
 

@@ -13,13 +13,21 @@ A fresh Brave profile has no filter lists yet and behaves like Chrome. To captur
 
 ### Warmed template profiles
 
-`omnisnap warm <browser>` runs [`Warm`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/warm.go) ([`internal/cli/warm.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/warm.go)):
+A run warms Brave and Edge itself on first use, and `omnisnap warm <browser>` warms any branded Blink browser by hand ([`internal/cli/warm.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/warm.go)). Both call [`Warm`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/warm.go):
 
 1. Launch the browser headless with a fresh profile.
-2. Visit the neutral [`WarmPages`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/warm.go) (`example.com`, `wikipedia.org`), waiting for network idle and then a fixed settle (8 s per page by default) so the blocking components download their lists.
-3. Copy the profile into `<cache>/templates/<browser>-<version>/` ([`TemplateDir`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/templates.go)).
+2. Visit the neutral [`WarmPages`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/warm.go) (`example.com`, `wikipedia.org`), waiting for network idle and then a fixed settle ([`WarmSettle`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/warm.go), 8 s per page) so the blocking components download their lists. No readiness signal is read.
+3. If no page loaded, fail and save nothing: a template with no lists would count as fresh for 7 days. `omnisnap warm` then exits 4.
+4. Copy the profile into `<cache>/templates/<browser>-<version>/` ([`TemplateDir`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/templates.go)).
+5. Scan the copy for its blocking components ([`scanComponents`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/components.go)) and write `omnisnap-template.json` into it (`{browser, version, built, components}`), before setting the directory's time to the warm's time.
 
-A template is **fresh** while the browser's major version is the same and it is younger than 7 days ([`Fresh`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/templates.go), [`TemplateMaxAge`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/templates.go)). When the CLI launches a Blink browser and a fresh template exists for it, the browser starts from a **copy** of the template ([`startBlink`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/env.go), [`StartBlinkTemplate`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/template.go)); otherwise from a fresh profile. The copy skips lock and socket files, and the template never accumulates state.
+**Components.** [`componentDirs`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/components.go) lists, per browser, the directories where the component updater keeps the blocking components, each with one `<version>/` subdirectory per download and a `manifest.json`. The scan takes each directory's highest version that has a manifest, and the manifest's `name`. A missing directory is left out. A browser with no entry records no components; one whose directories are still empty records an empty list. [`Find`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/templates.go) reads the file back into `Template.Components`. A template warmed before the file existed has none. The table was measured on Linux (Brave 1.100.59, Edge 157): Brave's eight Shields components, named by extension id; Edge's `Trust Protection Lists`, which stays empty there, so Edge records `[]`. A profile that only started, with no page visited, already had the same component versions: the warm's pages are not what triggers the download.
+
+A template is **fresh** while the browser's major version is the same and it is younger than 7 days ([`Fresh`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/templates.go), [`TemplateMaxAge`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/templates.go)). When the CLI launches a Blink browser and a fresh template exists for it, the browser starts from a **copy** of the template ([`startBlink`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/env.go), [`StartBlinkTemplate`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/template.go)); otherwise from a fresh profile. The copy ([`CopyProfile`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/template.go)) skips lock and socket files and `omnisnap-template.json`, and the template never accumulates state.
+
+**The profile label.** `startBlink` returns the template it copied, and `blinkEngine` reports it through the optional `profiler` interface ([`env.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/env.go)): `warm` with the template's components, else `fresh`. [`newRestartable`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/restart.go) keeps the first launch's value across a crash relaunch, and the run stores it in `plan.profiles`. [`plan.profileOf`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/bundle.go) labels each engine in `host.json`, `summary.json`'s hosts and each result's `engine.profile`: `warm` (with `components`) when its browser ran from a template, also under `--neutral`; else `neutral` when the job is neutral; else `fresh`.
+
+**On first use.** [`warmBranded`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/run.go) runs after the plan and before the first group launches, so no capture browser is live while the warming one is. For each planned engine that [`Warmable`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/warm.go) names (`brave`, `edge`) and that has no fresh template ([`env.template`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/env.go)), it prints the notice (the browser, its version, the two pages, about 16 s; on stderr under `--quiet`) or emits the `warm` event with `--json` ([Data contracts](Data-Contracts)), then calls `env.warm`. A failed warm is reported (`warm` `failed`) and that engine runs from a fresh profile. An interrupt ends the run with exit 4 and no summary. Nothing warms under `--neutral`, a neutral job or `--no-warm`, which the Action passes ([GitHub Action](GitHub-Action)). Opera and Vivaldi are never warmed automatically: their blocking was not measured.
 
 ### Blocked-request attribution
 
@@ -33,19 +41,21 @@ A branded browser's cause with no blocked request behind it is not expected: it 
 
 ## Failure handling
 
-A warm page that fails to load is logged and the warm goes on with the next page. A missing or stale template is not an error: the browser starts fresh.
+A warm page that fails to load is logged and the warm goes on with the next page; a warm in which none loaded fails and saves nothing. During a run, a failed warm is a `warm` `failed` event or line, and the engine is captured from a fresh profile: the exit code does not change. A missing or stale template is not an error: the browser starts fresh.
 
 ## Tests
 
 - [`blocked_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/blocked_test.go): `TestBlockedHosts`, `TestHostOf`, `TestMatches`, `TestTemplateFreshness`.
+- [`components_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/components_test.go): `TestScanComponents` (highest version, manifest name, missing directories), `TestCompareVersions`, `TestWarmRecordsComponents` (the file, `Find`, and a capture copy without it), `TestFindWithoutTemplateMeta`.
+- [`internal/cli/profile_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/profile_test.go): `TestPerEngineProfile` (Brave from a template is `warm` with its components and Chrome `fresh`; `--neutral` without a template is `neutral` everywhere; with one, Brave stays `warm`) and `TestRestartableKeepsTheProfile`.
+- [`warm_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/warm_test.go), against a fake warm browser (`startWarm`): `TestWarmWithNoPageLoadedSavesNothing`, `TestWarmSavesTemplate`, `TestWarmInterrupted`, `TestWarmable`.
+- [`internal/cli/warm_run_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/warm_run_test.go), on the fake machine: a run warms Brave once before the first launch; a fresh template, `--neutral`, `--no-warm` and non-branded engines never warm; the `--json` events; a failed warm keeps going; `--quiet` puts the notice on stderr; an interrupt during the warm exits 4.
+- [`internal/cli/warm_browsers_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/warm_browsers_test.go) (`browsers` tag, Linux): `TestRunAutoWarmsRealBrowsers`, a run with real Brave and Edge and an empty cache.
 - [`warm_browsers_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/warm_browsers_test.go) (`browsers` tag): `TestWarmTemplateBlocksTrackers` (a warmed Brave blocks the trackers on [`testdata/branded/trackers.html`](https://github.com/GerMP21/Omnisnap/blob/main/testdata/branded/trackers.html) where a fresh one does not) and `TestEdgeTrackingPrevention`.
 
 ## Where the code differs from the spec
 
-- **`--neutral` only labels the result.** The spec says `--neutral` launches fresh profiles with Brave Shields and Edge tracking prevention turned off by switches or prefs. In the code, the flag sets `job.neutral`, and the only effect is `profile: neutral` in the results and `host.json` ([`bundle.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/bundle.go)). The launch is unchanged: a branded browser with a fresh template still starts from it, with its blocking on.
-- **No automatic warm.** The spec warms a template "automatically on first use, with a progress message". The code warms only on `omnisnap warm`; without a template the browser starts fresh, like Chrome.
-- **Fixed settle, not component readiness.** The spec waits "until the blocking components report ready" (Brave's adblock component and list versions, Edge's Trust Protection Lists). `Warm` waits for network idle and a fixed settle per page.
-- **Filter-list and component versions are not recorded** in `host.json` or `summary.json`, as the spec asks. The template's version line is printed by `omnisnap warm` only.
+- **`--neutral` only labels the result.** The spec says `--neutral` launches fresh profiles with Brave Shields and Edge tracking prevention turned off by switches or prefs. In the code, the flag sets `job.neutral` and stops a run from warming, and the only other effect is `profile: neutral` in the results and `host.json` for the engines that did not run from a template ([`bundle.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/bundle.go)). The launch is unchanged: a branded browser with a fresh template still starts from it, with its blocking on, and is labelled `warm` (backlog B21).
 - **Edge.** The spec's own open question: Edge's tracking prevention blocked nothing under headless automation or headed on Linux in the spike, so Edge is not claimed for `blockedBy` attribution.
 
 ## Spec
@@ -55,7 +65,9 @@ A warm page that fails to load is logged and the warm goes on with the next page
 ## Source files
 
 - [`internal/cli/warm.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/warm.go): `omnisnap warm`
+- [`internal/branded/components.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/components.go): the component directories per browser, the scan, and `omnisnap-template.json`
 - [`internal/branded/blocked.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/blocked.go): the hosts a branded browser blocked
 - [`internal/branded/templates.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/templates.go): warmed templates and whether they are stale
-- [`internal/branded/warm.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/warm.go): `Warm`: build a template profile
+- [`internal/branded/warm.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/warm.go): `Warm`: build a template profile; `Warmable`, `WarmSettle`
+- [`internal/cli/run.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/run.go): `warmBranded`, the warm on first use
 - [`internal/process/template.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/template.go): launching from a template profile

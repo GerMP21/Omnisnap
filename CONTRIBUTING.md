@@ -167,8 +167,9 @@ Notes on the environment-specific lanes:
   (`webkitgtk-webdriver` + `libwebkitgtk-6.0-4`, previously
   `webkit2gtk-driver`), and the conformance lane runs them under a private
   Weston display. The WPE port (`OMNISNAP_WEBKIT=wpe`) is the cheaper headless
-  alternative. The WebKitGTK viewport proposal (on hold since 2026-11-18) is
-  item B19 in [`tasks/backlog.md`](tasks/backlog.md).
+  alternative. Without a private display WebKitGTK may get a smaller window;
+  it is captured at that size with a note and still compared (item B19 in
+  [`tasks/backlog.md`](tasks/backlog.md), closed as won't do on 2026-11-29).
 - **`OMNISNAP_NO_SANDBOX=1`** exists because Ubuntu 24.04+ denies unprivileged
   user namespaces. Chrome's sandbox crashes before DevTools opens, and
   WebKitGTK's bubblewrap sandbox fails with `bwrap: Creating new namespace
