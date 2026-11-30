@@ -37,7 +37,7 @@ func TestMutateOnTwoEngines(t *testing.T) {
 		t.Skip("no Blink or Gecko browser installed")
 	}
 
-	// Task 70/71 smoke, both policies (SPEC-ground-truth-mutant-policy.md):
+	// Task 70/71 smoke, both policies (SPEC-ground-truth.md § 2):
 	// the default records every scheduled mutant even when nothing moves; the
 	// opt-in retries until the label sees a change.
 	var totalDefault, totalRequired, effDefault, effRequired, positive int

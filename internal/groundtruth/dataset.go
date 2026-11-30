@@ -103,14 +103,22 @@ func RowsFromBundleWithStats(bundleDir, group string, label int) ([]DatasetRow, 
 		positives := map[string]bool{}
 		hasLabels := false
 		if group == "mut" {
-			if lab, err := readLabels(filepath.Join(bundleDir, e.Name(), "labels.json")); err == nil && lab.Causes != nil {
+			// A mutant's findings.json is written only by the lab's diff
+			// (omnisnap-lab mutate, mutantFindings), which writes labels.json
+			// right after it. So a labels.json next to findings.json means the
+			// mutant was diffed: only its listed causes are positive, and a
+			// missing causes key (the writer before B20 never wrote an empty
+			// list) is an empty list. See SPEC-ground-truth.md § 2.
+			if lab, err := readLabels(filepath.Join(bundleDir, e.Name(), "labels.json")); err == nil {
 				hasLabels = true
 				stats.Mutants++
 				if lab.Effective {
 					stats.Effective++
 				}
-				for _, id := range lab.Causes {
-					positives[id] = true
+				if lab.Causes != nil {
+					for _, id := range *lab.Causes {
+						positives[id] = true
+					}
 				}
 			}
 		}

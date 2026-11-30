@@ -25,7 +25,7 @@ type FindingsFile struct {
 // "B" (compared engine), and the node's uid in that side's capture. The
 // fields exist only here: summary.json keeps the published schema, and the
 // mutant lab joins labels by identity instead of by selector
-// (SPEC-ground-truth-mutant-policy.md).
+// (SPEC-ground-truth.md § 2).
 type FindingsCause struct {
 	schema.Cause
 	Node *int   `json:"nodeId,omitempty"`

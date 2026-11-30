@@ -698,7 +698,7 @@ browser on a network share listed in `PATH` is never found.
 
 ## B15: Lab labels key shadow-tree causes by their host's selector
 
-**Status:** proposed (2026-11-26). Found in the release review before `v0.2.0-rc.1`; lab tooling only, it does not block `v0.3.0`.
+**Status:** planned, OpenSpec change [`fix-lab-labels`](../openspec/changes/fix-lab-labels/tasks.md) for `v0.3.0-rc.1` (owner, 2026-11-29). Found in the release review before `v0.2.0-rc.1`. The change covers the lab half (success criterion 1); criterion 2, deduplicating the shipped output inside one shadow tree, is not in it (the change's design, Open Questions).
 
 ### Problem
 
@@ -998,7 +998,7 @@ So the problem now remains only on a machine without weston.
 
 ## B20: A mutant with no positive cause is exported with the uniform label
 
-**Status:** proposed (2026-11-28). Found while merging `SPEC-ground-truth-mutant-policy.md` into `SPEC-ground-truth.md`; lab tooling only, it does not block `v0.3.0`.
+**Status:** planned, OpenSpec change [`fix-lab-labels`](../openspec/changes/fix-lab-labels/tasks.md) for `v0.3.0-rc.1` (owner, 2026-11-29). Found while merging `SPEC-ground-truth-mutant-policy.md` into `SPEC-ground-truth.md`.
 
 `SPEC-ground-truth.md` § 2 says a mutant that moves nothing gives the dataset
 no rows and is counted (`mutants` minus `effective`). The exporter does that

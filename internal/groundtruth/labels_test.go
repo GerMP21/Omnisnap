@@ -53,31 +53,61 @@ func TestWriteLabels(t *testing.T) {
 	if got.Attempts != 0 {
 		t.Errorf("attempts = %d, want it absent by default", got.Attempts)
 	}
-	if len(got.Causes) != 1 || got.Causes[0] != "p|padding|body" {
+	if got.Causes == nil || len(*got.Causes) != 1 || (*got.Causes)[0] != "p|padding|body" {
 		t.Errorf("causes = %v", got.Causes)
 	}
-}
-
-// An ineffective mutant still writes a complete file: the dataset keeps it as
-// a hard negative.
-func TestWriteLabelsIneffective(t *testing.T) {
-	out := t.TempDir()
-	m := Mutant{Slug: "page~firefox~1", Base: "page", Engine: "firefox"}
-	if err := os.MkdirAll(filepath.Join(out, m.Slug), 0o755); err != nil {
+	// A second run of the same label writes the same bytes.
+	if err := WriteLabels(out, m, &schema.Mutation{Op: "padding-left"}, label, []string{"p|padding|body"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := WriteLabels(out, m, &schema.Mutation{Op: "border"}, MutantLabel{}, nil); err != nil {
-		t.Fatal(err)
-	}
-	b, err := os.ReadFile(filepath.Join(out, m.Slug, "labels.json"))
+	again, err := os.ReadFile(filepath.Join(out, m.Slug, "labels.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var got LabelFile
-	if err := json.Unmarshal(b, &got); err != nil {
-		t.Fatal(err)
+	if string(again) != string(b) {
+		t.Errorf("two runs wrote different bytes:\n%s\n%s", b, again)
 	}
-	if got.Effective || len(got.Positives) != 0 || len(got.PositiveUIDs) != 0 || got.Op != "border" {
-		t.Errorf("labels = %+v", got)
+}
+
+// An ineffective mutant still writes a complete file, and the dataset counts
+// it. When the lab diffed it, the file says so with an empty causes list;
+// when it could not, there is no causes key (SPEC-ground-truth.md § 2, B20).
+func TestWriteLabelsIneffective(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		causes []string
+		want   string // the raw causes value, "" for no key
+	}{
+		{"diffed", []string{}, "[]"},
+		{"not diffed", nil, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := t.TempDir()
+			m := Mutant{Slug: "page~firefox~1", Base: "page", Engine: "firefox"}
+			if err := os.MkdirAll(filepath.Join(out, m.Slug), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := WriteLabels(out, m, &schema.Mutation{Op: "border"}, MutantLabel{}, tc.causes); err != nil {
+				t.Fatal(err)
+			}
+			b, err := os.ReadFile(filepath.Join(out, m.Slug, "labels.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got LabelFile
+			if err := json.Unmarshal(b, &got); err != nil {
+				t.Fatal(err)
+			}
+			if got.Effective || len(got.Positives) != 0 || len(got.PositiveUIDs) != 0 || got.Op != "border" {
+				t.Errorf("labels = %+v", got)
+			}
+			var raw map[string]json.RawMessage
+			if err := json.Unmarshal(b, &raw); err != nil {
+				t.Fatal(err)
+			}
+			if gotRaw := string(raw["causes"]); gotRaw != tc.want {
+				t.Errorf("causes = %q, want %q in\n%s", gotRaw, tc.want, b)
+			}
+		})
 	}
 }

@@ -237,12 +237,12 @@ func TestPositiveCausesExcludesWhatTheCleanDiffAlreadyHad(t *testing.T) {
 		{ID: "3", Kinds: []string{"position"}, Selector: "div#root > p#t"},
 		{ID: "4", Kinds: []string{"size"}, Selector: "div#root", Instances: []string{"div#root > p#t"}},
 	}
-	cleanKeys := map[string]bool{CauseKey(causes[2]): true}
+	clean := []CauseRef{{Cause: causes[2]}} // no nodeId: kinds plus selector
 	refs := make([]CauseRef, len(causes))
 	for i, c := range causes {
 		refs[i] = CauseRef{Cause: c} // no nodeId: the selector fallback
 	}
-	got := PositiveCauses(CauseJoin{Causes: refs, Label: label, CleanKeys: cleanKeys})
+	got := PositiveCauses(CauseJoin{Causes: refs, Label: label, CleanCauses: clean})
 	if !got["1"] {
 		t.Error("the cause on the target is not positive")
 	}
@@ -268,7 +268,7 @@ func uidOf(c *schema.Capture, id string) int {
 }
 
 // The join is exact by node id, which is what the spec requires
-// (SPEC-ground-truth-mutant-policy.md): the selectors below are deliberately
+// (SPEC-ground-truth.md § 2): the selectors below are deliberately
 // wrong, so only identity can mark the target.
 func TestPositiveCausesJoinsByNode(t *testing.T) {
 	clean := fixture()
@@ -333,5 +333,145 @@ func TestPositiveCausesFallsBackToSelectors(t *testing.T) {
 	})
 	if !got["old"] {
 		t.Error("the selector fallback did not mark the cause")
+	}
+}
+
+// shadowFixture is a page with one web component:
+//
+//	html > body > div#root > my-card#host > (shadow root) div.a, div.b
+//
+// Both shadow children are named by their host's selector, so only node
+// identity tells them apart (backlog B15).
+func shadowFixture() *schema.Capture {
+	a := leaf("div", "", 0, 0, 200, 20)
+	a.C, a.SR = "a", true
+	b := leaf("div", "", 0, 20, 200, 20)
+	b.C, b.SR = "b", true
+	root := node("html", "", 0, 0, 1000, 600,
+		node("body", "", 0, 0, 1000, 600,
+			node("div", "root", 0, 0, 1000, 600,
+				node("my-card", "host", 0, 0, 500, 100, a, b),
+			),
+		),
+	)
+	return captureOf(root)
+}
+
+// classUID returns the uid of the first node with that class.
+func classUID(c *schema.Capture, class string) int {
+	for _, n := range layoutdiff.Prep(c, "").All {
+		if n.N.C == class {
+			return n.UID
+		}
+	}
+	return -1
+}
+
+// shadowMutant changes div.b's width and labels it against the clean run.
+func shadowMutant(t *testing.T) (clean, mut, baseline *schema.Capture, label MutantLabel) {
+	t.Helper()
+	clean, mut = shadowFixture(), shadowFixture()
+	b := &mut.Root.K[0].K[0].K[0].K[1]
+	b.B[2] = 120
+	b.Mut = true
+	mut.Root.K[0].K[0].K[0].MutP = true
+	label, err := LabelMutant(clean, mut, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !label.PositiveUIDs[classUID(clean, "b")] {
+		t.Fatalf("div.b is not a positive element: %+v", label)
+	}
+	baseline = shadowFixture()
+	baseline.Meta.Engine = "firefox"
+	return clean, mut, baseline, label
+}
+
+// Two elements of one shadow tree share their host's selector. The clean
+// diff's cause on div.a must not hide the mutation's cause on div.b.
+func TestPositiveCausesInOneShadowTree(t *testing.T) {
+	clean, mut, baseline, label := shadowMutant(t)
+	host := layoutdiff.Selector(layoutdiff.Prep(clean, "").All[classUID(clean, "a")])
+	if got := layoutdiff.Selector(layoutdiff.Prep(clean, "").All[classUID(clean, "b")]); got != host {
+		t.Fatalf("the shadow children have different selectors (%q, %q): the fixture does not test B15", host, got)
+	}
+	size := []string{"size"}
+	cleanCauses := []CauseRef{
+		{Cause: schema.Cause{ID: "clean-a", Kinds: size, Selector: host}, Side: "B", Node: classUID(clean, "a"), HasNode: true},
+	}
+	refs := []CauseRef{
+		{Cause: schema.Cause{ID: "b", Kinds: size, Selector: host}, Side: "B", Node: classUID(mut, "b"), HasNode: true},
+		{Cause: schema.Cause{ID: "a", Kinds: size, Selector: host}, Side: "B", Node: classUID(mut, "a"), HasNode: true},
+	}
+	got := PositiveCauses(CauseJoin{
+		Causes: refs, Label: label, Mutant: mut, Clean: clean, Baseline: baseline,
+		CleanCauses: cleanCauses,
+	})
+	if !got["b"] {
+		t.Error("the mutated div.b's cause was dropped as already in the clean diff")
+	}
+	if got["a"] {
+		t.Error("div.a's cause, which the clean diff already had, is positive")
+	}
+}
+
+// The same element in both diffs is the clean diff's cause, on either side.
+func TestPositiveCausesExcludesTheSameElement(t *testing.T) {
+	clean, mut, baseline, label := shadowMutant(t)
+	size := []string{"size"}
+	join := func(ref CauseRef, cleanRefs ...CauseRef) bool {
+		return PositiveCauses(CauseJoin{
+			Causes: []CauseRef{ref}, Label: label, Mutant: mut, Clean: clean, Baseline: baseline,
+			CleanCauses: cleanRefs,
+		})[ref.Cause.ID]
+	}
+	sideB := CauseRef{Cause: schema.Cause{ID: "b", Kinds: size, Selector: "my-card#host"}, Side: "B", Node: classUID(mut, "b"), HasNode: true}
+	sideA := CauseRef{Cause: schema.Cause{ID: "a", Kinds: size, Selector: "my-card#host"}, Side: "A", Node: classUID(baseline, "b"), HasNode: true}
+	if !join(sideB) || !join(sideA) {
+		t.Fatal("without a clean cause, div.b's causes are not positive: the cases below test nothing")
+	}
+	cleanB := CauseRef{Cause: sideB.Cause, Side: "B", Node: classUID(clean, "b"), HasNode: true}
+	if join(sideB, cleanB) {
+		t.Error("a side-B cause the clean diff had on the same element is positive")
+	}
+	cleanA := CauseRef{Cause: sideA.Cause, Side: "A", Node: classUID(baseline, "b"), HasNode: true}
+	if join(sideA, cleanA) {
+		t.Error("a side-A cause the clean diff had on the same baseline node is positive")
+	}
+	// The other side or other kinds are another cause.
+	if !join(sideB, cleanA) {
+		t.Error("a side-A clean cause hid a side-B cause")
+	}
+	other := cleanB
+	other.Cause.Kinds = []string{"position"}
+	if !join(sideB, other) {
+		t.Error("a clean cause of other kinds hid the cause")
+	}
+}
+
+// A side-B element with no clean match (the mutation added it) cannot have
+// been in the clean diff, even though its host's selector was.
+func TestCleanSetUnmatchedNode(t *testing.T) {
+	clean := shadowFixture()
+	mut := shadowFixture()
+	c := leaf("div", "", 0, 40, 200, 20)
+	c.C, c.SR = "c", true
+	host := &mut.Root.K[0].K[0].K[0]
+	host.K = append(host.K, c)
+	mut.Meta.Nodes = count(mut.Root)
+	ms := layoutdiff.MatchTrees(layoutdiff.Prep(clean, ""), layoutdiff.Prep(mut, ""))
+	if ms.RevPair[classUID(mut, "c")] != nil {
+		t.Fatal("the added div.c has a clean match: the case tests nothing")
+	}
+	size := schema.Cause{Kinds: []string{"size"}, Selector: "my-card#host"}
+	set := newCleanSet([]CauseRef{
+		{Cause: size, Side: "B", Node: classUID(clean, "b"), HasNode: true},
+		{Cause: size}, // an old-style ref: the selector set
+	}, ms)
+	if set.has(CauseRef{Cause: size, Side: "B", Node: classUID(mut, "c"), HasNode: true}) {
+		t.Error("an element with no clean match was excluded by its selector")
+	}
+	if !set.has(CauseRef{Cause: size}) {
+		t.Error("a cause without a node was not compared by selector")
 	}
 }

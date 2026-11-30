@@ -337,24 +337,15 @@ func mutantFindings(pageDir string, base pageMeta, engine string, r groundtruth.
 		return nil, "findings: " + err.Error()
 	}
 	// A cause the clean cross-engine diff already had existed before the
-	// injection: never positive.
-	cleanKeys := map[string]bool{}
+	// injection: never positive. Its refs carry the clean capture's node ids,
+	// so the exclusion compares elements, not selectors.
+	var cleanRefs []groundtruth.CauseRef
 	if cp, err := compare(pageDir, pageDir, base.Slug, baselineID, engine, bA, bA2, clean, clean2, caps); err == nil {
-		for _, c := range cp.Causes {
-			cleanKeys[groundtruth.CauseKey(c.Cause)] = true
-		}
-	}
-	refs := make([]groundtruth.CauseRef, 0, len(pair.Causes))
-	for _, c := range pair.Causes {
-		ref := groundtruth.CauseRef{Cause: c.Cause, Side: c.Side}
-		if c.Node != nil {
-			ref.Node, ref.HasNode = *c.Node, true
-		}
-		refs = append(refs, ref)
+		cleanRefs = causeRefs(cp.Causes)
 	}
 	pos := groundtruth.PositiveCauses(groundtruth.CauseJoin{
-		Causes: refs, Label: label, Mutant: r.Capture, Clean: clean,
-		Baseline: bA, CleanKeys: cleanKeys,
+		Causes: causeRefs(pair.Causes), Label: label, Mutant: r.Capture, Clean: clean,
+		Baseline: bA, CleanCauses: cleanRefs,
 	})
 	ids := make([]string, 0, len(pos))
 	for id := range pos {
@@ -362,6 +353,19 @@ func mutantFindings(pageDir string, base pageMeta, engine string, r groundtruth.
 	}
 	sort.Strings(ids)
 	return ids, ""
+}
+
+// causeRefs turns a diff's causes into the refs the label joins on.
+func causeRefs(causes []pipeline.FindingsCause) []groundtruth.CauseRef {
+	refs := make([]groundtruth.CauseRef, 0, len(causes))
+	for _, c := range causes {
+		ref := groundtruth.CauseRef{Cause: c.Cause, Side: c.Side}
+		if c.Node != nil {
+			ref.Node, ref.HasNode = *c.Node, true
+		}
+		refs = append(refs, ref)
+	}
+	return refs
 }
 
 // pickBaselineExcept prefers a Blink engine other than the mutated one.
