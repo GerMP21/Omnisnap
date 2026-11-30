@@ -26,16 +26,15 @@ import (
 	"github.com/GerMP21/Omnisnap/internal/viewer"
 )
 
-// profileOf is the profile an engine is labelled with: warm when its browser
-// ran from a copy of a warmed template (also under --neutral, whose launch is
-// not yet neutral: backlog B21), else neutral when the job is neutral, else
-// fresh. Only a warm profile has components.
+// profileOf is the profile an engine ran with, as its launch reported it
+// (implement-neutral-profile, design decision 1): warm, with the template's
+// components, when its browser ran from a copy of a warmed template; neutral
+// after a neutral launch (a Blink browser under --neutral); else fresh, which
+// is also Gecko and WebKit under --neutral. An engine with no launch record
+// is fresh.
 func (p *plan) profileOf(id string) (schema.Profile, []schema.Component) {
-	if ep := p.profiles[id]; ep.profile == schema.ProfileWarm {
-		return schema.ProfileWarm, ep.components
-	}
-	if p.job.Neutral != nil && *p.job.Neutral {
-		return schema.ProfileNeutral, nil
+	if ep, ok := p.profiles[id]; ok && ep.profile != "" {
+		return ep.profile, ep.components
 	}
 	return schema.ProfileFresh, nil
 }

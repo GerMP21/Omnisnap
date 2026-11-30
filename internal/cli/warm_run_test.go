@@ -184,3 +184,35 @@ func TestRunWarmInterrupted(t *testing.T) {
 		t.Error("summary.json written after the interrupt")
 	}
 }
+
+// implement-neutral-profile task 2.4: a neutral run never copies a template,
+// so it does not warm one: no warm call, no warm event, no template written.
+// The same run without --neutral warms Brave first.
+func TestNeutralRunDoesNotWarm(t *testing.T) {
+	for _, neutral := range []bool{true, false} {
+		m := brandedMachine()
+		args := []string{"https://example.com/", "--json", "--out", filepath.Join(t.TempDir(), "out"), "--runs", "1"}
+		if neutral {
+			args = append(args, "--neutral")
+		}
+		code, stdout, stderr := run(t, m, args...)
+		if code != ExitOK {
+			t.Fatalf("neutral=%v: exit %d; stderr %s", neutral, code, stderr)
+		}
+		warmEvents := 0
+		sc := bufio.NewScanner(strings.NewReader(stdout))
+		for sc.Scan() {
+			var h schema.Header
+			if err := json.Unmarshal(sc.Bytes(), &h); err == nil && h.Type == schema.EventWarm {
+				warmEvents++
+			}
+		}
+		if neutral {
+			if len(m.warmed) != 0 || warmEvents != 0 || len(m.templates) != 0 {
+				t.Errorf("--neutral: warmed %v, %d warm events, templates %v; want none", m.warmed, warmEvents, m.templates)
+			}
+		} else if !slices.Equal(m.warmed, []string{"brave"}) || warmEvents == 0 || !m.templates["brave"] {
+			t.Errorf("without --neutral: warmed %v, %d warm events, templates %v; want brave warmed", m.warmed, warmEvents, m.templates)
+		}
+	}
+}

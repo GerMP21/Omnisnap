@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -623,7 +624,9 @@ func TestMergeCommand(t *testing.T) {
 	}
 }
 
-// --neutral (Task 67): the result records the neutral profile.
+// --neutral (Task 67; implement-neutral-profile task 2.5): the Blink engine
+// records the neutral profile, and Firefox, whose launch neutral mode does
+// not change, records fresh.
 func TestNeutralProfile(t *testing.T) {
 	m := &fakeMachine{browsers: nil}
 	m.browsers = append(m.browsers, blink("chromium"), gecko("firefox"))
@@ -633,14 +636,41 @@ func TestNeutralProfile(t *testing.T) {
 		t.Fatalf("exit %d, %s", code, stderr)
 	}
 	s := readSummary(t, out)
-	if len(s.Results) != 1 || s.Results[0].Engine.Profile != schema.ProfileNeutral {
-		t.Errorf("result profile %+v; want neutral", s.Results[0].Engine.Profile)
+	if len(s.Results) != 1 || s.Results[0].Engine.Profile != schema.ProfileFresh {
+		t.Errorf("result %+v; want firefox fresh", s.Results)
 	}
 	host, err := os.ReadFile(filepath.Join(out, "host.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(host, []byte(`"profile": "neutral"`)) {
-		t.Errorf("host.json does not record the neutral profile: %s", host)
+	if !bytes.Contains(host, []byte(`"profile": "neutral"`)) || !bytes.Contains(host, []byte(`"profile": "fresh"`)) {
+		t.Errorf("host.json does not record chromium neutral and firefox fresh: %s", host)
+	}
+}
+
+// The --neutral flag wins over a job file's "neutral": false, as every flag
+// wins over the job file (implement-neutral-profile task 2.3).
+func TestNeutralFlagOverridesTheJobFile(t *testing.T) {
+	m := brandedMachine()
+	m.templates = map[string]bool{"brave": true}
+	out := t.TempDir()
+	job := filepath.Join(t.TempDir(), "job.json")
+	jobJSON, err := json.Marshal(map[string]any{
+		"pages":   []map[string]string{{"url": "https://example.com/"}},
+		"output":  out,
+		"runs":    1,
+		"neutral": false,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(job, jobJSON, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, stderr := run(t, m, "run", job, "--neutral"); code != ExitOK {
+		t.Fatalf("exit %d, %s", code, stderr)
+	}
+	if len(m.templateLaunches) != 0 || !slices.Contains(m.neutralLaunches, "brave") {
+		t.Errorf("template launches %v, neutral launches %v; want brave neutral", m.templateLaunches, m.neutralLaunches)
 	}
 }

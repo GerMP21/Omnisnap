@@ -130,6 +130,7 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 			r.event(nil, "  hint: only one engine family was captured; `omnisnap install firefox` adds WebKit's counterpart (Gecko)")
 		}
 	}
+	lo := launchOptions{Neutral: j.Neutral != nil && *j.Neutral}
 	queue := p.engines // baseline first (makePlan)
 	for first := true; first || len(queue) > 0; first = false {
 		if err := ctx.Err(); err != nil && !first {
@@ -140,13 +141,13 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 		for len(queue) > 0 && len(group) < maxLive {
 			b := queue[0]
 			queue = queue[1:]
-			eng, err := e.launch(ctx, b)
+			eng, err := e.launch(ctx, b, lo)
 			if err != nil {
 				r.event(schema.NewEngineEvent(r.now(), b.ID, schema.EngineFailed, b.Version, err.Error()), "  "+b.ID+": launch failed: "+err.Error())
 				p.skipped = append(p.skipped, schema.Skipped{Engine: b.ID, Reason: "launch failed: " + err.Error()})
 				continue
 			}
-			running[b.ID] = newRestartable(b, e.launch, eng, afterSession)
+			running[b.ID] = newRestartable(b, e.launch, lo, eng, afterSession)
 			if p.profiles == nil {
 				p.profiles = map[string]engineProfile{}
 			}

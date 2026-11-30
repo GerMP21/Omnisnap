@@ -38,7 +38,7 @@ What one `omnisnap` run writes, here for a page captured in Chrome (the baseline
   <slug>/failed.json                  only when the page was unreachable
 ```
 
-Each engine in `host.json` (and in `summary.json`'s `hosts`) carries its own `profile` ([`HostEngine`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/host.go)): `warm` when its browser ran from a copy of a warmed template, `neutral` in a neutral job, else `fresh`. A `warm` engine also carries `components`, the blocking components found in its template (`[{name, version}]`; `[]` when the scan found none, absent for a template warmed before v0.3.0-rc.1). Each result's `engine.profile` is the same label ([Branded browsers](Branded-Browsers)).
+Each engine in `host.json` (and in `summary.json`'s `hosts`) carries its own `profile` ([`HostEngine`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/host.go)): `warm` when its browser ran from a copy of a warmed template, `neutral` when a Blink browser started through the neutral launch (a neutral job; Gecko and WebKit, whose launch it does not change, stay `fresh`), else `fresh`. A `warm` engine also carries `components`, the blocking components found in its template (`[{name, version}]`; `[]` when the scan found none, absent for a template warmed before v0.3.0-rc.1). Each result's `engine.profile` is the same label ([Branded browsers](Branded-Browsers)).
 
 Files are written atomically (to a temporary name, then renamed: [`internal/fsutil`](https://github.com/GerMP21/Omnisnap/tree/main/internal/fsutil)), so an interrupted run never leaves a half-written capture. That is what lets `--resume` trust what it finds.
 

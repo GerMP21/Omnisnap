@@ -173,7 +173,7 @@ Flags for `<url>` and `run` (they override the job file):
 | `--max-browsers N` | 3 | browsers alive at once; more engines are captured in groups of N |
 | `--no-audit` | | skip the single-engine layout audit |
 | `--no-warm` | | do not warm Brave or Edge before the captures, so the run visits no page outside the job |
-| `--neutral` | | fresh profiles, branded blocking disabled where possible |
+| `--neutral` | | new profiles, never a warmed one, with Brave's ad and tracker blocking off |
 | `--json` | | NDJSON progress on stdout, nothing else |
 | `--quiet` / `--verbose` | | only the report path and errors / more detail on errors |
 
@@ -239,8 +239,11 @@ it.
 - **Branded browsers run as shipped**: Brave's Shields and Edge's tracking
   prevention act as they do for your users, from a profile prepared on first
   use. Differences they cause are explained by the requests they blocked.
-  `--neutral` turns that off, and `omnisnap warm brave` rebuilds the profile
-  now.
+  `--neutral` captures them without it: each browser starts from a new
+  profile, Brave with its ad and tracker blocking off (Edge's tracking
+  prevention has blocked nothing in our tests, so it has nothing to turn off
+  yet), and `host.json` records `neutral` for each Blink browser.
+  `omnisnap warm brave` rebuilds the prepared profile now.
 - **No Firefox?** `omnisnap install firefox` downloads Mozilla's official
   build, verifies its SHA-512 and Mozilla's OpenPGP signature on
   `SHA512SUMS`, and keeps it in the Omnisnap cache; `uninstall firefox`

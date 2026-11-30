@@ -46,10 +46,16 @@ type fakeMachine struct {
 	closed   []string
 	log      []string // "warm <id>", "launch <id>", "close <id>", "nav <id> <url>" in order
 	warmed   []string // warm calls, in order
-	live     int      // browsers launched and not closed
-	maxLive  int      // the most live at any launch
-	sessions int      // sessions opened
-	oomCalls int      // env.oom calls
+	// neutralLaunches are the launches made with launchOptions.Neutral, in
+	// order (a crash relaunch included).
+	neutralLaunches []string
+	// templateLaunches are the launches that ran from a copy of a warmed
+	// template.
+	templateLaunches []string
+	live             int // browsers launched and not closed
+	maxLive          int // the most live at any launch
+	sessions         int // sessions opened
+	oomCalls         int // env.oom calls
 }
 
 func (m *fakeMachine) env() env {
@@ -61,7 +67,7 @@ func (m *fakeMachine) env() env {
 			return m.browsers, nil
 		},
 		cache: func() (string, error) { return m.cacheDir, nil },
-		launch: func(ctx context.Context, b discovery.Browser) (engine, error) {
+		launch: func(ctx context.Context, b discovery.Browser, lo launchOptions) (engine, error) {
 			m.mu.Lock()
 			defer m.mu.Unlock()
 			m.cancelIf("launch " + b.ID)
@@ -75,8 +81,18 @@ func (m *fakeMachine) env() env {
 			m.log = append(m.log, "launch "+b.ID)
 			m.live++
 			m.maxLive = max(m.maxLive, m.live)
+			if lo.Neutral {
+				m.neutralLaunches = append(m.neutralLaunches, b.ID)
+				if b.Family == schema.FamilyBlink {
+					// As startBlink: no template, a new profile with the
+					// neutral settings.
+					return &neutralFakeEngine{fakeEngine{m: m, id: b.ID}}, nil
+				}
+				return &fakeEngine{m: m, id: b.ID}, nil
+			}
 			if m.templates[b.ID] {
 				// As startBlink: a browser with a fresh template runs from a copy.
+				m.templateLaunches = append(m.templateLaunches, b.ID)
 				return &warmFakeEngine{fakeEngine{m: m, id: b.ID}}, nil
 			}
 			return &fakeEngine{m: m, id: b.ID}, nil
@@ -173,6 +189,14 @@ var fakeComponents = []schema.Component{{Name: "Trust Protection Lists", Version
 
 func (e *warmFakeEngine) Profile() (schema.Profile, []schema.Component) {
 	return schema.ProfileWarm, fakeComponents
+}
+
+// neutralFakeEngine is a Blink browser started by a neutral launch: it
+// reports the neutral profile, as blinkEngine does.
+type neutralFakeEngine struct{ fakeEngine }
+
+func (e *neutralFakeEngine) Profile() (schema.Profile, []schema.Component) {
+	return schema.ProfileNeutral, nil
 }
 
 type fakeSession struct{ e *fakeEngine }

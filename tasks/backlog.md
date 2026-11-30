@@ -1034,7 +1034,7 @@ hand, which the real writer never produces.
 
 ## B21: `--neutral` only changes the label, not the launch
 
-**Status:** proposed (2026-11-29, documentation audit, History ZANZIBAR-93). Goes into `v0.3.0-rc.1` with OpenSpec change [`implement-neutral-profile`](../openspec/changes/implement-neutral-profile/tasks.md) (owner, 2026-11-30: every planned change is in that candidate); that change's task 1.2 rewrites this line.
+**Status:** planned for `v0.3.0-rc.1`, OpenSpec change [`implement-neutral-profile`](../openspec/changes/implement-neutral-profile/tasks.md) (owner, 2026-11-29; the candidate since the 2026-11-30 replan); the `warm` label moved to `align-specs-with-code`. Raised by the documentation audit, 2026-11-29 (History ZANZIBAR-93).
 
 Criterion 2's `warm` half shipped in `align-specs-with-code` (task 3.4, 2026-11-29): an engine that ran from a copied template records `warm`, with its components, also under `--neutral`; the others record `neutral` under `--neutral`, else `fresh`. The neutral launch (criteria 1 and 3) is still open.
 
@@ -1066,6 +1066,8 @@ without `--neutral`, even when a warmed template was used. `ProfileWarm`
    shows the blocked hosts load under `--neutral` and stay blocked when warm.
 4. The owner decides whether this ships in a `0.2.x` patch (the documented
    meaning, implemented) or in `0.3.0` (the v0.2.0 docs say "label only").
+   Answered: `0.3.0` (owner, 2026-11-29); with no `0.2.0` stable since the
+   2026-11-30 replan, that is `v0.3.0-rc.1`.
 
 ---
 

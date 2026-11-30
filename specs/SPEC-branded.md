@@ -29,7 +29,16 @@ Measured again on 2026-11-18 with the browser tests in `internal/branded` (Brave
 
 ### `--neutral`
 
-Fresh profile, Brave with Shields disabled through its launch switches or prefs where possible, Edge with tracking prevention set to off by prefs. The result records `profile: neutral`. Not the default. Until that launch exists (backlog B21), a branded browser that has a fresh template still runs from it under `--neutral` and records `profile: warm`, the true label (owner, 2026-11-29).
+Not the default. With `--neutral` (or a job file's `"neutral": true`; the flag wins over the file), a run captures the engines without the blocking branded browsers ship with:
+
+- **Every Blink browser starts from a new temporary profile**, never from a warmed template, even when a fresh one exists. A crash relaunch is neutral too.
+- **No warm.** A neutral run never builds a template and never visits the warm pages.
+- **The settings of `internal/branded/neutral.go`** (`NeutralLaunch`, one entry per browser id) are applied to that new profile: its switches go after the fixed Blink switches (`SPEC-process.md`), and its preferences are written into the profile's `Default/Preferences` before the first start. An entry is there only when the tracker page showed it turning the blocking off while the same browser blocked without it.
+  - **Brave:** `profile.content_settings.exceptions.shieldsAds` and `.trackers`, each `{"*,*": {"setting": 1}}`, what `brave://settings/shields`' "Trackers & ads blocking: Disabled" writes. No switch.
+  - **Edge:** none yet. Edge blocked nothing as shipped on Linux and on the Windows runner, so no setting can be shown to work. The candidate is `enhanced_tracking_prevention.enabled` = `false` (`edge://settings/privacy`).
+  - **Chrome, Chromium and every other id:** none; the new profile is the neutral state.
+- **Never a machine-wide policy** (Windows registry, `/etc/opt/edge/policies`, `/etc/brave/policies`, macOS managed plists) and never the user's own profile: the settings live only in the run's temporary profile.
+- **The record.** Each engine's `profile` in `host.json` and `summary.json` is how it was launched: `neutral` for a Blink browser, `fresh` for Gecko and WebKit, whose launch neutral mode does not change.
 
 ## Commands
 
@@ -51,6 +60,7 @@ Per conventions. Attribution is a pure function over a result and its failed-req
 
 - **Unit:** attribution links a cause to a blocked host through `src`, `href` and descendants; warning text.
 - **Integration (Linux, Windows):** Brave fresh vs warmed on the local tracker page: blocked count 0 vs ≥ 1; Edge measured and reported (the spike's open question).
+- **Neutral (`TestNeutralLaunchLoadsTrackers`, `browsers` tag):** Brave's warmed template blocks ≥ 1 on the tracker page, a neutral launch blocks 0, the template's copy with `NeutralLaunch`'s preferences blocks 0 (the entry works on the lists themselves), and the template still blocks afterwards. Edge headed: as shipped, then neutral; skipped with the number when it blocks nothing as shipped.
 - **Regression:** Chromium, Brave, Edge on the planted suite: 0 causes (they are Blink).
 
 ## Boundaries
@@ -65,6 +75,11 @@ Per conventions. Attribution is a pure function over a result and its failed-req
 2. A blocked-resource difference on a test page (an ad slot that collapses) is reported with `blockedBy` naming the host.
 3. Chromium, Brave and Edge produce 0 causes on the planted suite.
 4. Templates refresh on a browser major-version change; a warm completes in < 60 s.
+5. Brave under `--neutral` blocks nothing on the tracker page; from a warmed template it does.
+
+## Decisions
+
+- `--neutral` launches neutral instead of only labelling the result (2026-11-30, change `implement-neutral-profile`, backlog B21). The table in `neutral.go` is what the tracker page showed (the change's task 1.1, Brave 158.1.100.59 and Edge 157.0.4341.60 on Linux): Brave blocked 1 from a warmed template and 0 with the `shieldsAds` and `trackers` exceptions on the same template; a fresh Brave fetched its lists within 90 s and blocked 1, so a new profile alone is not neutral. `--disable-component-update` also gave 0 but stops every component, so it is not used. Brave's `cosmeticFilteringV2` exception is not used either: a new profile drops it on first start, and its effect could not be observed. Edge blocked 0 in every variant, so its entry is empty until the Windows artifact shows it blocking as shipped. Gecko and WebKit now record `fresh` under `--neutral`; the `0.2.0` candidates labelled every engine `neutral`.
 
 ## Open questions
 

@@ -40,7 +40,7 @@ func runCheckFonts(ctx context.Context, r *reporter, e env, args []string) int {
 	reports := map[string]capture.FontReport{}
 	baseline := ""
 	for _, b := range chosen {
-		eng, err := e.launch(ctx, b)
+		eng, err := e.launch(ctx, b, launchOptions{})
 		if err != nil {
 			r.fatal(fmt.Errorf("%s: %w", b.ID, err))
 			return ExitInternal

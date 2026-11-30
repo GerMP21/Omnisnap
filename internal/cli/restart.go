@@ -14,7 +14,8 @@ import (
 // one launched the way the first was.
 type restartable struct {
 	b      discovery.Browser
-	launch func(context.Context, discovery.Browser) (engine, error)
+	launch func(context.Context, discovery.Browser, launchOptions) (engine, error)
+	opts   launchOptions // the first launch's, so a relaunch is neutral too
 	// afterSession runs after every session opened (nil: nothing): the
 	// out-of-memory score is re-applied to the browsers' trees.
 	afterSession func()
@@ -29,9 +30,9 @@ type restartable struct {
 }
 
 // newRestartable wraps the engine's first browser.
-func newRestartable(b discovery.Browser, launch func(context.Context, discovery.Browser) (engine, error), eng engine, afterSession func()) *restartable {
+func newRestartable(b discovery.Browser, launch func(context.Context, discovery.Browser, launchOptions) (engine, error), opts launchOptions, eng engine, afterSession func()) *restartable {
 	prof, comps := profileOf(eng)
-	return &restartable{b: b, launch: launch, cur: eng, afterSession: afterSession, profile: prof, components: comps}
+	return &restartable{b: b, launch: launch, opts: opts, cur: eng, afterSession: afterSession, profile: prof, components: comps}
 }
 
 // Profile is the first launch's profile.
@@ -60,7 +61,7 @@ func (r *restartable) Relaunch(ctx context.Context) error {
 		_ = r.cur.Close(context.WithoutCancel(ctx))
 		r.cur = nil
 	}
-	eng, err := r.launch(ctx, r.b)
+	eng, err := r.launch(ctx, r.b, r.opts)
 	if err != nil {
 		return err
 	}

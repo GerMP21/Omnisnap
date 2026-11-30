@@ -34,6 +34,14 @@ jobs:
         run: bin/omnisnap version
       - name: Unit tests
         run: go test ./...
+      - name: Windows file locks and network shares, by name
+        # These tests only mean something on a real Windows: Wine lets a
+        # folder be renamed while a file in it is open, and has no
+        # \\localhost\C$ share. The step above runs them without naming
+        # them; this one logs each result (OpenSpec change harden-install,
+        # tasks 1.2 and 4.2).
+        if: runner.os == 'Windows'
+        run: go test ./internal/install/ ./internal/discovery/ -run 'Finalize|UNCPaths' -count=1 -v
       - name: Planted fixtures match the spike
         # The export reads the spike's pages.mjs: no npm install needed.
         if: runner.os == 'Linux'
@@ -196,7 +204,9 @@ jobs:
       # Task 68: Edge is preinstalled on the Windows image
       # (actions/runner-images), and its tracking prevention is off under
       # --headless, so the test opens a window. The log is the investigation's
-      # artifact: it records how many requests Edge blocked.
+      # artifact: it records how many requests Edge blocked as shipped and,
+      # through TestNeutralLaunchLoadsTrackers, under the neutral launch
+      # (OpenSpec change implement-neutral-profile, task 4.2).
       - name: Branded blocking (Edge)
         if: runner.os == 'Windows'
         run: go test -tags browsers ./internal/branded/... -count=1 -v 2>&1 | tee branded.log

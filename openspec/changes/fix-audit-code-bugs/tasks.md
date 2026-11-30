@@ -92,8 +92,9 @@
 
 ## 7. Integration and hand-off
 
-- [ ] 7.1 CI on the pull request that carries this change: the unit jobs on Linux, Windows and macOS, the npm and PyPI unit steps and `wiki`'s internals test are green, and `openspec validate fix-audit-code-bugs --strict` passes. Verify: the run IDs are recorded in this task's line.
+- [x] 7.1 CI on the pull request that carries this change: the unit jobs on Linux, Windows and macOS, the npm and PyPI unit steps and `wiki`'s internals test are green, and `openspec validate fix-audit-code-bugs --strict` passes. Verify: the run IDs are recorded in this task's line.
   Note 2026-11-30: PR #27 at decd8e3, 2026-11-30: CI 46468709171: `go test ./...` passed on `ubuntu-latest` and `windows-latest`, but both unit jobs are red on golangci-lint (QF1001 at `internal/cli/run.go:217`; `uncTimeout` and `uncBudget` unused off Windows), fixed in the working tree and not yet pushed; the three macOS jobs were cancelled after 15 min, never acquired by a hosted runner (GitHub's macOS capacity), so no macOS unit run yet. The `packages` jobs (npm and PyPI unit steps) passed on Linux and Windows, and `test/internals` passed inside both unit jobs. Still open: the unit jobs green on all three OSes, and macOS `packages`.
+  Note 2026-11-30 (PR #27 at de889e3): CI 46474777850 is green: `test` on `ubuntu-latest`, `windows-latest` and `macos-latest` (golangci-lint included), driver conformance and `packages` on all three, and the planted gates; the npm and PyPI unit steps passed in `packages` on all three OSes, and `test/internals` passed inside the three unit jobs. `openspec validate fix-audit-code-bugs --strict` passes.
 - [ ] 7.2 Hand off to `release-v0-3-0`: this change ships in `v0.3.0-rc.1`, which that change tags and checks. Its v0.3.0-rc.1 notes name the user-visible fixes: `--retry-failed` retries failed captures, `<command> --help` works, and the wrappers' `maxBrowsers`/`max_browsers` and `neutral`. On the v0.3.0-rc.1 release run, record here:
   - the release job's site decision ("no stable release yet", deploy ran);
   - that `tools/release --stage` passed with the three pins at v0.3.0-rc.1.

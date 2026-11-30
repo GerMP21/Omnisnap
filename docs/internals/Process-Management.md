@@ -30,7 +30,9 @@ Every browser starts through [`spawn`](https://github.com/GerMP21/Omnisnap/blob/
 | WPE (Linux) | `WPEWebDriver`; MiniBrowser `--headless --size=<viewport>` and a config file carrying the font families ([`wpe.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/wpe.go)). No compositor; the viewport is exact. |
 | Safari (macOS) | `safaridriver` on a free port ([`safari_darwin.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/safari_darwin.go)); a visible window by design. |
 
-Branded browsers start from a **copy** of a warmed template profile ([`template.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/template.go), [Branded browsers](Branded-Browsers)). `CopyProfile` leaves out lock and socket files, `DevToolsActivePort` and the template's own `omnisnap-template.json` (`TemplateMetaFile`). Only the branded checks start Blink with a window (`StartBlinkVisible`); the product always runs it headless.
+[`StartBlinkWith`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/blink.go) takes `BlinkOptions{Switches, Prefs}`: the switches go after the fixed ones, and the preferences are written as JSON into the new profile's `Default/Preferences` before the browser starts, the way Gecko's `user.js` is written; the browser keeps them and adds its own defaults around them. A seeding error stops the just-started browser and fails the launch. `StartBlink` is `StartBlinkWith` with empty options, so its switches are the table's exactly. Only the neutral launch passes options ([Branded browsers](Branded-Browsers)).
+
+Branded browsers start from a **copy** of a warmed template profile ([`template.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/template.go), [Branded browsers](Branded-Browsers)). `CopyProfile` leaves out lock and socket files, `DevToolsActivePort` and the template's own `omnisnap-template.json` (`TemplateMetaFile`). Only the branded checks start Blink with a window (`StartBlinkVisible`, `StartBlinkVisibleWith`); the product always runs it headless.
 
 ### Three cleanup layers
 
@@ -49,7 +51,8 @@ A browser that does not come up (no DevTools endpoint, a driver that does not an
 - [`TestCloseKillsTheProcessGroup`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/pgroup_unix_test.go), `TestExitedBrowserIsReapedOnlyByClose`.
 - [`TestJobObjectKillsTheProcessTree`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/job_windows_test.go) and [`TestTerminatingOmnisnapKillsEveryBrowser`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/terminate_windows_test.go): it builds the binary, starts a job against a page that never finishes, calls `TerminateProcess` on omnisnap, and checks that every descendant exits. A descendant is found through its parent process id and counts only if it was created after that parent, because Windows reuses process ids and keeps a dead creator's id as the parent: without the check, a reused id once pulled `csrss.exe`, `services.exe` and every `svchost.exe` into the tree. The last check, that no browser is left running under the dead tree, flags only a process created before the tree had exited; one created later took a reused id (PR #23's first run flagged such an `msedge.exe`), and the test logs it with its start time.
 - [`sweep_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/sweep_test.go): the sweep decisions, the leftover group killed, and `TestTwentyKilledRunsAreSwept`.
-- [`TestBlinkArgsMatchTheSpec`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/blink_test.go), [`TestGeckoPrefsGolden`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/prefs_test.go), `TestWebKitFontArgs`, `TestGDKDebugNoPortals`.
+- [`TestBlinkArgsMatchTheSpec`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/blink_test.go), `TestBlinkOptionsKeepThePlainLaunch`, `TestSeedPrefs`, [`TestGeckoPrefsGolden`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/prefs_test.go), `TestWebKitFontArgs`, `TestGDKDebugNoPortals`.
+- `TestBlinkSeededPrefsSurvive` (`browsers` tag): Chrome started with a seeded preference keeps it after writing its own `Default/Preferences`.
 - Launch and close cycles with real browsers (`browsers` build tag): `TestBlinkLaunchCloseCycles`, `TestGeckoLaunch`, `TestWebKitLaunch`, `TestWebKitCyclesLeaveNoProcesses`.
 
 ## Where the code differs from the spec
@@ -64,7 +67,7 @@ A browser that does not come up (no DevTools endpoint, a driver that does not an
 ## Source files
 
 - [`internal/process/launch.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/launch.go): `Handle`: spawn, the profile, `Close`
-- [`internal/process/blink.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/blink.go): `StartBlink`: Blink's flags
+- [`internal/process/blink.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/blink.go): `StartBlink`: Blink's flags; `StartBlinkWith`: extra switches and seeded preferences
 - [`internal/process/blink_visible_linux.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/blink_visible_linux.go): visible Blink windows on Linux
 - [`internal/process/blink_visible_other.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/blink_visible_other.go): visible Blink windows elsewhere
 - [`internal/process/gecko.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/process/gecko.go): `StartGecko`: Firefox's flags and the BiDi wait

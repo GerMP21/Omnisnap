@@ -15,7 +15,9 @@ import (
 
 // align-specs-with-code Decision 3: each engine records its own profile,
 // warm (with the template's components) when its browser ran from a copy of
-// a warmed template, else neutral under --neutral, else fresh.
+// a warmed template, else fresh. Under --neutral (implement-neutral-profile
+// task 2.5) every Blink engine is neutral, a template or not, and Gecko and
+// WebKit, whose launch neutral mode does not change, are fresh.
 func TestPerEngineProfile(t *testing.T) {
 	cases := map[string]struct {
 		templates map[string]bool
@@ -25,9 +27,9 @@ func TestPerEngineProfile(t *testing.T) {
 		"brave from a template": {map[string]bool{"brave": true}, nil,
 			map[string]schema.Profile{"chrome": schema.ProfileFresh, "brave": schema.ProfileWarm, "firefox": schema.ProfileFresh}},
 		"--neutral, no template": {nil, []string{"--neutral"},
-			map[string]schema.Profile{"chrome": schema.ProfileNeutral, "brave": schema.ProfileNeutral, "firefox": schema.ProfileNeutral}},
+			map[string]schema.Profile{"chrome": schema.ProfileNeutral, "brave": schema.ProfileNeutral, "firefox": schema.ProfileFresh}},
 		"--neutral with a template": {map[string]bool{"brave": true}, []string{"--neutral"},
-			map[string]schema.Profile{"chrome": schema.ProfileNeutral, "brave": schema.ProfileWarm, "firefox": schema.ProfileNeutral}},
+			map[string]schema.Profile{"chrome": schema.ProfileNeutral, "brave": schema.ProfileNeutral, "firefox": schema.ProfileFresh}},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -84,15 +86,59 @@ func TestPerEngineProfile(t *testing.T) {
 // engine the way its first captures were taken.
 func TestRestartableKeepsTheProfile(t *testing.T) {
 	m := &fakeMachine{}
-	fresh := func(context.Context, discovery.Browser) (engine, error) { return &fakeEngine{m: m, id: "brave"}, nil }
-	r := newRestartable(blink("brave"), fresh, &warmFakeEngine{fakeEngine{m: m, id: "brave"}}, nil)
+	fresh := func(context.Context, discovery.Browser, launchOptions) (engine, error) {
+		return &fakeEngine{m: m, id: "brave"}, nil
+	}
+	r := newRestartable(blink("brave"), fresh, launchOptions{}, &warmFakeEngine{fakeEngine{m: m, id: "brave"}}, nil)
 	if err := r.Relaunch(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	if prof, comps := r.Profile(); prof != schema.ProfileWarm || !slices.Equal(comps, fakeComponents) {
 		t.Errorf("after a relaunch: %q %v; want warm %v", prof, comps, fakeComponents)
 	}
-	if prof, comps := newRestartable(blink("chrome"), fresh, &fakeEngine{m: m, id: "chrome"}, nil).Profile(); prof != schema.ProfileFresh || comps != nil {
+	if prof, comps := newRestartable(blink("chrome"), fresh, launchOptions{}, &fakeEngine{m: m, id: "chrome"}, nil).Profile(); prof != schema.ProfileFresh || comps != nil {
 		t.Errorf("an engine without Profile: %q %v; want fresh", prof, comps)
+	}
+}
+
+// implement-neutral-profile task 2.3: under --neutral a Blink browser never
+// runs from its warmed template, and a crash relaunch is neutral too; without
+// it the template is used as before.
+func TestNeutralLaunchSkipsTheTemplate(t *testing.T) {
+	for _, neutral := range []bool{true, false} {
+		m := brandedMachine()
+		m.templates = map[string]bool{"brave": true}
+		m.crash = map[string]bool{"brave": true} // every page crashes it: one relaunch, then out
+		args := []string{"https://example.com/", "--out", filepath.Join(t.TempDir(), "out"), "--runs", "1"}
+		if neutral {
+			args = append(args, "--neutral")
+		}
+		if code, _, stderr := run(t, m, args...); code != ExitOK {
+			t.Fatalf("neutral=%v: exit %d; stderr %s", neutral, code, stderr)
+		}
+		braveLaunches := 0
+		for _, id := range m.launched {
+			if id == "brave" {
+				braveLaunches++
+			}
+		}
+		if braveLaunches != 2 {
+			t.Fatalf("neutral=%v: brave launched %d times; want 2 (the first browser and the relaunch)", neutral, braveLaunches)
+		}
+		if neutral {
+			if len(m.templateLaunches) != 0 {
+				t.Errorf("--neutral: template launches %v; want none", m.templateLaunches)
+			}
+			if want := []string{"chrome", "brave", "firefox", "brave"}; !slices.Equal(m.neutralLaunches, want) {
+				t.Errorf("--neutral: neutral launches %v; want %v (the relaunch included)", m.neutralLaunches, want)
+			}
+		} else {
+			if want := []string{"brave", "brave"}; !slices.Equal(m.templateLaunches, want) {
+				t.Errorf("without --neutral: template launches %v; want %v", m.templateLaunches, want)
+			}
+			if len(m.neutralLaunches) != 0 {
+				t.Errorf("without --neutral: neutral launches %v; want none", m.neutralLaunches)
+			}
+		}
 	}
 }
