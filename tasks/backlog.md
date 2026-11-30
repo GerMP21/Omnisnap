@@ -544,7 +544,7 @@ PyPI publish it (B5 made them wait for exactly these gates).
 
 ## B9: Windows Defender can make the Firefox install's last rename fail
 
-**Status:** proposed (2026-11-26, from the pre-release review of PR #20). Not blocking `v0.2.0`. It was to be checked during `fix-windows-firefox-install` task 6.2, but that task was replaced by CI checks on a hosted runner with no real-time scanning (run 45874593211, 2026-11-26), and nothing records it being checked. `internal/install/install.go:221` still renames once, with no retry (documentation audit, 2026-11-29).
+**Status:** in progress, OpenSpec change [`harden-install`](../openspec/changes/harden-install/tasks.md); ships in `v0.2.0-rc.6`. The retry is in code (2026-11-30, task 1.1); its Windows test (task 1.2) runs only on a real Windows, in the change's pull request. It was to be checked during `fix-windows-firefox-install` task 6.2, but that task was replaced by CI checks on a hosted runner with no real-time scanning (run 45874593211, 2026-11-26), and nothing recorded it being checked.
 
 ### Problem
 
@@ -565,7 +565,7 @@ install and has to run the command again.
 
 ## B10: The install's free-space check is skipped on a first install
 
-**Status:** proposed (2026-11-26, from the pre-release review of PR #20). Existed before `v0.2.0`; not blocking it.
+**Status:** done in code (2026-11-30), OpenSpec change [`harden-install`](../openspec/changes/harden-install/tasks.md) (tasks 2.1 and 2.2); ships in `v0.2.0-rc.6` and closes with the `v0.2.0` tag.
 
 ### Problem
 
@@ -586,7 +586,7 @@ so it does not see this.
 
 ## B11: A kill between unpacking and the marker leaves an install nothing can see or remove
 
-**Status:** proposed (2026-11-26, from the pre-release review of PR #20). Existed before `v0.2.0`; not blocking it.
+**Status:** done in code (2026-11-30), OpenSpec change [`harden-install`](../openspec/changes/harden-install/tasks.md) (tasks 3.1 to 3.4); ships in `v0.2.0-rc.6` and closes with the `v0.2.0` tag.
 
 ### Problem
 
@@ -670,7 +670,7 @@ Evidence: change `cap-live-browsers`, task 3.7's first run.
 
 ## B14: A UNC path on PATH is read from the current drive on Windows
 
-**Status:** proposed (2026-11-26). Found in the release review before `v0.2.0-rc.1`; it predates the release (the old `os.DirFS("/")` did the same), so it does not block `v0.2.0`.
+**Status:** done in code (2026-11-30), OpenSpec change [`harden-install`](../openspec/changes/harden-install/tasks.md) (tasks 4.1 to 4.3): discovery reads a UNC path from its share, within a time budget (the owner chose support, open question below). Its real-share test runs on `windows-latest` in the change's pull request. Ships in `v0.2.0-rc.6` and closes with the `v0.2.0` tag.
 
 ### Problem
 
@@ -690,6 +690,10 @@ browser on a network share listed in `PATH` is never found.
 
 - Should discovery look at network shares at all? Reading `PATH` entries on an
   unreachable share can block for the SMB timeout.
+  **Answered (owner, 2026-11-30): yes, support them.** Discovery reads a UNC
+  path from its share, with a time budget on share lookups so a dead share
+  cannot block it (OpenSpec change `harden-install`, task 4.1 and design
+  decision 4).
 
 ## B15: Lab labels key shadow-tree causes by their host's selector
 

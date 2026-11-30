@@ -34,13 +34,13 @@ type Browser struct {
 
 | OS | Sources | Known pitfalls (must be handled) |
 |---|---|---|
-| Windows | `HKLM`/`HKCU` `SOFTWARE\Clients\StartMenuInternet\*\shell\open\command`; App Paths; well-known install folders | Chromium key has a hashed suffix (`Chromium.<HASH>`): match the prefix · Opera GX registers `opera.exe`, not `launcher.exe` · filter `IEXPLORE.EXE` · `chrome.exe --version` prints nothing: read the version from file metadata (VERSIONINFO) or the versioned install folder |
+| Windows | `HKLM`/`HKCU` `SOFTWARE\Clients\StartMenuInternet\*\shell\open\command`; App Paths; well-known install folders | Chromium key has a hashed suffix (`Chromium.<HASH>`): match the prefix · Opera GX registers `opera.exe`, not `launcher.exe` · filter `IEXPLORE.EXE` · `chrome.exe --version` prints nothing: read the version from file metadata (VERSIONINFO) or the versioned install folder · a `\\server\share\...` entry on `PATH` is a network share, not a folder on the current drive, and a share that does not answer blocks a file call for the SMB timeout |
 | Linux | `.desktop` files (XDG data dirs), `PATH`, Flatpak exports (`/var/lib/flatpak/exports/bin`, `~/.local/share/flatpak/exports/bin`), Snap (`/snap/bin`), WebKitGTK (`/usr/libexec/webkitgtk-6.0/MiniBrowser` + `WebKitWebDriver`, and the 4.1 paths) | Snap Firefox has a private `/tmp`: note it so `process` puts profiles where the snap can read them · `--version` of a Flatpak/Snap is slow: read versions from package metadata (`/snap/<name>/current/meta/snap.yaml`, Flatpak `metadata`/appdata) · WebKitGTK needs a display (`process` provides one) |
 | macOS | `mdfind "kMDItemCFBundleIdentifier == '<id>'"` for known bundle ids; `/Applications`, `~/Applications` | Version from `Info.plist` `CFBundleShortVersionString` · Safari: `safaridriver` exists but needs a one-time `safaridriver --enable` (admin). Discovery reports the driver's path and never runs it: no flag only asks (`--diagnose` starts the driver and never exits, which hung discovery on 2026-11-19), so a driver not enabled is reported by the launch (`StartSafari` names `safaridriver --enable`) |
 
 Browsers installed by `omnisnap install` (source `omnisnap-cache`) come from the install cache (`SPEC-install.md`).
 
-On Windows every absolute path starts with a drive letter, and `os.DirFS` refuses a name that holds a `:`. Discovery's default file system there is `driveFS`, which reads `C:/...` names from that drive; without it the install-cache and `PATH` sources found nothing on a real machine until `v0.2.0` (the fake trees hid it). Windows files have no execute bit, so on Windows any regular file at the expected path counts as the browser.
+On Windows every absolute path starts with a drive letter, and `os.DirFS` refuses a name that holds a `:`. Discovery's default file system there is `driveFS`, which reads `C:/...` names from that drive; without it the install-cache and `PATH` sources found nothing on a real machine until `v0.2.0` (the fake trees hid it). Windows files have no execute bit, so on Windows any regular file at the expected path counts as the browser. A UNC path (`\\server\share\...`, `//server/share/...`, or `\\?\UNC\...`) on `PATH`, in `App Paths` or in `LOCALAPPDATA` is read from its share: discovery names it `UNC:/server/share/...` (`winName`), which `driveFS` reads from `\\server\share\...`, and the browser's executable is reported as written. Until `v0.2.0-rc.6` such a path was read as `\server\share\...` on the current drive (B14). A share that does not answer would block a file call for the SMB timeout, tens of seconds, against discovery's 300 ms, so share calls are bounded: each waits at most 100 ms, a server whose call timed out is not asked again in that discovery, and all share waits together stop at 200 ms. A call that gives up counts as "not found", so a browser on a share slower than that can be missing from one run.
 
 ### Out of scope
 
@@ -56,7 +56,7 @@ go run ./cmd/omnisnap browsers --json                      # manual check
 
 ## Project structure
 
-`internal/discovery/{discovery.go, windows.go, linux.go, darwin.go, plist.go, version.go, cache.go, drivefs_windows.go}` with build tags per OS; `testdata/discovery/<os>/` fake file trees and registry dumps.
+`internal/discovery/{discovery.go, windows.go, linux.go, darwin.go, plist.go, version.go, cache.go, drivefs_windows.go, uncgate.go}` with build tags per OS; `testdata/discovery/<os>/` fake file trees and registry dumps.
 
 ## Code style
 
@@ -64,7 +64,7 @@ Per conventions. Each source is a small type implementing `source.scan(ctx) ([]B
 
 ## Testing strategy
 
-- **Unit (all OSes):** fake filesystems (`fs.FS`) and recorded registry dumps reproduce each pitfall above; a test per pitfall. Fake trees cannot show how the real file system resolves paths, so Windows also has a test on a real temporary directory (`TestFindReadsDriveLetterPaths`).
+- **Unit (all OSes):** fake filesystems (`fs.FS`) and recorded registry dumps reproduce each pitfall above; a test per pitfall. Fake trees cannot show how the real file system resolves paths, so Windows also has a test on a real temporary directory (`TestFindReadsDriveLetterPaths`) and one on a real share, the runner's `\\localhost\C$` (`TestFindReadsUNCPaths`, which skips when the share cannot be reached). UNC paths are covered on every OS by `TestWindowsPathReadsUNC` (a fake tree with a decoy where the old code looked) and `TestWinName`, and the time bounds by `TestUNCGate`.
 - **Timing:** a benchmark on the fixture trees; the integration test asserts < 300 ms wall time on CI runners (Windows, Ubuntu), < 1 s on macOS (`mdfind` cost).
 - **Integration:** on each CI runner, the expected browsers are found with non-empty versions (GitHub runners ship Chrome, Edge and Firefox).
 - **Runners in use:** the CI matrices are `ubuntu-latest`, `windows-latest` and `macos-latest` (since 2026-11-19; macOS adds Safari as the third family). The manual `safari-smoke.yml` stays as a separate smoke test.

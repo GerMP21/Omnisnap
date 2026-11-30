@@ -508,6 +508,38 @@ func TestUninstallRemovesTheCache(t *testing.T) {
 	}
 }
 
+// A cache holding only what a killed install left (a version directory
+// without a marker and an install-* directory) is cleaned, and the output
+// says so, instead of "no Firefox installed" (B11).
+func TestUninstallRemovesLeftovers(t *testing.T) {
+	cache := t.TempDir()
+	for _, d := range []string{
+		filepath.Join(cache, "firefox", "999.0", "firefox"),
+		filepath.Join(cache, "install-123", "core"),
+	} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m := &fakeMachine{cacheDir: cache}
+	code, stdout, stderr := run(t, m, "uninstall", "firefox")
+	if code != ExitOK {
+		t.Fatalf("exit %d, %s", code, stderr)
+	}
+	if !strings.Contains(stdout, "leftover") {
+		t.Errorf("stdout %q; want the leftovers named", stdout)
+	}
+	for _, p := range []string{"firefox", "downloads", "install-123"} {
+		if _, err := os.Stat(filepath.Join(cache, p)); !os.IsNotExist(err) {
+			t.Errorf("%s survived uninstall", p)
+		}
+	}
+	// An empty cache still says nothing is installed.
+	if _, stdout, _ := run(t, m, "uninstall", "firefox"); !strings.Contains(stdout, "no Firefox installed by omnisnap") {
+		t.Errorf("empty cache: stdout %q; want \"no Firefox installed by omnisnap\"", stdout)
+	}
+}
+
 // One engine family gets a hint naming the install command.
 func TestSingleFamilyHint(t *testing.T) {
 	m := &fakeMachine{browsers: nil}

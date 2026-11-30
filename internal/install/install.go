@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"net/http"
 	"os"
@@ -76,8 +77,15 @@ func Firefox(ctx context.Context, o Options) (Result, error) {
 	}
 	dir := versionDir(cache, version)
 	exe := executablePath(dir)
-	if _, err := os.Stat(exe); err == nil {
+	if installedAt(dir, version) {
 		return Result{Version: version, Dir: dir, Executable: exe, Already: true}, nil
+	}
+	// A version directory without its marker is what a kill between the move
+	// and the marker leaves (B11): nothing lists it, so it is installed again.
+	if _, err := os.Stat(dir); err == nil {
+		if err := removeAll(dir); err != nil {
+			return Result{}, fmt.Errorf("install: remove an incomplete install: %w", err)
+		}
 	}
 	relPath, err := archivePath(version, target)
 	if err != nil {
@@ -97,7 +105,7 @@ func Firefox(ctx context.Context, o Options) (Result, error) {
 	if size > 0 {
 		logf("downloading %s (%s) from %s", name, HumanBytes(size), urlPath)
 		need := diskFactor(runtime.GOOS) * size
-		if free, err := freeDisk(cache); err == nil && free < uint64(need) {
+		if free, err := freeDisk(nearestExisting(cache)); err == nil && free < uint64(need) {
 			return Result{}, fmt.Errorf("install: the cache has %s free; installing this Firefox needs about %s (%d times the %s download, for the download and the unpacked browser)",
 				HumanBytes(int64(free)), HumanBytes(need), diskFactor(runtime.GOOS), HumanBytes(size))
 		}
@@ -177,6 +185,23 @@ func diskFactor(goos string) int64 {
 // freeDisk is freeBytes, replaceable in tests to simulate a full drive.
 var freeDisk = freeBytes
 
+// nearestExisting is dir, or its nearest parent that exists: on a first
+// install the cache does not exist yet, and the free space it will have is
+// that of the file system it will be created on (B10). It stops at the
+// volume root, which it returns even when that does not exist either.
+func nearestExisting(dir string) string {
+	for {
+		if _, err := os.Stat(dir); err == nil {
+			return dir
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return dir
+		}
+		dir = parent
+	}
+}
+
 // remoteSize asks for the archive's size; -1 when the server does not say.
 func remoteSize(ctx context.Context, client *http.Client, url string) int64 {
 	req, err := http.NewRequestWithContext(ctx, http.MethodHead, url, nil)
@@ -218,10 +243,42 @@ func finalize(tmp, dir string) error {
 			return fmt.Errorf("install: %w", err)
 		}
 	}
-	if err := os.Rename(src, dst); err != nil {
+	if err := renameRetry(src, dst); err != nil {
 		return fmt.Errorf("install: move into the cache: %w", err)
 	}
 	return nil
+}
+
+// renameTries and renameWait bound a held move into the cache to about five
+// seconds (design decision 1 of OpenSpec change harden-install): an
+// antivirus scan of the ~90 files of a freshly unpacked Firefox is slower
+// than a closing browser, which removeAll's one second covers.
+const (
+	renameTries = 50
+	renameWait  = 100 * time.Millisecond
+)
+
+// renameRetry is os.Rename, retried while transientRename says the failure
+// is a held file (Windows only; elsewhere it fails at once).
+func renameRetry(src, dst string) error {
+	return retryRename(os.Rename, transientRename, renameTries, renameWait)(src, dst)
+}
+
+// retryRename returns a rename that calls rename up to tries times, wait
+// apart, while transient(err) holds. It returns the last attempt's error.
+func retryRename(rename func(oldpath, newpath string) error, transient func(error) bool, tries int, wait time.Duration) func(oldpath, newpath string) error {
+	return func(oldpath, newpath string) error {
+		var err error
+		for i := range tries {
+			if err = rename(oldpath, newpath); err == nil || !transient(err) {
+				return err
+			}
+			if i < tries-1 {
+				time.Sleep(wait)
+			}
+		}
+		return err
+	}
 }
 
 // findFile looks for name under root (on Windows the browser is under core/
@@ -246,18 +303,36 @@ func findFile(root, name string) (string, error) {
 	return found, nil
 }
 
-// writeSource writes the marker discovery reads.
+// writeSource writes the marker discovery reads, last and atomically: a
+// temp file in the version directory, moved into place (B11), so a kill
+// leaves either no marker or the whole one. The move is retried like the
+// browser's, since a scan can hold the fresh temp file too.
 func writeSource(dir string, s Source) error {
-	f, err := os.Create(filepath.Join(dir, sourceFile))
+	body := fmt.Sprintf(`{"version":%q,"channel":%q,"url":%q,"installedAt":%q,"verified":%q}`+"\n",
+		s.Version, s.Channel, s.URL, s.InstalledAt.Format(time.RFC3339), s.Verified)
+	f, err := os.CreateTemp(dir, "."+sourceFile+".tmp-*")
 	if err != nil {
 		return fmt.Errorf("install: %w", err)
 	}
-	defer func() { _ = f.Close() }()
-	if _, err := fmt.Fprintf(f, `{"version":%q,"channel":%q,"url":%q,"installedAt":%q,"verified":%q}`+"\n",
-		s.Version, s.Channel, s.URL, s.InstalledAt.Format(time.RFC3339), s.Verified); err != nil {
+	tmp := f.Name()
+	err = writeMarker(f, []byte(body))
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = renameRetry(tmp, filepath.Join(dir, sourceFile))
+	}
+	if err != nil {
+		_ = os.Remove(tmp)
 		return fmt.Errorf("install: %w", err)
 	}
 	return nil
+}
+
+// writeMarker writes the marker's bytes; tests replace it to fail part-way.
+var writeMarker = func(w io.Writer, b []byte) error {
+	_, err := w.Write(b)
+	return err
 }
 
 // HumanBytes formats a size for the download notice and the progress line.

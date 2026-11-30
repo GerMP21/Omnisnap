@@ -260,7 +260,7 @@ func (e *env) lookPathWindows(name string) (string, bool) {
 }
 
 // isAbsWindows accepts C:\dir, \\server\share and /dir: path.IsAbs only
-// knows the last one.
+// knows the last one. winName gives each its name in discovery's file system.
 func isAbsWindows(p string) bool {
 	p = strings.ReplaceAll(p, `\`, "/")
 	if len(p) >= 2 && p[1] == ':' {
@@ -269,9 +269,50 @@ func isAbsWindows(p string) bool {
 	return strings.HasPrefix(p, "//") || strings.HasPrefix(p, "/")
 }
 
+// winName turns a Windows path into discovery's slash name, which rel and
+// resolve keep and driveFS reads (B14):
+//
+//	C:\dir\x                  C:/dir/x
+//	\\server\share\x, //server/share/x   UNC:/server/share/x
+//	\\?\C:\x, \\?\UNC\server\share\x  C:/x, UNC:/server/share/x
+//	\\.\device, \\server        "" (a device, or no share: nothing to read)
+//
+// Without the UNC: prefix, path.Clean would turn //server/share into
+// /server/share, a folder on the current drive. "UNC:" cannot be a folder
+// name on a drive (Windows forbids ':' in names), so the two never mix. Other
+// paths (/dir, a relative path) come back with slashes only.
+func winName(p string) string {
+	p = strings.ReplaceAll(p, `\`, "/")
+	if rest, ok := strings.CutPrefix(p, "//?/"); ok {
+		if len(rest) >= 4 && strings.EqualFold(rest[:4], "UNC/") {
+			p = "//" + rest[4:]
+		} else {
+			p = rest
+		}
+	}
+	rest, ok := strings.CutPrefix(p, "//")
+	if !ok {
+		return p
+	}
+	server, rest, _ := strings.Cut(rest, "/")
+	share, tail, _ := strings.Cut(rest, "/")
+	if server == "" || share == "" || server == "." || server == "?" {
+		return ""
+	}
+	name := "UNC:/" + server + "/" + share
+	if tail != "" {
+		name += "/" + tail
+	}
+	return name
+}
+
 // executableWindows accepts any regular file: Windows has no execute bit.
 func (e *env) executableWindows(abs string) bool {
-	_, info, ok := e.resolve(strings.ReplaceAll(abs, `\`, "/"))
+	name := winName(abs)
+	if name == "" {
+		return false
+	}
+	_, info, ok := e.resolve(name)
 	return ok && info.Mode().IsRegular()
 }
 

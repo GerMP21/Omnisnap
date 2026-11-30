@@ -20,8 +20,8 @@ type cacheSource struct{}
 func (e *env) cacheRoot() string {
 	switch runtime.GOOS {
 	case "windows":
-		if root := e.getenv("LOCALAPPDATA"); root != "" {
-			return path.Join(strings.ReplaceAll(root, `\`, "/"), "omnisnap", "browsers")
+		if root := winName(e.getenv("LOCALAPPDATA")); root != "" {
+			return path.Join(root, "omnisnap", "browsers")
 		}
 		if home := e.home(); home != "" {
 			return path.Join(home, "AppData", "Local", "omnisnap", "browsers")

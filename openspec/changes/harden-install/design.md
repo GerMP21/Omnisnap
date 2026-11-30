@@ -70,16 +70,20 @@ If `freeDisk` still fails (no parent at all, or a permission error), the install
 
 *Alternative:* write the marker first, with a "pending" state, and flip it at the end. Rejected: discovery would have to learn the state, and the marker would no longer mean "verified and complete", which is what discovery relies on.
 
-### 4. Skip UNC paths before touching them (recommended; Open Questions)
+### 4. Read UNC paths from their share, within a time budget (owner's call, 2026-11-30)
 
-- A new `isUNC(p string) bool` is true when `p`, with `\` turned into `/`, starts with `//`.
-- `isAbsWindows` returns false for it, so `lookPathWindows` skips the entry without any file system call.
-- `appPath` ignores a UNC value, so neither `executableWindows` nor `fileVersionOf` touches the share.
-- The skip is silent: a skipped `PATH` entry has no browser to attach a note to, and `--verbose` does not reach discovery.
+The owner chose to support network shares (task 4.1). Discovery names files by `rel()` of an absolute slash path, and today a UNC path loses its leading `//` in `path.Clean`, so it needs a name of its own:
 
-Supporting shares would need a UNC form in discovery's names (for example a `UNC/server/share/...` prefix that `rel`, `resolve` and `driveFS.local` all keep), and every lookup on a slow or unreachable share can block for the SMB timeout. That breaks the 300 ms budget for every run on a machine with a stale mapped share on `PATH`, which is common on corporate machines. Browsers are rarely run from a share, and a user who does can still run `omnisnap` against a local copy.
+- **The name.** A new `winName(p string) string` turns a Windows path into discovery's absolute slash name: `C:\x` becomes `C:/x`, as today; `\\server\share\x` and `//server/share/x` become `UNC:/server/share/x`; the long-path forms `\\?\C:\x` and `\\?\UNC\server\share\x` become `C:/x` and `UNC:/server/share/x`. A device path (`\\.\...`), or a UNC path with no server or no share, gives `""`, which finds nothing. `executableWindows` and the cache source's `LOCALAPPDATA` (`internal/discovery/cache.go`) use it instead of `strings.ReplaceAll`. `UNC:` can never be a folder on a drive, since `:` is not allowed in a Windows file name, so the name is never confused with a path on the current drive. `resolve` and `rel` keep it as it is (`path.Clean("/UNC:/server/share/x")`).
+- **The file system.** `driveFS.local` maps `UNC:/server/share/rest` to `\\server\share\rest`, rejecting an empty server or share and the same characters it rejects after a drive (`:` and `\`). A symlink target that is a UNC path comes back from `ReadLink` as `/UNC:/server/share/...`, as a drive target comes back as `/C:/...`.
+- **The time budget.** Every `driveFS` call on a `UNC:` name goes through a `uncGate` (a new `internal/discovery/uncgate.go`, with no build tag, so its logic is tested on every OS): each call waits at most `uncTimeout` (100 ms); a server whose call timed out is not asked again in that discovery; and the waits on all shares together stop at `uncBudget` (200 ms), after which every share call gives up at once. A call that gives up returns an error, so the browser counts as not found. The operating system's call goes on in its goroutine until SMB returns; the gate only stops waiting for it. Each `Find` gets a new gate (`platformDefaults`), and a zero `driveFS{}` (tests of `local`) has none and calls straight through.
+- **What is reported.** The executable keeps the form it was found in (`lookPathWindows` joins the `PATH` entry as written, and an `App Paths` value is used as given), so `process` launches it as the user wrote it. `fileVersionOf` reads VERSIONINFO only for a file that was already found in time; registry values are not checked for existence, as today.
 
-The unit cases go in `internal/discovery/windows_test.go`, which runs on every OS on fake trees (`winTree`, `findWindows`), not only in `drivefs_windows_test.go` as B14 suggested. The fake tree holds `server/share/bin/chrome.exe`, exactly where today's code wrongly looks, so the test fails before the fix on any OS. `TestDriveFSLocal` keeps its cases.
+The 300 ms discovery budget then holds with a dead share on `PATH`: the first lookup on its server costs at most 100 ms, the rest cost nothing, and no number of dead servers costs more than 200 ms.
+
+*Alternative:* skip UNC paths without network access (this decision as proposed, the recommendation). Not taken: the owner wants a browser on a share to be found. *Alternative:* one timeout per lookup with no memo and no budget. Rejected: nine catalog names on one dead `PATH` entry would wait nine times.
+
+The unit cases go in `internal/discovery/windows_test.go`, which runs on every OS on fake trees (`winTree`, `findWindows`), and in a new `uncgate_test.go`. A Windows-only test in `drivefs_windows_test.go` reads a real share, the runner's own administrative share `\\localhost\C$`, and skips when it cannot be reached.
 
 ## Risks / Trade-offs
 
@@ -87,7 +91,8 @@ The unit cases go in `internal/discovery/windows_test.go`, which runs on every O
 - [`uninstall` removes the `install-*` directory of an install running at the same moment] → that install fails at unpack or move with a clear error, and leaves no marker, so nothing half-installed is listed. Running `uninstall` during an `install` was never supported.
 - [`nearestExisting` crosses a mount point] → the cache path is under the user's home or `%LOCALAPPDATA%`, and nothing mounts there during an install. The worst case is the check measuring the wrong disk, which is today's behaviour on a first install, minus the check.
 - [Removing a marker-less version directory removes something the user put there by hand] → the directory is Omnisnap's own cache (`<cache>/firefox/<version>/`), documented as such. `uninstall` already removes all of `firefox/`.
-- [A user does run a browser from a network share] → it is no longer looked up from the wrong drive, but it is not found either. `SPEC-discovery.md` and `docs/internals/Discovery.md` say so.
+- [A share answers slowly but does answer] → a lookup slower than 100 ms counts as not found, and the server is not asked again in that run. A browser on a slow share can then be missing from one run and present in the next. `SPEC-discovery.md` and `docs/internals/Discovery.md` say so; the bound is two constants.
+- [A share's call outlives discovery] → its goroutine waits for SMB in the background and is dropped when it returns. At most one per server is started before the server is marked dead, so a run leaks a handful at worst, for the SMB timeout.
 
 ## Migration Plan
 
@@ -97,4 +102,4 @@ The unit cases go in `internal/discovery/windows_test.go`, which runs on every O
 
 ## Open Questions
 
-- **B14: skip network shares, or support them?** The owner decides. Recommendation: skip (decision 4), since a share on `PATH` can block discovery for the SMB timeout and browsers are rarely run from one. If the owner wants support, the `windows-path-discovery` delta changes from "skipped" to "read from the share", decision 4 is replaced by the UNC name scheme above, and tasks 4.2 and 4.3 change to implement and test it (task 4.1 records the answer), with a timeout on share lookups.
+- **B14: skip network shares, or support them?** Answered by the owner on 2026-11-30: support them (task 4.1). Decision 4 is rewritten for it, with a time budget on share lookups.

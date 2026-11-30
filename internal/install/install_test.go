@@ -5,7 +5,9 @@ import (
 	"context"
 	"crypto/sha512"
 	"encoding/hex"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -104,6 +106,11 @@ func TestInstallVerifiesAndUnpacks(t *testing.T) {
 	if _, err := os.Stat(res.Executable); err != nil {
 		t.Fatalf("executable: %v", err)
 	}
+	for _, n := range dirNames(t, res.Dir) {
+		if strings.Contains(n, ".tmp-") {
+			t.Errorf("the version directory holds the marker's temp file %s", n)
+		}
+	}
 	if len(logged) == 0 || !strings.Contains(logged[0], "999.0") {
 		t.Errorf("download notice %v; want the version and size", logged)
 	}
@@ -131,6 +138,108 @@ func TestInstallVerifiesAndUnpacks(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(cache, p)); !os.IsNotExist(err) {
 			t.Errorf("%s survived uninstall", p)
 		}
+	}
+}
+
+// A version directory holding the browser without a valid marker, as a kill
+// between the move and the marker leaves it, is not "already installed": it
+// is replaced, and the marker written (B11).
+func TestInstallReplacesADirectoryWithoutMarker(t *testing.T) {
+	srv, _, _, fx := fakeRelease(t)
+	for _, c := range []struct {
+		name   string
+		marker string // "" = none
+	}{
+		{"no marker", ""},
+		{"a truncated marker", `{"version":`},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			cache := t.TempDir()
+			dir := versionDir(cache, "999.0")
+			exe := executablePath(dir)
+			if err := os.MkdirAll(filepath.Dir(exe), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(exe, []byte("left by a killed install"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if c.marker != "" {
+				if err := os.WriteFile(filepath.Join(dir, sourceFile), []byte(c.marker), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			res, err := Firefox(context.Background(), Options{Version: "999.0", Cache: cache, Base: srv.URL + "/", Key: fx.key})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if res.Already {
+				t.Fatal("a directory without a valid marker was reported as already installed")
+			}
+			if s, ok := readSource(dir); !ok || s.Version != "999.0" {
+				t.Errorf("marker after the install = %+v, %v; want version 999.0", s, ok)
+			}
+			if got := Installed(cache); len(got) != 1 || got[0].Version != "999.0" {
+				t.Errorf("Installed = %+v; want 999.0", got)
+			}
+			if b, _ := os.ReadFile(exe); string(b) == "left by a killed install" {
+				t.Error("the old executable was kept")
+			}
+		})
+	}
+}
+
+// A marker write that fails part-way leaves neither a half marker nor its
+// temp file (B11).
+func TestWriteSourceIsAtomic(t *testing.T) {
+	old := writeMarker
+	defer func() { writeMarker = old }()
+	writeMarker = func(w io.Writer, b []byte) error {
+		_, _ = w.Write(b[:len(b)/2])
+		return errors.New("disk full")
+	}
+	dir := t.TempDir()
+	if err := writeSource(dir, Source{Version: "999.0", Channel: Release}); err == nil {
+		t.Fatal("writeSource succeeded with a failing write")
+	}
+	if names := dirNames(t, dir); len(names) != 0 {
+		t.Errorf("left %v after a failed marker write; want nothing", names)
+	}
+}
+
+// dirNames lists dir's entries.
+func dirNames(t *testing.T, dir string) []string {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, e := range entries {
+		out = append(out, e.Name())
+	}
+	return out
+}
+
+// What a killed install leaves, a version directory without a marker and an
+// install-* temporary directory, is listed by Leftovers and removed by
+// Uninstall (B11).
+func TestUninstallRemovesLeftovers(t *testing.T) {
+	cache := t.TempDir()
+	orphan, tmp := versionDir(cache, "999.0"), filepath.Join(cache, "install-123")
+	for _, d := range []string{filepath.Join(orphan, "firefox"), filepath.Join(tmp, "firefox")} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := Leftovers(cache)
+	if len(got) != 2 || got[0] != orphan || got[1] != tmp {
+		t.Errorf("Leftovers = %q; want [%q %q]", got, orphan, tmp)
+	}
+	if err := Uninstall(cache); err != nil {
+		t.Fatal(err)
+	}
+	if names := dirNames(t, cache); len(names) != 0 {
+		t.Errorf("left %v after Uninstall; want nothing", names)
 	}
 }
 
@@ -294,6 +403,56 @@ func TestInstallRefusesLowDisk(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// On a first install the cache does not exist yet: the check measures its
+// nearest existing parent instead of skipping (B10), and the refusal still
+// comes before anything is written.
+func TestInstallRefusesLowDiskOnAFirstInstall(t *testing.T) {
+	srv, _, _, fx := fakeTarRelease(t)
+	old := freeDisk
+	defer func() { freeDisk = old }()
+	root := t.TempDir()
+	cache := filepath.Join(root, "a", "b", "c")
+	var measured []string
+	freeDisk = func(dir string) (uint64, error) {
+		measured = append(measured, dir)
+		return 1, nil
+	}
+	_, err := Firefox(context.Background(), Options{Version: "999.0", Cache: cache, Base: srv.URL + "/", Key: fx.key})
+	if err == nil || !strings.Contains(err.Error(), "installing this Firefox needs about") {
+		t.Fatalf("err = %v; want the low-disk refusal", err)
+	}
+	if len(measured) != 1 || measured[0] != root {
+		t.Errorf("free space measured at %q; want [%q]", measured, root)
+	}
+	if _, err := os.Stat(filepath.Join(root, "a")); !os.IsNotExist(err) {
+		t.Errorf("the refused install wrote under the missing cache: %v", err)
+	}
+}
+
+func TestNearestExisting(t *testing.T) {
+	tmp := t.TempDir()
+	root := filepath.VolumeName(tmp) + string(filepath.Separator)
+	for _, c := range []struct {
+		name, dir, want string
+	}{
+		{"an existing directory", tmp, tmp},
+		{"three missing levels", filepath.Join(tmp, "a", "b", "c"), tmp},
+		{"missing up to the volume root", filepath.Join(root, "omnisnap-missing-7f3a", "a", "b"), root},
+	} {
+		if got := nearestExisting(c.dir); got != c.want {
+			t.Errorf("%s: nearestExisting(%q) = %q; want %q", c.name, c.dir, got, c.want)
+		}
+	}
+}
+
+// The real free-space reading works for a cache that does not exist yet.
+func TestFreeBytesOfAMissingCache(t *testing.T) {
+	free, err := freeBytes(nearestExisting(filepath.Join(t.TempDir(), "x", "y")))
+	if err != nil || free == 0 {
+		t.Errorf("freeBytes = %d, %v; want a positive number", free, err)
 	}
 }
 

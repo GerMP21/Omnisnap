@@ -109,8 +109,8 @@ func runUninstall(ctx context.Context, r *reporter, e env, args []string) int {
 		r.fatal(err)
 		return ExitInternal
 	}
-	installed := install.Installed(cache)
-	if len(installed) == 0 {
+	installed, leftovers := install.Installed(cache), install.Leftovers(cache)
+	if len(installed) == 0 && len(leftovers) == 0 && !install.HasDownloads(cache) {
 		fmt.Fprintln(r.out, "no Firefox installed by omnisnap")
 		return ExitOK
 	}
@@ -118,7 +118,14 @@ func runUninstall(ctx context.Context, r *reporter, e env, args []string) int {
 		r.fatal(err)
 		return ExitInternal
 	}
-	fmt.Fprintf(r.out, "removed %d Firefox build(s) from %s\n", len(installed), cache)
+	switch {
+	case len(leftovers) > 0:
+		fmt.Fprintf(r.out, "removed %d Firefox build(s) and %d leftover(s) of an interrupted install from %s\n", len(installed), len(leftovers), cache)
+	case len(installed) > 0:
+		fmt.Fprintf(r.out, "removed %d Firefox build(s) from %s\n", len(installed), cache)
+	default:
+		fmt.Fprintf(r.out, "removed the unfinished downloads from %s\n", cache)
+	}
 	return ExitOK
 }
 

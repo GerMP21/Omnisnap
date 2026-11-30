@@ -151,7 +151,7 @@ The read-only audit of every document at `44d8299` found these before the stable
   - `:40`, Upgrading: add `version: v0.2.0` for those who pass it, and the `report-comment.yml@v0.2.0` ref in a copied `fork-comment.yml`.
   - `:26`: add `report.yml`'s new `artifact-prefix` input.
   - `:14`: a file at an existing schema URL only ever gains optional fields. Mention the capture schema's new `nt` and `sr` fields.
-  - `:28`: on a first install the free-space check is still skipped (B10).
+  - `:28`: done by `harden-install` task 2.2 (2026-11-30): the line says the check also runs on a first install from `v0.2.0-rc.6`, so it is no longer "still skipped" (B10).
   - `:3`: rc.1 was retracted, so the candidates were `v0.1.0-rc.2` to `rc.7`.
   - `:34`: on macOS, Safari now captures in the same group as Chrome, Edge and Firefox.
   - `:22`: `omnisnap merge` does not detect a mix of bundles from 0.1.0 candidates and 0.2.0.
