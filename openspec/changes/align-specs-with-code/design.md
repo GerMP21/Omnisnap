@@ -31,7 +31,7 @@ See proposal.md for the motivation and the owner's decisions of 2026-11-29. The 
 ### 1. `omnisnap version`: two lines after an unchanged first line
 
 ```
-omnisnap v0.2.0-rc.6
+omnisnap v0.3.0-rc.1
 schemas: capture/1 host/1 job/1 progress/1 summary/1
 model: trained 2026-11-19, 82 features, gbdt.json sha256 3f9a0c1e7b2d
 ```
@@ -81,7 +81,7 @@ Warming before the first group keeps the live-browser cap and the lanes untouche
   Left out: Brave's new-tab images, user-agent, WebMCP and P3A components, Chromium's `CertificateRevocation` and `FileTypePolicies`, and Edge's other components (arbitration, entity extraction, language model, sidebar). None of them blocks requests. Edge's `Ad Blocking`, `Edge Data Protection Lists` and `Subresource Filter` hold no versioned manifest. On Linux, Edge records `components: []`, which matches its 0 blocked requests (SPEC-branded). The Windows layout of `Trust Protection Lists` is unmeasured.
 - **Per-engine profile.** `launch` reports how it started each engine through an optional interface on the engine (`interface{ Profile() (schema.Profile, []schema.Component) }`). `blinkEngine` implements it, and the fakes do not, so they stay `fresh`. `restartable` keeps the value across a crash relaunch. `writeBundle` gets the engine's profile from the plan (`p.profiles[id]`) instead of the single `profile` variable. The rule is: `warm` if a template was copied, else `neutral` if the job is neutral, else `fresh`.
 - **Schema.** `host.schema.json`'s `$defs/engine` gains `components`, an optional array of `{name, version}` with both strings required. `schema.HostEngine` gains `Components []Component` with `json:"components,omitempty"`. `summary.json`'s `hosts` reference the host schema, so they carry it too. The result's `engine.profile` enum already has `warm`.
-- **`--neutral` with an existing template.** The launch is unchanged in rc.6 (B21), so a warmed Brave under `--neutral` still runs from its template. It is labelled `warm`, the true label, not `neutral`. Open Question 3 asks the owner to confirm this, because `release-v0-2-0` task 5.3 words the v0.2.0 docs as "`--neutral` only records `profile: neutral`".
+- **`--neutral` with an existing template.** The launch is unchanged in v0.3.0-rc.1 (B21), so a warmed Brave under `--neutral` still runs from its template. It is labelled `warm`, the true label, not `neutral`. Open Question 3 asks the owner to confirm this, because `release-v0-3-0` task 5.3 words the v0.3.0 docs as "`--neutral` only records `profile: neutral`".
 
 ### 4. Background images: a capture flag, then the same SSIM with text painted out
 
@@ -150,7 +150,7 @@ Each is an edit to a file in `specs/`, made in tasks group 9. "Now real" marks t
 | SPEC-drivers:92 Safari | Close it: `internal/drivers/classic` drives safaridriver, and `conformance_webkit_darwin_test.go` runs on macos-latest in `ci.yml` (`OMNISNAP_EXPECT_ENGINES=blink,gecko,safari`). Line 72, WebKit's viewport: Decision 8. |
 | SPEC-branded:17 auto-warm | Now real (Decision 2). Describe the notice, the `warm` event, the failure rule and the neutral rule. Replace "wait until the blocking components report ready" with the fixed settle the code uses. Answer the open question on CI with the outcome of Open Question 1. |
 | SPEC-branded:20 filter-list versions | Now real (Decision 3): `engines[].components`, and the profile `warm`. |
-| SPEC-branded project structure `neutral.go` | Not this change: `implement-neutral-profile` adds it, and `release-v0-2-0` task 5.3 rewords `--neutral`. |
+| SPEC-branded project structure `neutral.go` | Not this change: `implement-neutral-profile` adds it, and `release-v0-3-0` task 5.3 rewords `--neutral`. |
 | SPEC-wrappers:45, :63, :73, criterion 3, generated types | The types are hand-written (B27, owner). A test compares their field names with `summary.schema.json` (change `fix-audit-code-bugs`). Drop `packages/types/` and the drift check. |
 | SPEC-wrappers:25 `engines: ['chrome','firefox','webkit']` | Now valid (Decision 5). Keep it. |
 | SPEC-merge:52 | Drop "(Two of the three are reachable today …)". |
@@ -166,7 +166,7 @@ Each is an edit to a file in `specs/`, made in tasks group 9. "Now real" marks t
 | SPEC-ci-action:7 | "Ubuntu, Windows and macOS by default (`macos: every`); `labelled` or `never` limits macOS". |
 | SPEC-ci-action:184 | The Safari smoke test is done: green on macos-latest on 2026-11-19 (`safari-smoke.yml`, and `e2e-action.yml` runs macos-latest). |
 
-Left to other changes, and named there: CAPABILITY-MAP's "v1" and SPEC-ci-action:202's rc.5 log (`release-v0-2-0` 5.2), CONVENTIONS:121's retract rule (5.1), SPEC-branded:30 `--neutral` (5.3), and every nice-to-have spec finding (`polish-specs`). Where this change edits a section that `polish-specs` also edits (SPEC-triage's and SPEC-appearance-diff's project-structure lines), this change writes the KB and appearance file lists, and `polish-specs` keeps the rest.
+Left to other changes, and named there: CAPABILITY-MAP's "v1" and SPEC-ci-action:202's rc.5 log (`release-v0-3-0` 5.2), CONVENTIONS:121's retract rule (5.1), SPEC-branded:30 `--neutral` (5.3), and every nice-to-have spec finding (`polish-specs`). Where this change edits a section that `polish-specs` also edits (SPEC-triage's and SPEC-appearance-diff's project-structure lines), this change writes the KB and appearance file lists, and `polish-specs` keeps the rest.
 
 ### 10. How users hear about the network access
 
@@ -174,7 +174,7 @@ Three places, all in this change:
 
 1. The notice at warm time (Decision 2).
 2. `README.md:243` and `docs/quickstart.md:57` and `:115`: "`install firefox` downloads only when you run it. A run that includes Brave or Edge visits example.com and wikipedia.org once per browser every 7 days, or after a major version change, to warm it, unless the job is neutral." Plus the opt-out, if Open Question 1 adds one.
-3. The rc.6 release notes (task 10.2 hands the lines to `release-v0-2-0`).
+3. The v0.3.0-rc.1 release notes (task 10.2 hands the lines to `release-v0-3-0`).
 
 `README.md:236-239` ("from a prepared profile (`omnisnap warm brave`)") changes to say the profile is prepared on first use, and that `omnisnap warm` rebuilds it now.
 
@@ -183,15 +183,15 @@ Three places, all in this change:
 - [A run reaches the network on its own, against "Nothing leaves the machine" and the quickstart's privacy line] → No page content or result is sent. The two pages are fixed public sites, and the request happens at most once per browser every 7 days. The notice names them every time, and the docs and specs say so (Decision 10). A neutral job never warms, and Open Question 1 proposes an explicit opt-out.
 - [The Action's Windows and macOS jobs get about 20-40 s slower, and outbound traffic, because Edge is discovered and starts there] → Open Question 1: the recommendation is that the Action does not warm. The measured value is low: Edge blocked 0 requests headless and headed (SPEC-branded), and Edge is not claimed for `blockedBy`. Task 2.6 records the warm's wall time on a runner either way.
 - [Background images add Report causes on real sites, and the model was trained without them] → Its scores are only a ranking. The tier stays rule-based. Text and nested graphics are painted out, gradients are excluded, and the controls gate (0 appearance causes on every control page in every engine) is checked live in task 4.6. If a control fails, the fallback is to compare only `bg` elements with no own-text descendants, and the result is recorded in that task.
-- [`extract.js` changes, so every capture after rc.6 differs from the spike's] → Only one optional field is added, and only on elements with a `url()` background. Geometry is untouched, `TestGoldenGeometry` stays green, and the spike copy changes in the same commit (CONVENTIONS). `fix-selector-and-triage-noise` (B12) also edits `extract.js`. Whichever lands second rebases and regenerates `SHA256SUMS`.
+- [`extract.js` changes, so every capture after v0.3.0-rc.1 differs from the spike's] → Only one optional field is added, and only on elements with a `url()` background. Geometry is untouched, `TestGoldenGeometry` stays green, and the spike copy changes in the same commit (CONVENTIONS). `fix-selector-and-triage-noise` (B12) also edits `extract.js`. Whichever lands second rebases and regenerates `SHA256SUMS`.
 - [A KB move that silently changes one explanation string] → The parity test compares full structs over every golden cause and over a boundary table. The legacy matcher stays in a test file.
 - [The component scan names the wrong directories on another OS or a newer Brave] → The scan is a per-browser allow-list. A missing directory is skipped, and an empty `components` is valid. Task 3.1 measures it on Linux, and the Windows `branded-blocked` CI artifact run records a second OS.
 - [A user's job file says `webkit` and a bundle from rc.5 says the engine was "not installed"; mixing them in `merge`] → `merge` groups by the resolved ids, and the rc.5 bundle has no WebKit results, so nothing collides.
-- [Several changes edit the same spec and wiki pages for rc.6 (`fix-audit-code-bugs`, `polish-specs`, `update-wiki-from-code`, `release-v0-2-0` 5.3)] → Each task names its lines. The wiki pages this change touches are updated here (rule 7). `update-wiki-from-code` then checks them against the rc.6 tag.
+- [Several changes edit the same spec and wiki pages for v0.3.0-rc.1 (`fix-audit-code-bugs`, `polish-specs`, `update-wiki-from-code`, `release-v0-3-0` 5.3)] → Each task names its lines. The wiki pages this change touches are updated here (rule 7). `update-wiki-from-code` then checks them against the v0.3.0-rc.1 tag.
 
 ## Migration Plan
 
-- Lands on `dev` as its own pull request. It ships in `v0.2.0-rc.6` with the other rc.6 changes, and `release-v0-2-0` tags it. The stable is then cut from rc.6.
+- Lands on `dev` as its own pull request. It ships in `v0.3.0-rc.1` with the other v0.3.0-rc.1 changes, and `release-v0-3-0` tags it. The stable is then cut from v0.3.0-rc.1.
 - Nothing to migrate. Old bundles validate against the edited `1.json` schemas, and old templates (no `omnisnap-template.json`) keep working with no `components`. Old captures have no `bg`, so their comparisons do not change.
 - Rollback: a revert of the change's commits. A template written with the metadata file still works with an older binary, which sees one extra file in the template and copies it into the profile, and the browser ignores it.
 
@@ -208,7 +208,7 @@ These are owner decisions. The tasks follow the recommendation, and the task nam
 
    Why: hosted runners start Edge, whose blocking was never measured above 0. Warming would cost every pull request run 20-40 s on two OSes and send requests to two third-party sites from the consumer's CI, for no measured effect. Tasks 2.5 and 2.6.
 2. **Does the owner's decision on background images also approve the `extract.js` change it needs?** CONVENTIONS: changing an injected script is "ask first", and the spike's copy has to change too. Recommendation: yes, with `url()` images only and gradients excluded until task 4.4 measures them. Task 4.1.
-3. **Under `--neutral`, a branded browser with an existing template is labelled `warm`.** In rc.6 the launch still uses the template (B21 is `0.3.0`), so `warm` is the true label. That reverses `release-v0-2-0` task 5.3's wording ("`--neutral` only records `profile: neutral`"). Recommendation: confirm, and reword 5.3 as "`--neutral` records `profile: neutral` for engines started without a template, and stops a run from warming". The alternative is to skip the template under `--neutral` in rc.6, which is half of B21. Tasks 3.4 and 10.2.
+3. **Under `--neutral`, a branded browser with an existing template is labelled `warm`.** Until `implement-neutral-profile` lands (B21, in the same candidate `v0.3.0-rc.1` since 2026-11-30), the launch still uses the template, so `warm` is the true label. That reverses `release-v0-3-0` task 5.3's wording ("`--neutral` only records `profile: neutral`"). Recommendation: confirm, and reword 5.3 as "`--neutral` records `profile: neutral` for engines started without a template, and stops a run from warming". The alternative is to skip the template under `--neutral` in v0.3.0-rc.1, which is half of B21. Tasks 3.4 and 10.2.
 4. **May the dev validator import `santhosh-tekuri/jsonschema/v6` outside tests?** It is already in `go.mod`, but CONVENTIONS and SPEC-bundle-schema approve it as test-only. Recommendation: yes, for `internal/schema/cmd/validate` only, with the `go list -deps ./cmd/omnisnap` test as the guard. No new module is needed. Task 7.1.
-5. **`release-v0-2-0` task 5.3's "Engine id `webkit`" and "Network access" bullets are overtaken.** Recommendation: drop the `webkit` bullet, since the alias makes the examples right and Decision 5 edits the `engineId` description. Fold the network bullet into Decision 10's wording, because this change edits the same README and quickstart lines. That edit belongs to `release-v0-2-0`, so the owner makes it or approves it. Task 10.2.
+5. **`release-v0-3-0` task 5.3's "Engine id `webkit`" and "Network access" bullets are overtaken.** Recommendation: drop the `webkit` bullet, since the alias makes the examples right and Decision 5 edits the `engineId` description. Fold the network bullet into Decision 10's wording, because this change edits the same README and quickstart lines. That edit belongs to `release-v0-3-0`, so the owner makes it or approves it. Task 10.2.
 6. **Deferrable:** should `omnisnap version` also print the KB's revisions (a fourth line, additive), and should Opera and Vivaldi auto-warm? Neither affects this change's specs. Recommendation: neither for now.

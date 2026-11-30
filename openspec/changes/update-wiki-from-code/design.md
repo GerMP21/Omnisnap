@@ -12,7 +12,7 @@ See proposal.md for why. What shapes the approach:
   - the sidebar links every page.
 
   It cannot tell whether a sentence is still true. That is rule 7 in `CONTRIBUTING.md`: a change updates every page that describes what it touched.
-- **rc.6 changes code that these pages describe.** `align-specs-with-code` (version output, auto-warm, filter-list versions, background-image SSIM, the `webkit` alias, the KB in `assets/kb/`, `internal/schema/cmd/validate`), `fix-audit-code-bugs` (B22 to B27), `fix-lab-labels`, `fix-selector-and-triage-noise`, `harden-install` and `harden-release-self-tests` each update their own pages under rule 7. This change covers what was already wrong at `44d8299`, plus the areas nobody checked, and runs last.
+- **v0.3.0-rc.1 changes code that these pages describe.** `align-specs-with-code` (version output, auto-warm, filter-list versions, background-image SSIM, the `webkit` alias, the KB in `assets/kb/`, `internal/schema/cmd/validate`), `fix-audit-code-bugs` (B22 to B27), `fix-lab-labels`, `fix-selector-and-triage-noise`, `harden-install` and `harden-release-self-tests` each update their own pages under rule 7. This change covers what was already wrong at `44d8299`, plus the areas nobody checked, and runs last.
 - **Observed at `44d8299`:**
   - `defaultMaxBrowsers = 3` and the `--max-browsers` flag are in `internal/cli/options.go`, and the groups are in `runJob` (`run.go`). `groups_test.go` tests them.
   - `signals_windows.go` returns only `os.Interrupt`, and SIGTERM and SIGHUP are in `signals_unix.go`.
@@ -39,21 +39,21 @@ See proposal.md for why. What shapes the approach:
 ## Goals / Non-Goals
 
 **Goals:**
-- Every sentence on the touched pages that names a file, function, flag, test, threshold, number or CI step can be traced to the code or a run at the rc.6 tag.
+- Every sentence on the touched pages that names a file, function, flag, test, threshold, number or CI step can be traced to the code or a run at the v0.3.0-rc.1 tag.
 - The seven areas the audit did not cover have been checked, each with a recorded result.
 
 **Non-Goals:**
 - Changing code, workflows or tests, even where a check finds the code wrong (decision 3).
-- Pages a rc.6 code change rewrites under rule 7, beyond the final check.
+- Pages a v0.3.0-rc.1 code change rewrites under rule 7, beyond the final check.
 - Restructuring pages or the sidebar. Edits stay at the sentence and table-row level.
 
 ## Decisions
 
 ### 1. The change runs last, and each fix re-checks its claim first
 
-The tasks are applied after every other rc.6 change has merged into `dev`, just before `release-v0-2-0` tags `v0.2.0-rc.6`. Each task starts by re-reading the code it cites, because an rc.6 change may already have fixed the sentence (rule 7) or changed the code under it. A task whose finding is gone records "already fixed by `<change>`" in its line and edits nothing. This avoids two changes editing the same row and keeps the record honest.
+The tasks are applied after every other v0.3.0-rc.1 change has merged into `dev`, just before `release-v0-3-0` tags `v0.3.0-rc.1`. Each task starts by re-reading the code it cites, because an v0.3.0-rc.1 change may already have fixed the sentence (rule 7) or changed the code under it. A task whose finding is gone records "already fixed by `<change>`" in its line and edits nothing. This avoids two changes editing the same row and keeps the record honest.
 
-*Alternative:* land the today's-drift fixes now and only the final check at the end. Rejected: the pages change again in rc.6 (CLI-and-Orchestration, Capture-Pipeline, Release-Process, Triage, Branded-Browsers, Repository-Layout), so early edits would conflict with those changes. The owner also asked for this change to run last.
+*Alternative:* land the today's-drift fixes now and only the final check at the end. Rejected: the pages change again in v0.3.0-rc.1 (CLI-and-Orchestration, Capture-Pipeline, Release-Process, Triage, Branded-Browsers, Repository-Layout), so early edits would conflict with those changes. The owner also asked for this change to run last.
 
 ### 2. A coverage check reads the code and compares claim by claim, and its result is recorded
 
@@ -75,14 +75,14 @@ The exit-code-2 rows in CLI-and-Orchestration and Architecture take the meaning 
 
 ## Risks / Trade-offs
 
-- [The rc.6 changes run late, and this change squeezes the tag] → Group 1's tasks are small and independent. Task 4.1, the final check, can start as soon as the last code change merges. A task whose page an unmerged change still rewrites waits for that change. The rest go ahead.
+- [The v0.3.0-rc.1 changes run late, and this change squeezes the tag] → Group 1's tasks are small and independent. Task 4.1, the final check, can start as soon as the last code change merges. A task whose page an unmerged change still rewrites waits for that change. The rest go ahead.
 - [A coverage check needs a run artifact that has expired (Website's hero, from run 46175620749)] → Use the newest release run's `omnisnap-merged` artifact instead, and update the page to cite that run. If the numbers changed, the hero SVG in `site/index.html` is out of date too. That is a site edit, outside this change, and it goes to `update-records-and-user-docs` or the backlog.
-- [New links point at files that exist on `dev` but not yet on `main`] → `test/internals` checks the working tree, and `wiki.yml` publishes only from `main`, so the pages and the files they link reach `main` together in the rc.6 merge.
+- [New links point at files that exist on `dev` but not yet on `main`] → `test/internals` checks the working tree, and `wiki.yml` publishes only from `main`, so the pages and the files they link reach `main` together in the v0.3.0-rc.1 merge.
 
 ## Migration Plan
 
-Docs only. It merges into `dev` last before `v0.2.0-rc.6`. `wiki.yml` republishes the GitHub Wiki when `dev` reaches `main`. Rollback is a revert, and the next publish mirrors it.
+Docs only. It merges into `dev` last before `v0.3.0-rc.1`. `wiki.yml` republishes the GitHub Wiki when `dev` reaches `main`. Rollback is a revert, and the next publish mirrors it.
 
 ## Open Questions
 
-- **Code bugs a coverage check finds: rc.6, or after `v0.2.0`?** Decision 3 puts them in the backlog. Whether one of them is worth a code change in rc.6 is the owner's call, item by item. Recommendation: none goes into rc.6 unless it misleads users or breaks a gate. The candidate already carries the owner's seven spec-driven code changes and B22 to B27.
+- **Code bugs a coverage check finds: v0.3.0-rc.1, or after `v0.3.0`?** Decision 3 puts them in the backlog. Whether one of them is worth a code change in v0.3.0-rc.1 is the owner's call, item by item. Recommendation: none goes into v0.3.0-rc.1 unless it misleads users or breaks a gate. The candidate already carries the owner's seven spec-driven code changes and B22 to B27.

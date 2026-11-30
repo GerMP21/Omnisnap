@@ -51,12 +51,12 @@
 ## 6. Candidate v0.2.0-rc.5
 
 - [x] 6.1 Bump every version string from `v0.2.0-rc.4` to `v0.2.0-rc.5` (Release-Process step 1) and write `docs/release-notes/v0.2.0-rc.5.md` describing the redesign. Verify: `git grep -n 'rc\.4'` shows only history (release notes, OpenSpec records), and the version tests pass.
-- [x] 6.2 Update `openspec/changes/release-v0-2-0/tasks.md`: add the rc.5 candidate task, and move task 4.2's checks from rc.4 to rc.5. Verify: `openspec validate release-v0-2-0 --strict` passes.
+- [x] 6.2 Update `openspec/changes/release-v0-3-0/tasks.md`: add the rc.5 candidate task, and move task 4.2's checks from rc.4 to rc.5. Verify: `openspec validate release-v0-3-0 --strict` passes.
 - [ ] 6.3 Give the owner the commit message, plus the PR title and body with the screenshots. After the owner merges and tags `v0.2.0-rc.5`, check the release run and the live site. Verify: the release run is green, omnisnap.org serves the new pages, and every check from 5.2 and 5.3 holds on the live site.
-  - 2026-11-28 (History ZANZIBAR-84): PR #26 merged, `v0.2.0-rc.5` tagged; release run 46197887129 green; omnisnap.org serves the redesigned pages; the live pages checked with axe and screenshots, with no sideways scroll (`release-v0-2-0` task 3.9). Still open: the live HTML carries Cloudflare Web Analytics' beacon, injected by the account, so the 'Nothing is loaded from third parties' check from 5.3 fails on the live site. The owner keeps the beacon (2026-11-28, ZANZIBAR-86); the requirement gets reworded before this task closes.
+  - 2026-11-28 (History ZANZIBAR-84): PR #26 merged, `v0.2.0-rc.5` tagged; release run 46197887129 green; omnisnap.org serves the redesigned pages; the live pages checked with axe and screenshots, with no sideways scroll (`release-v0-3-0` task 3.9). Still open: the live HTML carries Cloudflare Web Analytics' beacon, injected by the account, so the 'Nothing is loaded from third parties' check from 5.3 fails on the live site. The owner keeps the beacon (2026-11-28, ZANZIBAR-86); the requirement gets reworded before this task closes.
 
 ## Workflow follow-up
 
 - Record each finished group in History (project ZANZIBAR) with `log_work`, linked to the redesign feature and decisions.
-- After rc.5 is live and the owner's final review passes, cut `v0.2.0` from rc.5 plus the version bump (`release-v0-2-0`, section 4). A fix found in that review goes into `rc.6`.
+- No stable is cut from rc.5: the owner skipped `v0.2.0` (2026-11-30), and the next release is the candidate `v0.3.0-rc.1`, then `v0.3.0` (`release-v0-3-0`). Task 2.1 and a fix found in the owner's final review go into `v0.3.0-rc.1`.
 - Archive this change once rc.5 is released and its spec deltas are synced to `openspec/specs/website/`.

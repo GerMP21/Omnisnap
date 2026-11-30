@@ -1,6 +1,6 @@
 # Tasks
 
-Every task in groups 1 to 3 edits one spec file (plus, in 1.9 and 2.5, the wiki page that reported the drift). Apply them after `align-specs-with-code` and the other rc.6 code changes have merged (design decision 1). Cite each spot by section and quoted text, since line numbers will have moved (decision 2). The audit's line numbers at `44d8299` are given only to help find the text. Tasks 1.2, 1.6, 1.7, 1.8, 1.9, 2.1 and 2.3 touch no file that `align-specs-with-code` edits, and can go first.
+Every task in groups 1 to 3 edits one spec file (plus, in 1.9 and 2.5, the wiki page that reported the drift). Apply them after `align-specs-with-code` and the other v0.3.0-rc.1 code changes have merged (design decision 1). Cite each spot by section and quoted text, since line numbers will have moved (decision 2). The audit's line numbers at `44d8299` are given only to help find the text. Tasks 1.2, 1.6, 1.7, 1.8, 1.9, 2.1 and 2.3 touch no file that `align-specs-with-code` edits, and can go first.
 
 ## 1. Project tree and module specs
 
@@ -69,14 +69,14 @@ Every task in groups 1 to 3 edits one spec file (plus, in 1.9 and 2.5, the wiki 
   - success criterion 1 and the Linux bullet of "Prepare engines" (audit `:94`): Linux captures with the image's Chrome, Chromium, Edge and Firefox (and WebKitGTK when set up), macOS with Chrome, Edge, Firefox and Safari, and Windows with Chrome, Edge and Firefox (`ci.yml`'s expected lists, `action/action.yml`'s comment, self-test run 46197780696);
   - the source under the `job.workflow_repository` quote: link `https://docs.github.com/en/actions/learn-github-actions/contexts#job-context`, and quote the sentence word for word as the page reads on the day of the edit ("This example reusable workflow uses …"), with that date.
 
-  Leave the objective (`:7`), the Safari smoke line (`:184`) and the decision log (`:202`) to `align-specs-with-code` and `release-v0-2-0` 5.2. Verify: `grep -n pattern .github/workflows/report.yml` matches step 1; `ls .github/workflows | wc -l` matches the count; `grep -rhoE 'uses: [^ ]+' .github/workflows action | sort -u` lists no third-party or `actions/*` action the list leaves out; the quoted sentence is found on the linked page (`curl -s <url> | grep -c 'This example reusable workflow uses'` is at least 1).
+  Leave the objective (`:7`), the Safari smoke line (`:184`) and the decision log (`:202`) to `align-specs-with-code` and `release-v0-3-0` 5.2. Verify: `grep -n pattern .github/workflows/report.yml` matches step 1; `ls .github/workflows | wc -l` matches the count; `grep -rhoE 'uses: [^ ]+' .github/workflows action | sort -u` lists no third-party or `actions/*` action the list leaves out; the quoted sentence is found on the linked page (`curl -s <url> | grep -c 'This example reusable workflow uses'` is at least 1).
 
 ## 4. Check and hand off
 
-- [ ] 4.1 Re-check every spec's "Project structure" against the tree, the lists this change did not edit included: SPEC-cli, SPEC-discovery, SPEC-install, SPEC-branded, SPEC-bundle-schema, SPEC-triage, SPEC-wrappers, SPEC-ci-action and SPEC-website (design decision 3). Fix a path that does not exist and add a non-test source file that is missing, unless another rc.6 change still has that spec open. In that case note it on that change's task instead. Verify: for each spec, every path in its "Project structure" exists (`ls -d`), and the result per spec ("matches" or what was fixed) is recorded in this task's line.
-- [ ] 4.2 Hand off to `release-v0-2-0`: record in its `v0.2.0-rc.6` candidate task that `polish-specs` is merged into `dev`, with the commit. This change tags nothing. Verify: `openspec validate polish-specs --strict` and `go test ./test/internals/` pass, and the `release-v0-2-0` task names this change.
+- [ ] 4.1 Re-check every spec's "Project structure" against the tree, the lists this change did not edit included: SPEC-cli, SPEC-discovery, SPEC-install, SPEC-branded, SPEC-bundle-schema, SPEC-triage, SPEC-wrappers, SPEC-ci-action and SPEC-website (design decision 3). Fix a path that does not exist and add a non-test source file that is missing, unless another v0.3.0-rc.1 change still has that spec open. In that case note it on that change's task instead. Verify: for each spec, every path in its "Project structure" exists (`ls -d`), and the result per spec ("matches" or what was fixed) is recorded in this task's line.
+- [ ] 4.2 Hand off to `release-v0-3-0`: record in its `v0.3.0-rc.1` candidate task that `polish-specs` is merged into `dev`, with the commit. This change tags nothing. Verify: `openspec validate polish-specs --strict` and `go test ./test/internals/` pass, and the `release-v0-3-0` task names this change.
 
 ## Workflow follow-up
 
-- Archive this change after `v0.2.0-rc.6` is tagged. It has no delta specs, so archiving copies nothing into `openspec/specs/`.
+- Archive this change after `v0.3.0-rc.1` is tagged. It has no delta specs, so archiving copies nothing into `openspec/specs/`.
 - If the owner picks a way to keep project-structure lists from drifting (design: Open Questions), it becomes a backlog item, not a task here.

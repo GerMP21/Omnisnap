@@ -97,7 +97,7 @@ The unit cases go in `internal/discovery/windows_test.go`, which runs on every O
 ## Migration Plan
 
 - No persisted state changes. A cache left broken by B11 on any earlier version is repaired by the next `omnisnap install firefox` (the marker-less directory is replaced) or by `omnisnap uninstall firefox` (the leftovers are removed).
-- Rollout: lands on `dev`, ships in `v0.2.0-rc.6` (`release-v0-2-0`). Its gate is the unit jobs on Linux, Windows and macOS and "Install (network)" on `ubuntu-latest` and `windows-latest`, which runs on the pull request because it touches `internal/install/` and `internal/discovery/`.
+- Rollout: lands on `dev`, ships in `v0.3.0-rc.1` (`release-v0-3-0`). Its gate is the unit jobs on Linux, Windows and macOS and "Install (network)" on `ubuntu-latest` and `windows-latest`, which runs on the pull request because it touches `internal/install/` and `internal/discovery/`.
 - Rollback: revert the change. The cache layout and the marker's content are unchanged, so caches written with the change stay readable without it.
 
 ## Open Questions

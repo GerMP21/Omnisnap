@@ -68,7 +68,7 @@ This rests on one invariant, stated in a comment and in SPEC-ground-truth §2: o
 
 ### 4. Repoint the comments that cite the deleted mutant-policy spec
 
-`labels.go:18`, `mutate.go:102`, `label_test.go:271`, `mutate_browsers_test.go:40` (all `internal/groundtruth`) and `internal/pipeline/findings.go:28` cite `specs/SPEC-ground-truth-mutant-policy.md`. That spec was merged into `SPEC-ground-truth.md` §2 and Decisions on 2026-11-28. They are repointed to `SPEC-ground-truth.md` §2 here, because this change edits three of those files. `findings.go` is a comment-only edit in a shipped package. If `update-wiki-from-code` or another rc.6 change repoints them first, the task checks and skips.
+`labels.go:18`, `mutate.go:102`, `label_test.go:271`, `mutate_browsers_test.go:40` (all `internal/groundtruth`) and `internal/pipeline/findings.go:28` cite `specs/SPEC-ground-truth-mutant-policy.md`. That spec was merged into `SPEC-ground-truth.md` §2 and Decisions on 2026-11-28. They are repointed to `SPEC-ground-truth.md` §2 here, because this change edits three of those files. `findings.go` is a comment-only edit in a shipped package. If `update-wiki-from-code` or another v0.3.0-rc.1 change repoints them first, the task checks and skips.
 
 ## Risks / Trade-offs
 
@@ -79,12 +79,12 @@ This rests on one invariant, stated in a comment and in SPEC-ground-truth §2: o
 
 ## Migration Plan
 
-- Lands on `dev` and ships with `v0.2.0-rc.6`. Only `omnisnap-lab` behaves differently, and the `omnisnap` binary is unchanged.
+- Lands on `dev` and ships with `v0.3.0-rc.1`. Only `omnisnap-lab` behaves differently, and the `omnisnap` binary is unchanged.
 - No re-capture is needed. Existing bundles export correctly with the new exporter (decision 3), and new mutants get `"causes": []`.
 - Rollback: revert the change. Old and new `labels.json` files both read under either exporter. The old exporter reads `[]` as labelled with no positives, which is the intended rule.
 
 ## Open Questions
 
 - **B15's shipped-output half.** Duplicate instances, the "Dynamic:" warning's repeated host selectors, and the PR comment merging two Report causes with one title inside one component touch `internal/layoutdiff`, `internal/triage` and the comment renderer, not the lab. Recommendation: split it into its own backlog item, with B15's Status line saying the lab half is done here. It needs a planted or fixture page with a shadow tree to show it, and it changes what users see.
-- **Retraining on the corrected labels.** If task 3.2 shows the label counts move materially (say more than 2% of positive rows), the shipped model was trained on noisy positives. Recommendation: record the numbers, and retrain only with the next planned training run (SPEC-ground-truth "Ask first: shipping a retrained model"). Not in rc.6.
+- **Retraining on the corrected labels.** If task 3.2 shows the label counts move materially (say more than 2% of positive rows), the shipped model was trained on noisy positives. Recommendation: record the numbers, and retrain only with the next planned training run (SPEC-ground-truth "Ask first: shipping a retrained model"). Not in v0.3.0-rc.1.
 - **Where the existing mutant bundles are.** Task 3.2 needs the owner's lab data directory (the bundles `omnisnap-lab dataset --group mut` was run on for the shipped model). Recommendation: the same list `tools/train.py`'s last run used, recorded in that task.

@@ -19,7 +19,7 @@ Measured again on 2026-11-18 with the browser tests in `internal/branded` (Brave
 - **`omnisnap warm <browser>`** builds or rebuilds a template by hand, for any branded Blink browser. It exits 4 when the warm fails.
 - Templates live in the user cache (`<cache>/omnisnap/templates/<browser>-<version>/`); every capture uses a **copy** (`SPEC-process.md`).
 - A template is rebuilt when the browser's major version changes or it is older than 7 days.
-- Filter-list and component versions are recorded in `host.json` and `summary.json`'s `hosts`: a warm scans the profile's component directories (a per-browser table in `internal/branded/components.go`) for each one's highest version and its manifest name, and writes them into the template as `omnisnap-template.json`, which the copy a browser runs from leaves out. An engine that ran from a template has `profile: warm` and `components: [{name, version}]` (`SPEC-bundle-schema.md`); a template warmed before `0.2.0-rc.6` has no `components`.
+- Filter-list and component versions are recorded in `host.json` and `summary.json`'s `hosts`: a warm scans the profile's component directories (a per-browser table in `internal/branded/components.go`) for each one's highest version and its manifest name, and writes them into the template as `omnisnap-template.json`, which the copy a browser runs from leaves out. An engine that ran from a template has `profile: warm` and `components: [{name, version}]` (`SPEC-bundle-schema.md`); a template warmed before `0.3.0-rc.1` has no `components`.
 
 ### Blocked-request attribution
 

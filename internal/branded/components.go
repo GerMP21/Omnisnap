@@ -127,7 +127,7 @@ func writeTemplateMeta(dir string, m templateMeta) error {
 }
 
 // readTemplateMeta reads a template's omnisnap-template.json; ok is false for
-// a template without one (warmed before v0.2.0-rc.6) or with an unreadable one.
+// a template without one (warmed before v0.3.0-rc.1) or with an unreadable one.
 func readTemplateMeta(dir string) (templateMeta, bool) {
 	b, err := os.ReadFile(filepath.Join(dir, process.TemplateMetaFile))
 	if err != nil {

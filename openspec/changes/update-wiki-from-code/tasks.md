@@ -1,6 +1,6 @@
 # Tasks
 
-Apply after every other rc.6 change has merged into `dev` (design decision 1). Each task first re-reads the code it cites. If an rc.6 change already fixed the sentence, the task records "already fixed by `<change>`" and edits nothing. The audit's line numbers are at `44d8299` and only help find the text. After every task, `go test ./test/internals/` passes, and every new repository link is `blob/main` or `tree/main`, with no line anchor, to a path that exists.
+Apply after every other v0.3.0-rc.1 change has merged into `dev` (design decision 1). Each task first re-reads the code it cites. If an v0.3.0-rc.1 change already fixed the sentence, the task records "already fixed by `<change>`" and edits nothing. The audit's line numbers are at `44d8299` and only help find the text. After every task, `go test ./test/internals/` passes, and every new repository link is `blob/main` or `tree/main`, with no line anchor, to a path that exists.
 
 ## 1. Today's drift on the pages the audit flagged
 
@@ -42,7 +42,7 @@ Apply after every other rc.6 change has merged into `dev` (design decision 1). E
 - [ ] 1.6 `Repository-Layout.md`:
   - the `assets/` row: `model/` holds `gbdt.json` (the model the binary evaluates), `gbdt.txt` (embedded, kept for provenance, never read), `gbdt-meta.json` and `fingerprints.json`, plus `kb/` if `align-specs-with-code` added it;
   - the `docs/` row gains `release-notes/` (the hand-written notes `release.yml` puts ahead of GitHub's generated ones; see Release process);
-  - the `tasks/` row: `plan.md` and `todo.md` are "the original plan, written as v1, and its closed task record; its M2 shipped as 0.2.0" (the audit's `AGENTS.md:30` finding; `release-v0-2-0` 5.2 rewords `AGENTS.md` and the capability map);
+  - the `tasks/` row: `plan.md` and `todo.md` are "the original plan, written as v1, and its closed task record; its M2 shipped as 0.3.0" (the audit's `AGENTS.md:30` finding; `release-v0-3-0` 5.2 rewords `AGENTS.md` and the capability map);
   - the `test/` row: the missing comma before `wrappers/`.
 
   Verify: `grep -n 'gbdt' assets/model/embed.go internal/triage/model.go` backs the `assets/` row, `ls docs/release-notes` lists the notes, and `go test ./test/internals/` passes.
@@ -101,16 +101,16 @@ Each task lists every claim in the named section, compares it with the code or r
 
   Verify: `grep -n 'reach = 2000\|math.Max(8, 0.1' internal/triage/consequences.go` and the `probes.js` rules match the text, recorded here.
 
-## 3. Pages rc.6 rewrote
+## 3. Pages v0.3.0-rc.1 rewrote
 
-- [ ] 3.1 For each page an rc.6 code change touched under rule 7, check that the change's own update happened. Run `git diff 44d8299 -- docs/internals/` against `git diff --stat 44d8299 -- internal/ cmd/ tools/ assets/ action/ .github/workflows/ packages/`, and run `grep -rl '<path>' docs/internals/` for every code path in the second list. That covers B22's resume sentence and B25's `--stage` sentence (`Capture-Pipeline`, `Release-Process`), B23's deploy rule (`Release-Process`, `Website`), and the moved bullets in `Appearance-Diff`, `Branded-Browsers` and `Triage`. A page that names changed code and was not updated is fixed here, and its change is named in this task's line. Verify: every code path in the diff maps to a page that was updated or recorded as still true, and the list is recorded here.
+- [ ] 3.1 For each page an v0.3.0-rc.1 code change touched under rule 7, check that the change's own update happened. Run `git diff 44d8299 -- docs/internals/` against `git diff --stat 44d8299 -- internal/ cmd/ tools/ assets/ action/ .github/workflows/ packages/`, and run `grep -rl '<path>' docs/internals/` for every code path in the second list. That covers B22's resume sentence and B25's `--stage` sentence (`Capture-Pipeline`, `Release-Process`), B23's deploy rule (`Release-Process`, `Website`), and the moved bullets in `Appearance-Diff`, `Branded-Browsers` and `Triage`. A page that names changed code and was not updated is fixed here, and its change is named in this task's line. Verify: every code path in the diff maps to a page that was updated or recorded as still true, and the list is recorded here.
 
 ## 4. Final check and hand-off
 
-- [ ] 4.1 Final pass against the rc.6 code, right before the tag. Run `go test ./test/internals/`, and re-run tasks 1.1 to 1.10's Verify commands on the tree that will be tagged. Confirm that `wiki.yml` will publish the pages: the workflow triggers on `docs/internals/**` on `main`. Verify: the test passes, every Verify above still holds, and the commit checked is recorded here.
-- [ ] 4.2 Hand off to `release-v0-2-0`: record in its `v0.2.0-rc.6` candidate task that `update-wiki-from-code` is merged into `dev` and was the last rc.6 change, with the commit. This change tags nothing. Verify: `openspec validate update-wiki-from-code --strict` passes, and the `release-v0-2-0` task names this change.
+- [ ] 4.1 Final pass against the v0.3.0-rc.1 code, right before the tag. Run `go test ./test/internals/`, and re-run tasks 1.1 to 1.10's Verify commands on the tree that will be tagged. Confirm that `wiki.yml` will publish the pages: the workflow triggers on `docs/internals/**` on `main`. Verify: the test passes, every Verify above still holds, and the commit checked is recorded here.
+- [ ] 4.2 Hand off to `release-v0-3-0`: record in its `v0.3.0-rc.1` candidate task that `update-wiki-from-code` is merged into `dev` and was the last v0.3.0-rc.1 change, with the commit. This change tags nothing. Verify: `openspec validate update-wiki-from-code --strict` passes, and the `release-v0-3-0` task names this change.
 
 ## Workflow follow-up
 
-- After `v0.2.0-rc.6` reaches `main`, check that `wiki.yml` ran green and the GitHub Wiki shows the new pages.
-- Archive this change after the rc.6 tag. It has no delta specs.
+- After `v0.3.0-rc.1` reaches `main`, check that `wiki.yml` ran green and the GitHub Wiki shows the new pages.
+- Archive this change after the v0.3.0-rc.1 tag. It has no delta specs.

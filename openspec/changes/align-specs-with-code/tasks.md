@@ -1,6 +1,6 @@
 # Tasks
 
-For `v0.2.0-rc.6` (owner, 2026-11-29). Every group lands its own tests, spec edits and wiki pages (CONTRIBUTING rule 7). Group 9 corrects the specs that no code change makes true. Group 10 hands off to `release-v0-2-0`. Open Questions 1-5 in design.md are owner decisions. The tasks follow the recommendations, and the tasks named there change if the owner decides otherwise.
+For `v0.3.0-rc.1` (owner, 2026-11-29). Every group lands its own tests, spec edits and wiki pages (CONTRIBUTING rule 7). Group 9 corrects the specs that no code change makes true. Group 10 hands off to `release-v0-3-0`. Open Questions 1-5 in design.md are owner decisions. The tasks follow the recommendations, and the tasks named there change if the owner decides otherwise.
 
 ## 1. `omnisnap version` prints the schema and model versions
 
@@ -123,14 +123,14 @@ Each row of design Decision 9 that is not marked "now real". In each task, Verif
 ## 10. Integration and hand-off
 
 - [ ] 10.1 CI on the change's pull request: the unit tests on Linux, Windows and macOS, the conformance job, the `packages` job, and `e2e-action.yml` dispatched by hand. Verify: the run IDs are recorded in this task's line, and `openspec validate align-specs-with-code --strict` passes.
-- [ ] 10.2 Hand off to `release-v0-2-0`'s rc.6 candidate. Do not tag anything here. Give it:
+- [ ] 10.2 Hand off to `release-v0-3-0`'s v0.3.0-rc.1 candidate. Do not tag anything here. Give it:
   - the release-note lines: `omnisnap version`'s new lines; the auto-warm, its network access, the notice and `--no-warm` if added; the `warm` profile and `components`; background images in the graphics check; the `webkit` alias; the KB as data, with no behaviour change; the dev validator;
   - the reconciliation of its task 5.3 bullets ("Engine id `webkit`", "Network access", "`--neutral`"), as design Open Questions 3 and 5 say.
 
-  Verify: `release-v0-2-0`'s tasks name this change in the rc.6 task, and its 5.3 bullets match what shipped here.
+  Verify: `release-v0-3-0`'s tasks name this change in the v0.3.0-rc.1 task, and its 5.3 bullets match what shipped here.
 
 ## Workflow follow-up
 
-- Ships in `v0.2.0-rc.6`. The stable `v0.2.0` is cut from that candidate (`release-v0-2-0`).
-- `update-wiki-from-code` checks every wiki page against the rc.6 tag, including the ones this change edits.
-- Archive the change once `v0.2.0` is out and the rc.6 planted gates have held.
+- Ships in `v0.3.0-rc.1`. The stable `v0.3.0` is cut from that candidate (`release-v0-3-0`).
+- `update-wiki-from-code` checks every wiki page against the v0.3.0-rc.1 tag, including the ones this change edits.
+- Archive the change once `v0.3.0` is out and the v0.3.0-rc.1 planted gates have held.

@@ -1151,4 +1151,4 @@ Tracked in [openspec/changes/archive/2026-11-29-run-self-tests-on-release/tasks.
 Tracked in [openspec/changes/archive/2026-11-29-cap-live-browsers/tasks.md](../openspec/changes/archive/2026-11-29-cap-live-browsers/tasks.md) (moved 2026-11-28).
 
 ## Task 95: Leave the release candidates with `v0.2.0` (backlog B3)
-Tracked in [openspec/changes/release-v0-2-0/tasks.md](../openspec/changes/release-v0-2-0/tasks.md) (moved 2026-11-28).
+Tracked in [openspec/changes/release-v0-3-0/tasks.md](../openspec/changes/release-v0-3-0/tasks.md) (moved 2026-11-28).

@@ -9,7 +9,7 @@ The pre-release review of PR #20 (2026-11-26) and the release review before `v0.
 - **B11.** A kill after the move and before `omnisnap-source.json` is written leaves an install that nothing can see or remove. `install` says "already installed", discovery does not list it, and `uninstall` says nothing is installed.
 - **B14.** A `\\server\share\...` entry on `PATH` is read from the current drive (`\server\share\...`), so discovery silently looks in the wrong place.
 
-The owner put this work into `v0.2.0-rc.6` (2026-11-29), so it ships before the stable `v0.2.0`.
+The owner put this work into `v0.3.0-rc.1` (2026-11-29), so it ships before the stable `v0.3.0`.
 
 ## What Changes
 
@@ -45,7 +45,7 @@ None. The `firefox-install` capability (change `fix-windows-firefox-install`) ke
 - **Dependencies:** none added.
 - **Public surface:** no flag, exit code, schema, event, Action input or wrapper API changes, so it is backward compatible with `v0.2.0-rc.5`.
 - **CI:** the change's pull request touches `internal/install/` and `internal/discovery/`, so "Install (network)" (`.github/workflows/install.yml`) runs on it, on `ubuntu-latest` and `windows-latest`. No workflow file changes.
-- **Docs and specs:** `specs/SPEC-install.md`, `specs/SPEC-discovery.md`, and the developer wiki pages that describe the touched files: `docs/internals/Install.md` and `docs/internals/Discovery.md`, plus any other page `grep -rl` finds (`Architecture.md`, `Repository-Layout.md`, `Testing-and-CI.md`, `Extending-Omnisnap.md` name these packages). `docs/release-notes/v0.2.0.md` and the rc.6 notes name the fixes.
+- **Docs and specs:** `specs/SPEC-install.md`, `specs/SPEC-discovery.md`, and the developer wiki pages that describe the touched files: `docs/internals/Install.md` and `docs/internals/Discovery.md`, plus any other page `grep -rl` finds (`Architecture.md`, `Repository-Layout.md`, `Testing-and-CI.md`, `Extending-Omnisnap.md` name these packages). `docs/release-notes/v0.3.0.md` and the v0.3.0-rc.1 notes name the fixes.
 - **Records:** `tasks/backlog.md` B9, B10, B11 and B14 point their Status lines at this change.
-- **Release:** ships in `v0.2.0-rc.6`, handed to `release-v0-2-0`. This change tags nothing.
+- **Release:** ships in `v0.3.0-rc.1`, handed to `release-v0-3-0`. This change tags nothing.
 - **Out of scope:** a real-time-scanning Windows VM in CI, and the `uninstall --channel` gap (`docs/internals/Install.md`, "Where the code differs from the spec").

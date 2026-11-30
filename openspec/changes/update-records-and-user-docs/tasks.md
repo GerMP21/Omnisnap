@@ -1,6 +1,6 @@
 # Tasks
 
-Groups follow design decision 1. Group 1 can land any time. Group 2 goes after `release-v0-2-0` tasks 5.2 and 5.3 are in the same files. Group 3 goes after every rc.6 code change has merged. Each task quotes the text it replaces, because the audit's line numbers (at `44d8299`) will have moved. Each task first checks that its finding still stands; if it does not, it records "already fixed by `<change>`" and edits nothing. Each task also runs `grep -rl '<file>' docs/internals/` on the files it touches, and fixes any page that described the old text (rule 7). None did at `44d8299`.
+Groups follow design decision 1. Group 1 can land any time. Group 2 goes after `release-v0-3-0` tasks 5.2 and 5.3 are in the same files. Group 3 goes after every v0.3.0-rc.1 code change has merged. Each task quotes the text it replaces, because the audit's line numbers (at `44d8299`) will have moved. Each task first checks that its finding still stands; if it does not, it records "already fixed by `<change>`" and edits nothing. Each task also runs `grep -rl '<file>' docs/internals/` on the files it touches, and fixes any page that described the old text (rule 7). None did at `44d8299`.
 
 ## 1. Records and tooling docs
 
@@ -17,12 +17,12 @@ Groups follow design decision 1. Group 1 can land any time. Group 2 goes after `
 
   The spike's measured results and status text stay as recorded. Verify: `grep -n 'SCIENTIFIC_GROUNDING\|prd.md' spikes/layout-diff/README.md` finds no link, `grep -c leaves spikes/layout-diff/README.md` is 0, and `ls spikes/layout-diff/capture.mjs spikes/layout-diff/lib/report.mjs` exist as the table now says.
 - [ ] 1.4 `testdata/golden/README.md` (audit `:30`): "the 31 pages of `testdata/planted/expectations.json`" (the directory holds 48 HTML pages). List the tests that read these fixtures: `TestGoldenPlantedCoversTheSuite` (`internal/groundtruth`), `TestGoldenAlignParity` (`internal/layoutdiff`), `TestGoldenTriageParity` (`internal/triage`), and `TestGoldenGeometry` and `TestGoldenCauseParity` (`test/e2e`, `e2e` tag). Verify: `python3 -c "import json;print(len(json.load(open('testdata/planted/expectations.json'))['pages']))"` prints 31, and `grep -rn 'func TestGolden' --include='*_test.go' .` names every test the README lists.
-- [ ] 1.5 `openspec/changes/redesign-website/proposal.md` (audit `:63`): Impact's size line gets the real sizes, measured with `du -cb site/fonts/*.woff2 site/img/*` (207,698 bytes at `44d8299`: 84.7 KB of fonts and the 123.0 KB `report.webp`), against the design goal and task 5.4's "under about 300 KB". Add `THIRD-PARTY-NOTICES.md` (the IBM Plex notice, `release-v0-2-0` 5.5) to its Impact list. Date the correction in the line. Verify: the numbers equal `du -cb`'s output, and `openspec validate redesign-website --strict` still passes.
+- [ ] 1.5 `openspec/changes/redesign-website/proposal.md` (audit `:63`): Impact's size line gets the real sizes, measured with `du -cb site/fonts/*.woff2 site/img/*` (207,698 bytes at `44d8299`: 84.7 KB of fonts and the 123.0 KB `report.webp`), against the design goal and task 5.4's "under about 300 KB". Add `THIRD-PARTY-NOTICES.md` (the IBM Plex notice, `release-v0-3-0` 5.5) to its Impact list. Date the correction in the line. Verify: the numbers equal `du -cb`'s output, and `openspec validate redesign-website --strict` still passes.
 - [ ] 1.6 `.github/ISSUE_TEMPLATE/bug_report.yml` (audit `:103`): the Environment placeholder asks for `omnisnap version`, `omnisnap browsers` and `omnisnap check-fonts`, with "(`bin/omnisnap` from a source build)". Verify: `grep -n 'omnisnap version' .github/ISSUE_TEMPLATE/bug_report.yml` matches, `git diff` touches only the placeholder lines, and the form renders on the pushed branch's "New issue" page.
 - [ ] 1.7 `CONTRIBUTING.md` and the Go version (audit `CONTRIBUTING.md:143`, `:161`, and `AGENTS.md:30`):
   - `README.md`'s "From source (Go 1.27+)" and `docs/quickstart.md`'s "Requires Go 1.27+" become "Go 1.27.4+", as `go.mod` and CONTRIBUTING say. Release 5.3 rewrites the rest of that quickstart sentence, so edit on top of it;
   - CONTRIBUTING's "Ground-truth tooling" row lists every lab command: `version`, `serve`, `sites`, `crawl`, `fingerprints` (which writes the shipped `assets/model/fingerprints.json`), `mutate`, `diff` and `dataset`;
-  - "the v1 plan" at CONTRIBUTING's `tasks/plan.md` bullet, its `tasks/todo.md` sentence and its commit-reference line, and in `README.md`'s file table (`tasks/` row): "the original plan (written as v1; its M2 shipped as 0.2.0)". `AGENTS.md` and `CAPABILITY-MAP.md` are `release-v0-2-0` 5.2's, and the wiki's Repository-Layout is `update-wiki-from-code`'s.
+  - "the v1 plan" at CONTRIBUTING's `tasks/plan.md` bullet, its `tasks/todo.md` sentence and its commit-reference line, and in `README.md`'s file table (`tasks/` row): "the original plan (written as v1; its M2 shipped as 0.3.0)". `AGENTS.md` and `CAPABILITY-MAP.md` are `release-v0-3-0` 5.2's, and the wiki's Repository-Layout is `update-wiki-from-code`'s.
 
   Verify: `grep -n '^go ' go.mod` matches the docs' version, `go run ./cmd/omnisnap-lab 2>&1 | head` lists the same commands as the row, and `grep -n 'v1 plan' README.md CONTRIBUTING.md` finds nothing.
 
@@ -74,14 +74,14 @@ Groups follow design decision 1. Group 1 can land any time. Group 2 goes after `
 
   Verify: `node -e "require('./packages/npm/omnisnap/package.json')"` and `python3 -c "import tomllib;tomllib.load(open('packages/pypi/pyproject.toml','rb'))"` parse; `python3 -m build --sdist packages/pypi` (or `pip wheel --no-deps packages/pypi -w /tmp/x`) accepts the classifiers; the npm and PyPI wrapper tests in `ci.yml`'s packages job pass; and `go run ./tools/release --version <tag> --dry-run --stage` still passes, since it reads these files.
 
-## 3. Wording that depends on rc.6 code
+## 3. Wording that depends on v0.3.0-rc.1 code
 
-- [ ] 3.1 The `--baseline` default (audit `README.md:163`; design decision 6): read `makePlan` in `internal/cli/run.go` and the job step in `action/action.yml` as merged for rc.6. Then:
+- [ ] 3.1 The `--baseline` default (audit `README.md:163`; design decision 6): read `makePlan` in `internal/cli/run.go` and the job step in `action/action.yml` as merged for v0.3.0-rc.1. Then:
   - README's flag row, and the `omnisnap --help` wording if `align-specs-with-code` or B24 left it, says "`chrome`, else the first Blink browser found";
   - `docs/github-action-setup.md`'s `baseline` row (and `action/README.md`'s inputs table from release 5.3) says the Action passes `chrome` unless set, so a self-hosted runner without Chrome sets `baseline` to a Blink browser it has.
 
   Verify: a `run_test.go` case shows a run without Chrome picking the first Blink browser (name the test here; `TestNoBaselineIsExit2` covers only the explicit-baseline exit), and `grep -n 'baseline' action/action.yml` shows the default the docs state.
-- [ ] 3.2 Re-check the user-doc lines that rc.6 code changed, and fix only what that change's own docs update missed:
+- [ ] 3.2 Re-check the user-doc lines that v0.3.0-rc.1 code changed, and fix only what that change's own docs update missed:
   - the engine-id lists (`README.md`, `docs/github-action-setup.md`'s `engines` row, `docs/quickstart.md`) against the `webkit` alias;
   - the privacy and network lines (`README.md`'s "No Firefox?" and "Branded browsers" bullets, `docs/quickstart.md`'s Privacy section) against automatic warming on first use, which visits the warm pages;
   - the description of `omnisnap version` against its new output;
@@ -93,9 +93,9 @@ Groups follow design decision 1. Group 1 can land any time. Group 2 goes after `
 
 ## 4. Hand-off
 
-- [ ] 4.1 Hand off to `release-v0-2-0`: record in its `v0.2.0-rc.6` candidate task that `update-records-and-user-docs` is merged into `dev`, with the commit, and that the pinned tags this change added (2.5) are in that task's version bump. This change tags nothing. Verify: `openspec validate update-records-and-user-docs --strict` passes, the bump's grep (`git grep -n -e '0\.2\.0-rc\.<N>'`) finds the new quickstart lines, and the `release-v0-2-0` task names this change.
+- [ ] 4.1 Hand off to `release-v0-3-0`: record in its `v0.3.0-rc.1` candidate task that `update-records-and-user-docs` is merged into `dev`, with the commit, and that the pinned tags this change added (2.5) are in that task's version bump. This change tags nothing. Verify: `openspec validate update-records-and-user-docs --strict` passes, the bump's grep (`git grep -n -e '0\.2\.0-rc\.<N>'`) finds the new quickstart lines, and the `release-v0-3-0` task names this change.
 
 ## Workflow follow-up
 
 - If the owner takes the recommendation on `artifact-retention-days` (design: Open Questions), add it to `tasks/backlog.md` as its own item after the tag.
-- Archive this change after `v0.2.0-rc.6` is tagged. It has no delta specs.
+- Archive this change after `v0.3.0-rc.1` is tagged. It has no delta specs.

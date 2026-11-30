@@ -2,7 +2,7 @@
 
 ## 1. Records
 
-- [x] 1.1 Point backlog B22 to B27 at this change: each item's **Status** line in `tasks/backlog.md` becomes "planned, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) for `v0.2.0-rc.6` (owner, 2026-11-29)", followed by the task that closes it: B22 2.x, B23 3.x, B24 4.x, B25 5.x, B26 6.1 to 6.3, B27 6.4 and 6.5. B23 also loses "Fix after the `v0.2.0` tag": rc.6 is a new candidate, so workflow logic may change in it. B27 records the owner's choice: hand-written types and a field test, no generator. Verify: `grep -n 'fix-audit-code-bugs' tasks/backlog.md` finds six Status lines, and `go test ./test/internals/` passes.
+- [x] 1.1 Point backlog B22 to B27 at this change: each item's **Status** line in `tasks/backlog.md` becomes "planned, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) for `v0.3.0-rc.1` (owner, 2026-11-29)", followed by the task that closes it: B22 2.x, B23 3.x, B24 4.x, B25 5.x, B26 6.1 to 6.3, B27 6.4 and 6.5. B23 also loses "Fix after the `v0.3.0` tag": v0.3.0-rc.1 is a new candidate, so workflow logic may change in it. B27 records the owner's choice: hand-written types and a field test, no generator. Verify: `grep -n 'fix-audit-code-bugs' tasks/backlog.md` finds six Status lines, and `go test ./test/internals/` passes.
 
 ## 2. `--resume --retry-failed` retries failed captures (B22)
 
@@ -41,7 +41,7 @@
   | stable `v0.2.0`, newer candidate `v0.3.0-rc.1` | `v0.2.0` (a candidate run skips the deploy) | `v0.2.0` |
   | draft stable, candidate `v0.2.0-rc.6` | none | `v0.2.0-rc.6` |
   | stable `v0.2.1` without `SHA256SUMS`, older stable `v0.2.0` with it | `v0.2.1` | `v0.2.0` |
-- [ ] 3.2 In `.github/workflows/release.yml`: add the step to the `release` job that sets the output `site` (design decision 3, with a `::notice::` when it is `false`), declare `outputs: site` on the job, and give the `deploy` job `if: needs.release.outputs.site == 'true'`. Update the header diagram's comment for `deploy`. Verify: `actionlint .github/workflows/release.yml` reports nothing new. Then on the rc.6 release run (task 7.2), the step logs that the site follows `v0.2.0-rc.6` because no stable release exists, and the deploy job runs.
+- [ ] 3.2 In `.github/workflows/release.yml`: add the step to the `release` job that sets the output `site` (design decision 3, with a `::notice::` when it is `false`), declare `outputs: site` on the job, and give the `deploy` job `if: needs.release.outputs.site == 'true'`. Update the header diagram's comment for `deploy`. Verify: `actionlint .github/workflows/release.yml` reports nothing new. Then on the v0.3.0-rc.1 release run (task 7.2), the step logs that the site follows `v0.3.0-rc.1` because no stable release exists, and the deploy job runs.
 - [x] 3.3 In `.github/workflows/deploy.yml`: replace the no-tag pick with task 3.1's expression, and replace the comment "every release so far is a prerelease" with the rule. A tag given as input is still deployed as given. Verify: `actionlint .github/workflows/deploy.yml` reports nothing new, and `gh api "repos/GerMP21/Omnisnap/releases?per_page=20" --jq '<the expression>'` prints `v0.2.0-rc.5` today (no stable release yet).
 - [x] 3.4 Update the docs for B23:
   - `specs/SPEC-website.md`'s Deploy bullet (`:60`): a candidate deploys only while no stable release exists; the manual default picks the newest stable release;
@@ -93,13 +93,13 @@
 ## 7. Integration and hand-off
 
 - [ ] 7.1 CI on the pull request that carries this change: the unit jobs on Linux, Windows and macOS, the npm and PyPI unit steps and `wiki`'s internals test are green, and `openspec validate fix-audit-code-bugs --strict` passes. Verify: the run IDs are recorded in this task's line.
-- [ ] 7.2 Hand off to `release-v0-2-0`: this change ships in `v0.2.0-rc.6`, which that change tags and checks. Its rc.6 notes name the user-visible fixes: `--retry-failed` retries failed captures, `<command> --help` works, and the wrappers' `maxBrowsers`/`max_browsers` and `neutral`. On the rc.6 release run, record here:
+- [ ] 7.2 Hand off to `release-v0-3-0`: this change ships in `v0.3.0-rc.1`, which that change tags and checks. Its v0.3.0-rc.1 notes name the user-visible fixes: `--retry-failed` retries failed captures, `<command> --help` works, and the wrappers' `maxBrowsers`/`max_browsers` and `neutral`. On the v0.3.0-rc.1 release run, record here:
   - the release job's site decision ("no stable release yet", deploy ran);
-  - that `tools/release --stage` passed with the three pins at rc.6.
+  - that `tools/release --stage` passed with the three pins at v0.3.0-rc.1.
 
   Verify: the release run ID and both log lines are recorded in this task's line.
 
 ## Workflow follow-up
 
-- The candidate-after-stable path of B23 can first be watched on the first candidate after `v0.2.0`. On that release run, check that the deploy job is skipped with the notice and that `omnisnap.org` still names `v0.2.0`, and record it in backlog B23 (design: Risks).
-- Archive the change once `v0.2.0` is out. B22 to B27 then close in `tasks/backlog.md`, pointing at the archived change.
+- The candidate-after-stable path of B23 can first be watched on the first candidate after `v0.3.0`. On that release run, check that the deploy job is skipped with the notice and that `omnisnap.org` still names `v0.3.0`, and record it in backlog B23 (design: Risks).
+- Archive the change once `v0.3.0` is out. B22 to B27 then close in `tasks/backlog.md`, pointing at the archived change.

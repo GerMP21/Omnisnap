@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines where the settings of an `omnisnap` job come from, in which order they win, and that one job captures one viewport, so that callers know which inputs can change a run in the `0.2.x` line.
+Defines where the settings of an `omnisnap` job come from, in which order they win, and that one job captures one viewport, so that callers know which inputs can change a run in the `0.3.x` line.
 
 ## ADDED Requirements
 

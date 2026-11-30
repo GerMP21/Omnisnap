@@ -58,14 +58,14 @@ See proposal.md for the motivation, and `specs/element-selectors/spec.md` and `s
 
 ### 4. What users see, and the release-note lines
 
-These are user-visible, but not breaking. No schema, flag or event changes, and both fixes make the output follow rules the specs already state (SPEC-layout-diff "Selectors": `document.querySelector` returns the element; §6: "≥ 2 engine families"). The lines `release-v0-2-0` puts in the rc.6 notes:
+These are user-visible, but not breaking. No schema, flag or event changes, and both fixes make the output follow rules the specs already state (SPEC-layout-diff "Selectors": `document.querySelector` returns the element; §6: "≥ 2 engine families"). The lines `release-v0-3-0` puts in the v0.3.0-rc.1 notes:
 
 - "**Selectors with non-breaking spaces.** A class that contains a non-breaking space (or another non-ASCII space) is now read as one class, as HTML reads it, and the character is written as a CSS escape: `button.btn\a0 primary`. Before, the selector split it into two classes (`button.btn.primary`) and matched nothing. Only elements with such a class or id get a new selector, and so a new cause id. A tool that matches causes across releases by id sees them as new causes once."
 - "**Design intent with several browsers of one engine.** When a job has more than one browser of an engine family (for example Chrome, Edge and Brave, or Firefox and Firefox ESR), each family now counts once as a third opinion. Jobs with many installed browsers report far fewer `intent-*` causes, and `keptBy` lists one browser per family. Jobs with one browser per family (the usual Chrome, Firefox and WebKit) are unchanged."
 
 ## Risks / Trade-offs
 
-- [`extract.js` changes, and `align-specs-with-code` changes it too (the `bg` flag), both for rc.6] → The two edits touch different lines of `walk`. Whichever change lands second rebases, updates the spike copy and regenerates `SHA256SUMS`. Task 1.1 states this.
+- [`extract.js` changes, and `align-specs-with-code` changes it too (the `bg` flag), both for v0.3.0-rc.1] → The two edits touch different lines of `walk`. Whichever change lands second rebases, updates the spike copy and regenerates `SHA256SUMS`. Task 1.1 states this.
 - [Cause ids change for affected elements, and the lab's labels key causes by id (B15's area)] → Only classes or ids with non-ASCII spaces are affected. Task 1.5 counts them in the shipped corpus fingerprints and the golden captures. Zero is expected, since the goldens and the corpus were captured with the old `norm`. The lab's existing labeled bundles are old captures and read the same.
 - [Picking one engine per family drops a genuine third opinion when two engines of a family really differ (Firefox and Firefox ESR on a new feature)] → That difference is a same-family difference. It is reported in that engine's own pair against the baseline, and design intent asks for a family's opinion, not a version's. This is recorded in SPEC-layout-diff §6.
 - [The Windows runner (Chrome, Edge and Firefox) has no WebKit, so with Edge no longer standing in as a third, its Firefox pair gets no intent check] → Measured in task 2.6. Today Edge acts as a Blink "third" against Chrome-versus-Firefox, which counts Blink twice, the defect itself. So the Windows intent results were Blink-against-Gecko votes that Blink always won. Losing them is the fix. The merged report still gets intent from the Linux and macOS jobs, which have WebKit.
@@ -73,9 +73,9 @@ These are user-visible, but not breaking. No schema, flag or event changes, and 
 
 ## Migration Plan
 
-- Lands on `dev` as its own pull request, ships in `v0.2.0-rc.6`, and is tagged by `release-v0-2-0`.
+- Lands on `dev` as its own pull request, ships in `v0.3.0-rc.1`, and is tagged by `release-v0-3-0`.
 - Old bundles re-rendered with `omnisnap report` keep their selectors, because old captures hold ASCII spaces only. Their intent results are recomputed with the new third rule.
-- Rollback: a revert. Captures written by rc.6 with a U+00A0 inside `c` would then split in two again in an older binary, which is today's behaviour.
+- Rollback: a revert. Captures written by v0.3.0-rc.1 with a U+00A0 inside `c` would then split in two again in an older binary, which is today's behaviour.
 
 ## Open Questions
 

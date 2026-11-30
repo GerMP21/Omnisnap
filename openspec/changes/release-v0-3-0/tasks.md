@@ -6,7 +6,7 @@
   - Done 2026-11-26: `actionlint` clean. The step's shell, with `gh` stubbed to echo its arguments: `v0.2.0` with a notes file passes `--generate-notes --notes <file content as one argument>`; `v0.2.0-rc.1` with no file passes `--generate-notes --prerelease` and no `--notes`; a re-run calls only `gh release upload --clobber`.
   - Added in review, 2026-11-26 (owner's call: "next, after the stable"): the npm publish step tags a candidate `next` once the package has a stable version on npm, and `latest` before that, so rc.1 is still `latest` and no workflow logic changes between `v0.2.0-rc.1` and `v0.2.0` (the spec's "a stable release was first a candidate"). Checked with `npm` stubbed: rc.1 with only candidates on npm -> latest; `0.2.1-rc.1` after `0.2.0` -> next; `0.2.0` -> latest; a new package -> latest. The spec requirement, CONVENTIONS and Release-Process say the same.
   - Corrected in the release review, 2026-11-26 (ZANZIBAR-41): the stub run above had no `0.0.0`, but npm lists `omnisnap@0.0.0`, the deprecated name reservation, so the version-list check would have sent rc.1 to `next` on the main package and to `latest` on the five platform packages. The step now reads `npm view <pkg> dist-tags.latest`: a candidate is `latest` when that is empty (E404, a new package) or a candidate, `next` when it is a stable version; any other `npm view` failure stops the job. Checked with `npm` stubbed: latest=0.1.0-rc.7 -> latest, a new package -> latest, 0.2.0 -> latest, 0.2.1-rc.1 after 0.2.0 -> next; a 404 for real gives `latest`, an unreachable registry stops. The real `dist-tags.latest` is `0.1.0-rc.7` for all six packages today. `actionlint` clean.
-- [x] 1.2 Add a "Versioning" section to `specs/CONVENTIONS.md` (design decision 4). It covers tag spellings per channel, a stable release as the default everywhere, candidates as prereleases, patches keeping the public surface (and listing what that surface is), minors carrying move notes, schema majors never being edited, tags never being moved, and stable releases cut from a candidate's code. Verify: each requirement in `openspec/changes/release-v0-2-0/specs/release-versioning/spec.md` has a counterpart sentence, and `go test ./test/internals/` passes.
+- [x] 1.2 Add a "Versioning" section to `specs/CONVENTIONS.md` (design decision 4). It covers tag spellings per channel, a stable release as the default everywhere, candidates as prereleases, patches keeping the public surface (and listing what that surface is), minors carrying move notes, schema majors never being edited, tags never being moved, and stable releases cut from a candidate's code. Verify: each requirement in `openspec/changes/release-v0-3-0/specs/release-versioning/spec.md` has a counterpart sentence, and `go test ./test/internals/` passes.
   - Done 2026-11-26: `specs/CONVENTIONS.md` "Versioning" has one bullet per requirement (tags and spellings, stable as default, candidate as pre-release, patches keep the surface, minors say how to move, schema majors, tags never moved, stable from a candidate). `go test ./test/internals/` passes.
 - [x] 1.3 Document the notes file in `docs/internals/Release-Process.md`: step 3 gets the `docs/release-notes/<tag>.md` rule, and step 1 says that a stable release is cut from a candidate's code (design decision 1). Verify: `go test ./test/internals/` passes, and `grep -rl 'release.yml' docs/internals/` lists no page that still describes notes as generated only.
   - Done 2026-11-26: Release-Process step 1 gives the stable spelling, points at CONVENTIONS "Versioning" and says a stable release is cut from a candidate's code (its PyPI candidate spelling is corrected to `X.Y.ZrcN`); step 3 has the notes-file rule and the re-run keeping the notes. `go test ./test/internals/` passes; of the pages naming `release.yml` (Release-Process, Testing-and-CI, Website), none describes the notes as generated only.
@@ -28,7 +28,7 @@
   Verify: `openspec list --json` no longer lists `add-omnisnap-website`.
   - Done 2026-11-25 (backlog B3): archived as `openspec/changes/archive/2026-11-25-add-omnisnap-website`.
 
-## 3. The candidate `v0.2.0-rc.1`
+## 3. The candidates (`v0.2.0-rc.1` to `rc.5`, then `v0.3.0-rc.1`)
 
 - [x] 3.1 Confirm the four changes are merged on `main`: `fix-windows-firefox-install`, `run-self-tests-on-release`, `fix-selector-sibling-index` and `cap-live-browsers`. Verify: each change's `tasks.md` has every box ticked except the ones that wait for this tag, and `main`'s CI is green.
   - Done 2026-11-26: all four are on `main` (PR #21, merge e52dd42). `fix-windows-firefox-install`, `fix-selector-sibling-index` and `cap-live-browsers` are 19/19, 17/17 and 17/17; `run-self-tests-on-release` is 17/19, its open 5.3 and 5.4 wait for this tag. `main`'s CI (run 45926072781), Walkthrough (45926072786) and wiki (45926072824) are green on e52dd42.
@@ -81,42 +81,63 @@
   - PR #26, 2026-11-28: all checks green on 2da7b79 (CI 46192091876, report self-test 46192091897, walkthrough 46192091957).
   - Released 2026-11-28: the tag is annotated and signed, on `234b957`. Release run 46197887129 is green with every job (build and publish, both self-tests on three OSes, the deploy with the demo on three hosts, npm and PyPI); CI 46197790965 and Walkthrough 46197791016 on `main` are green. The GitHub release is a pre-release with the five binaries and `SHA256SUMS`. npm: `dist-tags.latest` is `0.2.0-rc.5` on `omnisnap` and the five platform packages, and `omnisnap@0.2.0-rc.5` pins them at `0.2.0-rc.5`. PyPI: `0.2.0rc5` with five files. omnisnap.org serves the redesigned pages, names rc.5, and its demo is rc.5's with no `null`; the schema headers and the www redirect hold. The live pages were checked with axe and screenshots, with no sideways scroll (History ZANZIBAR-84; `redesign-website` task 6.3).
 
-## 4. The stable `v0.2.0`
+- [ ] 3.10 The candidate `v0.3.0-rc.1` (owner's call, 2026-11-30: no `v0.2.0` stable; every planned change goes into this candidate, and a fix it needs becomes `v0.3.0-rc.2`; design decision 1).
+  - Confirm the twelve changes of design decision 1 are merged on `main`, `update-wiki-from-code` last. Each change's `tasks.md` has every box ticked except the ones that wait for this tag, and its hand-off task has named here what it gives this candidate: its release-note lines and the checks to run on the tag.
+  - Bump every version file to `v0.3.0-rc.1`, the same list as 3.2: the six npm `package.json` files and their pins, `packages/pypi/pyproject.toml`, `__init__.py` and `test_api.py`, the `version` defaults in `action/action.yml` and `report.yml`, the fork template, and every pinned tag in `README.md`, `action/README.md`, the three guides, `SPEC-ci-action.md`, `docs/internals/GitHub-Action.md` and `Release-Process.md`'s example.
+  - The README status block names the candidate for `v0.3.0`; it says "the candidate for `v0.2.0`" today. `--pre` stays, since a candidate needs it.
+  - Add the rc.1 entry to the decision log in `SPEC-ci-action.md`: no `v0.2.0` stable, and why (proposal).
+  - Write `docs/release-notes/v0.3.0-rc.1.md` from the hand-off lines. The stable's notes are task 4.1.
 
-- [ ] 4.1 Write `docs/release-notes/v0.2.0.md` (design decision 3): the 0.x promise; the selector change, with one before/after example from a planted page; the browser cap (its flag or field and default, as merged), and the Action running four live browsers; selectors of elements inside an open shadow root naming the host (release review, 2026-11-26); the Windows install fix; and the move from `0.1.0-rc.*` (change the ref; nothing else, unless the merged changes say otherwise). Verify: every user-visible change listed in the four changes' proposals appears in the notes.
-- [ ] 4.2 Bump to `v0.2.0` and reword (design decision 6):
+  Verify: `go run ./tools/release --version v0.3.0-rc.1 --dry-run --stage` passes; `git grep -n -e 'v0\.2\.0-rc\.5' -e '0\.2\.0rc5'` finds only history text; the bump pull request's CI is green.
+- [ ] 3.11 The owner merges the bump, pushes `v0.3.0-rc.1`, and dispatches "Install (network)" on the tag. Verify, and record each run ID here and in each change's CI or hand-off task:
+  - the release run is green with every job (`release`, `deploy`, `e2e-action`, `e2e-report` with `harden-release-self-tests`' step, `packages`);
+  - the GitHub release is a pre-release;
+  - npm `latest` is `0.3.0-rc.1` on all six packages (there is still no stable on npm, so a candidate is `latest`), and PyPI lists `0.3.0rc1`;
+  - "Install (network)" is green on `ubuntu-latest` and `windows-latest`;
+  - `npx omnisnap@0.3.0-rc.1 version` and `omnisnap version` from `pip install --pre omnisnap==0.3.0rc1` print `v0.3.0-rc.1`;
+  - omnisnap.org names `v0.3.0-rc.1`.
+
+  If anything is red, fix it on `main` and add a task here for `v0.3.0-rc.2` with the same checks; the stable is cut from the candidate that passed.
+
+## 4. The stable `v0.3.0`
+
+Retargeted 2026-11-30 from `v0.2.0` (owner: the stable is `v0.3.0`, cut from the last `v0.3.0-rc.N`, which is rc.1 unless it needed a fix). Below, `rc.N` is that candidate.
+
+- [ ] 4.1 Rename the unreleased draft `docs/release-notes/v0.2.0.md` to `docs/release-notes/v0.3.0.md` and write it for `v0.3.0` (design decision 3): the 0.x promise (`0.3.x` patches, `0.4.0`); the draft's lines: the selector change, with one before/after example from a planted page, the browser cap (its flag or field and default, as merged) and the Action running four live browsers, selectors of elements inside an open shadow root naming the host (release review, 2026-11-26), and the Windows install fix; the user-visible lines the twelve changes handed to task 3.10, with **BREAKING** where a change says so (`--neutral`'s launch, and an interrupt's exit code if B7 changes it); and the move from `0.1.0-rc.*` and `0.2.0-rc.*` (change the ref; anything else the merged changes say). Verify: every user-visible change listed in the proposals of the four `v0.2.0` changes and the twelve `v0.3.0` changes appears in the notes, and no line calls `0.2.0` a release, only candidates.
+- [ ] 4.2 Bump to `v0.3.0` and reword (design decision 6):
   - the version files and every pinned tag
   - the README status block becomes the 0.x promise
   - `--pre` and its sentence go from `README.md` and `packages/pypi/README.md`
-  - the roadmap's M2 row says "shipped as `0.2.0`", and the `v1` line says that its criteria are not decided yet
-  - the `SPEC-ci-action.md` decision log records "stable `0.2.0`, not `0.1.0`, not `v1`" with the reasons
+  - the roadmap's M2 row says "shipped as `0.3.0`", and the `v1` line says that its criteria are not decided yet
+  - CONVENTIONS "Versioning": the spelling table's examples become `v0.3.0` and `v0.3.0-rc.1`, and the promise names `0.3.x` and `0.4.0`
+  - the `SPEC-ci-action.md` decision log records "stable `0.3.0`, not `0.1.0` or `0.2.0`, not `v1`" with the reasons
 
-  Verify: `go run ./tools/release --version v0.2.0 --dry-run --stage` passes; `git grep -n -e '0\.2\.0-rc\.5' -e '0\.2\.0rc5' -e '--pre'` finds only history text; `git diff v0.2.0-rc.5 -- '*.go' '*.js' .github/workflows` shows only version-string lines.
-- [ ] 4.3 The owner merges and pushes `v0.2.0`, cut from rc.5's code plus the bump. Verify: the release run is green with every job, and the GitHub release is "Latest" and not a pre-release (`gh release view v0.2.0 --json isPrerelease,isLatest`); `git diff v0.2.0-rc.5 v0.2.0 -- '*.go' '*.js' .github/workflows` touches no Go, JavaScript or workflow logic, only version strings. Record the run ID here.
+  Verify: `go run ./tools/release --version v0.3.0 --dry-run --stage` passes; `git grep -n -e '0\.3\.0-rc\.N' -e '0\.3\.0rcN' -e '--pre'` (with N the candidate's number) finds only history text; `git diff v0.3.0-rc.N -- '*.go' '*.js' .github/workflows` shows only version-string lines.
+- [ ] 4.3 The owner merges and pushes `v0.3.0`, cut from rc.N's code plus the bump. Verify: the release run is green with every job, and the GitHub release is "Latest" and not a pre-release (`gh release view v0.3.0 --json isPrerelease,isLatest`); `git diff v0.3.0-rc.N v0.3.0 -- '*.go' '*.js' .github/workflows` touches no Go, JavaScript or workflow logic, only version strings. Record the run ID here.
 - [ ] 4.4 Check the spec's scenarios:
-  - plain `pip install omnisnap` and `npm i omnisnap` install `0.2.0` on Linux, Windows and macOS (the walkthrough or a by-hand run on each);
-  - `omnisnap version` prints `v0.2.0`;
-  - `npm view omnisnap dist-tags` is `{ latest: '0.2.0' }`;
-  - `omnisnap.org` names `v0.2.0`;
+  - plain `pip install omnisnap` and `npm i omnisnap` install `0.3.0` on Linux, Windows and macOS (the walkthrough or a by-hand run on each);
+  - `omnisnap version` prints `v0.3.0`;
+  - `npm view omnisnap dist-tags` is `{ latest: '0.3.0' }`;
+  - `omnisnap.org` names `v0.3.0`;
   - "Install (network)" is green on the tag.
 
   Verify: every outcome is recorded here with its run ID or command output.
-- [ ] 4.5 Update `README.md`'s "Next, from the backlog" list and the backlog **Status** lines: B2-B6 done with the tag, each pointing at its change instead of repeating its record; B7 for `0.3.0`. `tasks/todo.md` gets no new entry: it is a closed record, and planned work lives in its OpenSpec change (owner's call, ZANZIBAR-88, 2026-11-28). Verify: `go test ./test/internals/` passes.
+- [ ] 4.5 Update `README.md`'s "Next, from the backlog" list and the backlog **Status** lines: B2-B6 and B3 done with the `v0.3.0` tag, each pointing at its change instead of repeating its record; the items of the twelve changes close through those changes' own tasks. `tasks/todo.md` gets no new entry: it is a closed record, and planned work lives in its OpenSpec change (owner's call, ZANZIBAR-88, 2026-11-28). Verify: `go test ./test/internals/` passes.
 
 ## 5. Found in the documentation audit (2026-11-29, History ZANZIBAR-93)
 
-The read-only audit of every document at `44d8299` found these before the stable. The full list, with the evidence for each finding, was saved outside the repository. The code bugs it found are backlog items B21 to B27. The specs, the wiki, the records and the polish of the user docs go to their own changes. Task 5.1 comes before 4.3; 5.2 goes with 4.2, 5.4 with 4.1, and 5.3 and 5.5 any time before 4.3. All of them are docs, specs or version-string edits, which the freeze allows.
+The read-only audit of every document at `44d8299` found these before the stable. The full list, with the evidence for each finding, was saved outside the repository. The code bugs it found are backlog items B21 to B27. The specs, the wiki, the records and the polish of the user docs go to their own changes. Task 5.1 comes before 4.3; 5.2 goes with 3.10 and 4.2, 5.4 with 4.1, and 5.3 and 5.5 any time before 3.10. (Retargeted 2026-11-30: the stable is now `v0.3.0`, cut from a `v0.3.0` candidate, so code edits after rc.5 are allowed; the freeze applies between that candidate and `v0.3.0`.)
 
 - [ ] 5.1 Meet the stable gate and fix its record:
-  - The owner dispatches "Install (network)" on `v0.2.0-rc.5` (`gh workflow run install.yml --ref v0.2.0-rc.5`). CONVENTIONS ("Versioning") and Release-Process step 1 require it on the candidate the stable is cut from. The last dispatch was on rc.2 (46019957093), and none ran on rc.3, rc.4 or rc.5.
+  - "Install (network)" on the candidate the stable is cut from: CONVENTIONS ("Versioning") and Release-Process step 1 require it. The last dispatch was on `v0.2.0-rc.2` (46019957093), and none ran on rc.3, rc.4 or rc.5. Since 2026-11-30 the stable is cut from a `v0.3.0` candidate, so this is task 3.11's dispatch, not one on rc.5.
   - In `docs/internals/Release-Process.md` step 6, add the step that was missing: for a candidate, dispatch "Install (network)" on the tag and record it before a stable is cut from it.
   - Make the freeze say what is meant, in `Release-Process.md:7` and in CONVENTIONS "Versioning": no Go, JavaScript or workflow logic changes between the candidate and its stable. Version strings, release notes, documentation, specs and templates may change, as they already have since rc.5 (44d8299).
-  - `specs/release-versioning/spec.md:86`: rewrite the scenario "v0.2.0 follows v0.2.0-rc.1" around the candidate the stable is cut from. rc.1's install run failed, and 16 Go files changed after it.
+  - `specs/release-versioning/spec.md:86`: rewrite the scenario "v0.2.0 follows v0.2.0-rc.1" around the candidate the stable is cut from. rc.1's install run failed, and 16 Go files changed after it. Done in the retarget, 2026-11-30: the scenario is "v0.3.0 follows the candidate it is cut from", and a new one says a red candidate is followed by the next.
   - The owner decides whether `v0.2.0-rc.3`, whose release run failed and which was never published to npm or PyPI, counts as a broken release to retract in `go.mod` (CONVENTIONS: "the broken tag is retracted"). Record the decision here. If it does count, the retract line goes in with the 4.2 bump.
-  - Bookkeeping: tick 3.7 with its outcome (release run 46070636019 failed, superseded by 3.8). In 4.5, close B6 for what shipped and keep the two deferred checks (cap-live-browsers 2.5 and 3.7's second run) open. In `design.md`, change decision 5's grep from rc.1 to rc.5, and point Risks at task 3.5's `--notes-start-tag` decision.
+  - Bookkeeping: tick 3.7 with its outcome (release run 46070636019 failed, superseded by 3.8). In 4.5, close B6 for what shipped and keep the two deferred checks (cap-live-browsers 2.5 and 3.7's second run) open. In `design.md`, change decision 5's grep from rc.1 to rc.5, and point Risks at task 3.5's `--notes-start-tag` decision (both done in the retarget, 2026-11-30: decision 5 names the greps for `v0.3.0-rc.1` and `v0.3.0`).
 
-  Verify: the run ID is green on `ubuntu-latest` and `windows-latest` and recorded here, `openspec validate --all --strict` passes, and `go test ./test/internals/` passes.
-- [ ] 5.2 With 4.2, also reword the places that still call the release a candidate:
+  Verify: task 3.11's run ID is green on `ubuntu-latest` and `windows-latest` and recorded here, `openspec validate --all --strict` passes, and `go test ./test/internals/` passes.
+- [ ] 5.2 With 3.10 (the candidate) and 4.2 (the stable), also reword the places that still call the release a candidate:
   - `docs/quickstart.md:3` ("From the release (a candidate for now)")
   - `README.md:508` ("The current release is the candidate …")
   - the `version` input's description in `action/action.yml:10` ("default the current release candidate"); a description, not logic
@@ -144,21 +165,21 @@ The read-only audit of every document at `44d8299` found these before the stable
   - **Quickstart summary.** `tools/site/build.py:58` promises a package-manager install that the quickstart doesn't have. Add one to the guide or drop it from the summary.
   - **Sandbox switch.** `OMNISNAP_NO_SANDBOX=1` adds `--no-sandbox` and `--disable-dev-shm-usage` (`CONTRIBUTING.md:176`).
   - **Engine id `webkit`.** It doesn't exist. Use `webkitgtk` or `safari` in `SPEC-bundle-schema.md:29`, `SPEC-cli.md:32` and `SPEC-wrappers.md:25`, and in the `engineId` description of `schema/job.schema.json:65` (a description edit, allowed within `1.json`).
-  - **`--neutral`.** Say what v0.2.0 does: it only records `profile: neutral` in `host.json`, and the launch is unchanged (`README.md:173` and `:239`, `specs/SPEC-branded.md:30`; backlog B21).
+  - **`--neutral`.** Owned by `implement-neutral-profile` since 2026-11-30: it ships in `v0.3.0-rc.1` and rewrites `README.md:173` and `:239` and `specs/SPEC-branded.md:30` for the real launch (its task 4.1 and 4.3). Check that it did; nothing to write here.
 
-  Verify: `go test ./test/internals/` and `python3 -m unittest discover tools/site` pass, and `git diff v0.2.0-rc.5 -- '*.go' '*.js' .github/workflows` shows no logic change.
-- [ ] 5.4 With 4.1, correct `docs/release-notes/v0.2.0.md`:
-  - `:40`, Upgrading: add `version: v0.2.0` for those who pass it, and the `report-comment.yml@v0.2.0` ref in a copied `fork-comment.yml`.
+  Verify: `go test ./test/internals/` and `python3 -m unittest discover tools/site` pass.
+- [ ] 5.4 With 4.1, correct the draft notes (`docs/release-notes/v0.2.0.md`, which 4.1 renames to `v0.3.0.md`; the line numbers are the draft's):
+  - `:40`, Upgrading: add `version: v0.3.0` for those who pass it, and the `report-comment.yml@v0.3.0` ref in a copied `fork-comment.yml`.
   - `:26`: add `report.yml`'s new `artifact-prefix` input.
   - `:14`: a file at an existing schema URL only ever gains optional fields. Mention the capture schema's new `nt` and `sr` fields.
-  - `:28`: done by `harden-install` task 2.2 (2026-11-30): the line says the check also runs on a first install from `v0.2.0-rc.6`, so it is no longer "still skipped" (B10).
+  - `:28`: done by `harden-install` task 2.2 (2026-11-30): the line says the check also runs on a first install from `v0.3.0-rc.1`, so it is no longer "still skipped" (B10).
   - `:3`: rc.1 was retracted, so the candidates were `v0.1.0-rc.2` to `rc.7`.
   - `:34`: on macOS, Safari now captures in the same group as Chrome, Edge and Firefox.
-  - `:22`: `omnisnap merge` does not detect a mix of bundles from 0.1.0 candidates and 0.2.0.
-  - `--neutral` as in 5.3.
+  - `:22`: `omnisnap merge` does not detect a mix of bundles from the `0.1.0` and `0.2.0` candidates and `0.3.0`.
+  - `--neutral` as `implement-neutral-profile` task 4.3 writes it (**BREAKING**, behaviour).
   - The beacon line (ZANZIBAR-86).
 
-  Verify: every claim is traced to a commit in `git log v0.1.0-rc.7..v0.2.0-rc.5` or to the code.
+  Verify: every claim is traced to a commit in `git log v0.1.0-rc.7..v0.3.0-rc.N` or to the code.
 - [ ] 5.5 Licenses of what ships. `THIRD-PARTY-NOTICES.md` lists only the agent skills, and says nothing it lists ships. Add the following, and reword its introduction:
   - the modules linked into every binary: `github.com/coder/websocket` (ISC), `golang.org/x/sys` (BSD-3-Clause, Windows builds) and the Go standard library (BSD-3-Clause); `go list -deps ./cmd/omnisnap`, with `GOOS=windows` too, is the check;
   - the IBM Plex fonts served by omnisnap.org: `site/fonts/`, SIL OFL 1.1, `site/fonts/OFL.txt`, from `@ibm/plex-sans` 2.0.0 and `@ibm/plex-mono` 2.5.0.
@@ -169,8 +190,8 @@ The read-only audit of every document at `44d8299` found these before the stable
 
 ## Workflow follow-up
 
-- `tasks/todo.md` Task 95 tracked this change until 2026-11-28; it now points here. Its open items are tasks 4.1 to 4.5 and 5.1 to 5.5.
-- After the `v0.2.0` tag, and before the next candidate is tagged: backlog B23 (a candidate's release run would redeploy omnisnap.org with the candidate's install commands).
-- After the `v0.2.0` tag (the freeze allows no Go edits before it): five Go comments still cite the deleted `specs/SPEC-ground-truth-mutant-policy.md`, merged into `specs/SPEC-ground-truth.md` §2 and Decisions on 2026-11-28: `internal/groundtruth/labels.go:18`, `internal/groundtruth/mutate.go:102`, `internal/groundtruth/label_test.go:271`, `internal/groundtruth/mutate_browsers_test.go:40`, `internal/pipeline/findings.go:28`. Repoint them. Task 4.2's new README status note should send "what is still open" to `tasks/backlog.md` and `openspec/changes/`, not to `tasks/todo.md` (a closed record since ZANZIBAR-88).
-- Archive this change after `v0.2.0` is out and task 4.4 is recorded, and the four changes it depends on are archived.
+- `tasks/todo.md` Task 95 tracked this change until 2026-11-28; it now points here. Its open items are tasks 4.1 to 4.5 and 5.1 to 5.5 (and, since 2026-11-30, 3.10 and 3.11).
+- Backlog B23 (a candidate's release run would redeploy omnisnap.org with the candidate's install commands after a stable exists) is fixed by `fix-audit-code-bugs` before `v0.3.0-rc.1`. With no stable yet, rc.1's run still deploys the site.
+- The five Go comments that still cite the deleted `specs/SPEC-ground-truth-mutant-policy.md` are repointed by `fix-lab-labels` (in `v0.3.0-rc.1`; no freeze applies before it). Task 4.2's new README status note should send "what is still open" to `tasks/backlog.md` and `openspec/changes/`, not to `tasks/todo.md` (a closed record since ZANZIBAR-88).
+- Archive this change after `v0.3.0` is out and task 4.4 is recorded, and the changes it depends on are archived.
 - When "what earns `v1`" is decided, it becomes its own OpenSpec change, with the criteria as its tasks (design: Open Questions). It does not go into `tasks/todo.md` (ZANZIBAR-88).

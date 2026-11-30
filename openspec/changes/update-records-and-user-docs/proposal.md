@@ -12,7 +12,7 @@ The documentation audit of 2026-11-29 (History ZANZIBAR-93, at `44d8299`) found 
   - omnisnap.org leaves Chromium out of the engine list and shortens the license;
   - the npm and PyPI packages carry no keywords.
 
-None of this blocks the stable, but it is what a user or contributor reads first. The owner wants it fixed in `v0.2.0-rc.6`, the candidate the stable `v0.2.0` is cut from.
+None of this blocks the stable, but it is what a user or contributor reads first. The owner wants it fixed in `v0.3.0-rc.1`, the candidate the stable `v0.3.0` is cut from.
 
 ## What Changes
 
@@ -27,7 +27,7 @@ Docs, comments and package metadata only. No Go, JavaScript or workflow logic ch
   - `.github/ISSUE_TEMPLATE/bug_report.yml` asks for `omnisnap version`, `omnisnap browsers` and `omnisnap check-fonts`, with `bin/omnisnap` noted for source builds.
   - `README.md` and `docs/quickstart.md` say "Go 1.27.4+", as `go.mod` and `CONTRIBUTING.md` do.
   - `CONTRIBUTING.md`'s lab commands include `fingerprints` and `version`.
-  - "The v1 plan" in `CONTRIBUTING.md` and the README's file table is worded as the original plan, whose M2 shipped as 0.2.0.
+  - "The v1 plan" in `CONTRIBUTING.md` and the README's file table is worded as the original plan, whose M2 shipped as 0.3.0.
 - **User docs:**
   - `README.md`:
     - the bundle tree lists `<engine>-<run>.probes.json.gz`;
@@ -46,7 +46,7 @@ Docs, comments and package metadata only. No Go, JavaScript or workflow logic ch
   - `docs/quickstart.md` and the Binary tab of `site/index.html` download `SHA256SUMS` and run `sha256sum -c --ignore-missing`, as the README does.
   - `site/index.html` lists Chromium with the Blink browsers and in the features card. `tools/site/build.py`'s footer says "AGPL-3.0-or-later".
   - The npm `package.json` and PyPI `pyproject.toml` get keywords, and PyPI gets classifiers. The `resolve_binary` docstring in `packages/pypi/omnisnap/_run.py` states the real order (`OMNISNAP_BINARY`, the wheel's binary, `PATH`).
-- **After the rc.6 code changes, a re-check of the wording that depends on them:**
+- **After the v0.3.0-rc.1 code changes, a re-check of the wording that depends on them:**
   - the `--baseline` default (README and the Action docs);
   - the engines rows, once `webkit` is an alias;
   - the network and privacy lines, once Brave and Edge warm on first use;
@@ -58,10 +58,10 @@ Docs, comments and package metadata only. No Go, JavaScript or workflow logic ch
 
 Left out, and why:
 
-- **`release-v0-2-0` task 5.2:** the candidate wording (`docs/quickstart.md`'s first heading, `README.md`'s Roadmap line, the `version` input's description, `docs/github-action-setup.md:16`), the "Slow Linux setup" callout, `CAPABILITY-MAP.md` and `AGENTS.md:30`, and the rc.5 notes' analytics line.
+- **`release-v0-3-0` task 5.2:** the candidate wording (`docs/quickstart.md`'s first heading, `README.md`'s Roadmap line, the `version` input's description, `docs/github-action-setup.md:16`), the "Slow Linux setup" callout, `CAPABILITY-MAP.md` and `AGENTS.md:30`, and the rc.5 notes' analytics line.
 - **Task 5.3:** jobs and artifacts, the setup timeout, the runner image, the composite action's inputs table, `permissions:` and `name:` in the examples (including `site/index.html`'s snippet), fork-PR skips, the `binary` input, `start` on macOS, the binary lookup order in the package READMEs, the `/schema/` page, the browsers a run needs (the same `docs/quickstart.md:21` line this change touches for the Go version), the network line for `warm`, the WebKitGTK packages, the quickstart summary, the sandbox switch in `CONTRIBUTING.md:176`, the `webkit` engine id in examples, and `--neutral`.
-- **Task 5.4:** the `docs/release-notes/v0.2.0.md` lines (`:3`, `:22`, `:34`). The same macOS sentence in the published rc.3, rc.4 and rc.5 notes stays as published history.
-- **Task 5.1:** `release-v0-2-0`'s own `design.md:103` and `tasks.md:59`.
+- **Task 5.4:** the `docs/release-notes/v0.3.0.md` lines (`:3`, `:22`, `:34`). The same macOS sentence in the published rc.3, rc.4 and rc.5 notes stays as published history.
+- **Task 5.1:** `release-v0-3-0`'s own `design.md:103` and `tasks.md:59`.
 - **Code changes:** `README.md:142`/`:151` (`<command> --help`, `comment --limit`) is B24, and `README.md:292` (wrapper options) is B26, both in `fix-audit-code-bugs`. The wrapper type headers are B27. They are only re-checked in the last group.
 - **Already done:** backlog B9's Status line (`tasks/backlog.md:547`) was reworded with the audit's backlog items.
 - **Elsewhere:** `CONTRIBUTING.md`'s "three modules" count goes with the CONVENTIONS dependency list in `align-specs-with-code`. Wiki pages are `update-wiki-from-code`'s, and specs are `polish-specs`' and `align-specs-with-code`'s.
@@ -81,8 +81,8 @@ None. These are documentation, comment and metadata edits. The website's landing
 - **Code:** comments and docstrings only, in `tools/train.py`, `packages/pypi/omnisnap/_run.py` and the header of `.github/workflow-templates/omnisnap-fork-comment.yml`. There is also one string in `tools/site/build.py` (the footer), and one assertion in `tools/site/test_build.py`, so the Binary tab keeps its checksum lines. No logic changes.
 - **Public surface:**
   - no CLI, schema, progress event, Action input or wrapper API changes;
-  - the npm and PyPI packages gain registry metadata (keywords, classifiers), which is additive and shows on the registry pages from rc.6;
-  - omnisnap.org's landing page and footer change text, deployed by rc.6's release run.
+  - the npm and PyPI packages gain registry metadata (keywords, classifiers), which is additive and shows on the registry pages from v0.3.0-rc.1;
+  - omnisnap.org's landing page and footer change text, deployed by v0.3.0-rc.1's release run.
 - **CI:** `python3 -m unittest discover tools/site` (the site build tests) must pass. The npm and PyPI wrapper tests (`ci.yml`, packages job) must still pass with the new metadata. `go test ./test/internals/` is unaffected, because no wiki page changes.
 - **Docs:**
   - `README.md`, `CONTRIBUTING.md`, `docs/quickstart.md`, `docs/github-action-setup.md`, `docs/github-action-fork-comments.md`, `action/README.md`;
@@ -91,4 +91,4 @@ None. These are documentation, comment and metadata edits. The website's landing
   - `packages/npm/omnisnap/package.json`, `packages/pypi/pyproject.toml`.
 
   No spec, wiki page or backlog item changes.
-- **Release:** ships in `v0.2.0-rc.6` (`release-v0-2-0`). The version strings that the new checksum lines pin are bumped by `release-v0-2-0`'s bump task like every other pinned tag.
+- **Release:** ships in `v0.3.0-rc.1` (`release-v0-3-0`). The version strings that the new checksum lines pin are bumped by `release-v0-3-0`'s bump task like every other pinned tag.

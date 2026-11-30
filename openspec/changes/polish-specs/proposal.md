@@ -2,7 +2,7 @@
 
 ## Why
 
-The documentation audit of 2026-11-29 (History ZANZIBAR-93, at `44d8299`) checked every spec against the code and rated 29 spec findings "nice-to-have". None of them changes what Omnisnap does, but together they make the specs hard to trust as a map of the code. Project-structure lists name files that were never written (`inject.go`, `display_linux.go`, `paths.go`, `gates.go`), counts and lists are out of date ("seven workflows", Edge missing from the browser lists), and constants, signatures and anchors don't match what they cite. The owner wants them fixed in `v0.2.0-rc.6`, the candidate that carries the audit's changes, so the stable `v0.2.0` is cut with specs that a contributor can follow.
+The documentation audit of 2026-11-29 (History ZANZIBAR-93, at `44d8299`) checked every spec against the code and rated 29 spec findings "nice-to-have". None of them changes what Omnisnap does, but together they make the specs hard to trust as a map of the code. Project-structure lists name files that were never written (`inject.go`, `display_linux.go`, `paths.go`, `gates.go`), counts and lists are out of date ("seven workflows", Edge missing from the browser lists), and constants, signatures and anchors don't match what they cite. The owner wants them fixed in `v0.3.0-rc.1`, the candidate that carries the audit's changes, so the stable `v0.3.0` is cut with specs that a contributor can follow.
 
 ## What Changes
 
@@ -17,7 +17,7 @@ Text edits only, in `specs/*.md`. No code, schema, workflow or test changes.
 
 Left out, and why:
 
-- Every spec finding rated "blocks-stable" or "should-fix" is owned by `align-specs-with-code` (the spec-vs-code mismatches, including the seven where the code changes), or by `release-v0-2-0` tasks 5.1 to 5.3 (`CAPABILITY-MAP.md`'s "v1", SPEC-ci-action's decision log, the freeze wording, the `webkit` engine id in examples, `--neutral`).
+- Every spec finding rated "blocks-stable" or "should-fix" is owned by `align-specs-with-code` (the spec-vs-code mismatches, including the seven where the code changes), or by `release-v0-3-0` tasks 5.1 to 5.3 (`CAPABILITY-MAP.md`'s "v1", SPEC-ci-action's decision log, the freeze wording, the `webkit` engine id in examples, `--neutral`).
 - `SPEC-cli.md:34` (`comment --limit` missing from the `--help` usage line) is a code fix: backlog B24, in `fix-audit-code-bugs`. The spec is already right.
 - `SPEC-wrappers.md:67`: the spec is right; the wrong order is in the `_run.py` docstring, which `update-records-and-user-docs` fixes.
 - `openspec/specs/website/spec.md`: the audit found nothing new there beyond the third-party wording that ZANZIBAR-86 covers.
@@ -41,5 +41,5 @@ None. This change edits the project specs in `specs/` to describe the code as it
   - `specs/CONVENTIONS.md`, `specs/SPEC-discovery.md`, `specs/SPEC-cli.md`, `specs/SPEC-capture.md`, `specs/SPEC-process.md`, `specs/SPEC-drivers.md`, `specs/SPEC-install.md`, `specs/SPEC-merge.md`, `specs/SPEC-viewer.md`, `specs/SPEC-layout-diff.md`, `specs/SPEC-appearance-diff.md`, `specs/SPEC-dom-audit.md`, `specs/SPEC-triage.md`, `specs/SPEC-ground-truth.md`, `specs/SPEC-bundle-schema.md`, `specs/SPEC-ci-action.md`.
   - The wiki pages `docs/internals/Viewer.md` and `docs/internals/Ground-Truth-and-the-Model.md`.
   - No backlog item: the audit raised these as findings, not as backlog problems.
-- **Release:** ships in `v0.2.0-rc.6` (`release-v0-2-0`). Specs are not in the binary or the packages, so the candidate's artifacts don't change because of it.
-- **Order:** after `align-specs-with-code` and the other rc.6 code changes, because several of them add or move files these lists name (`assets/kb/`, `internal/schema/cmd/validate`, the auto-warm code) and edit the same spec sections.
+- **Release:** ships in `v0.3.0-rc.1` (`release-v0-3-0`). Specs are not in the binary or the packages, so the candidate's artifacts don't change because of it.
+- **Order:** after `align-specs-with-code` and the other v0.3.0-rc.1 code changes, because several of them add or move files these lists name (`assets/kb/`, `internal/schema/cmd/validate`, the auto-warm code) and edit the same spec sections.

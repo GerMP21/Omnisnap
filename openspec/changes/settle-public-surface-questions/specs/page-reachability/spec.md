@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines when a page counts as unreachable instead of being compared across engines, including the bot-wall rule for pages that render almost nothing and the flag that turns it off, so that which pages a run compares stays the same through the `0.2.x` line.
+Defines when a page counts as unreachable instead of being compared across engines, including the bot-wall rule for pages that render almost nothing and the flag that turns it off, so that which pages a run compares stays the same through the `0.3.x` line.
 
 ## ADDED Requirements
 

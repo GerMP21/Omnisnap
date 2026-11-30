@@ -2,11 +2,11 @@
 
 ## Why
 
-The documentation audit of 2026-11-29 (History ZANZIBAR-93, at `44d8299`) found that about thirty statements in `specs/` describe code that does not exist or no longer works that way. The owner decided the same day which side moves for each one. For seven of them the code changes to meet the spec, in `v0.2.0-rc.6`. Every other mismatch is fixed by correcting the spec. B19 closes as won't do. The stable `v0.2.0` is cut from rc.6, so its specs have to describe the code that ships.
+The documentation audit of 2026-11-29 (History ZANZIBAR-93, at `44d8299`) found that about thirty statements in `specs/` describe code that does not exist or no longer works that way. The owner decided the same day which side moves for each one. For seven of them the code changes to meet the spec, in `v0.3.0-rc.1`. Every other mismatch is fixed by correcting the spec. B19 closes as won't do. The stable `v0.3.0` is cut from v0.3.0-rc.1, so its specs have to describe the code that ships.
 
 ## What Changes
 
-The seven code changes (all for rc.6, all backward compatible):
+The seven code changes (all for v0.3.0-rc.1, all backward compatible):
 
 - **`omnisnap version` prints the schema versions and the model version.** The first line stays `omnisnap <tag>`. Two lines follow: the schemas this binary writes (`capture/1 host/1 job/1 progress/1 summary/1`), and the shipped model (its training date and a short hash of `gbdt.json`).
 - **Brave and Edge warm automatically on first use.** When a run includes Brave or Edge and no fresh template exists, it builds one first (today only `omnisnap warm` does), with a progress message and a new `warm` progress event. If the warm fails, the run goes on with a fresh profile and a warning. A run can now reach the network on its own: it visits `example.com` and `wikipedia.org` once per browser every 7 days, or after a major version change. The privacy lines in `README.md` and `docs/quickstart.md` change to say so. Whether CI and the Action warm, and whether a run can opt out, is design Open Question 1.
@@ -68,5 +68,5 @@ None. The only OpenSpec capability today is `website`, and this change does not 
   - The real `--neutral` launch (B21, change `implement-neutral-profile`, `0.3.0`).
   - The code bugs B22-B27 (change `fix-audit-code-bugs`).
   - The specs' polish findings, such as project-structure lists, counts and anchors (change `polish-specs`).
-  - CAPABILITY-MAP's "v1" title, SPEC-ci-action's rc.5 decision log and CONVENTIONS' retract rule (`release-v0-2-0` tasks 5.1 and 5.2).
-  - SPEC-branded's `--neutral` paragraph (`release-v0-2-0` task 5.3).
+  - CAPABILITY-MAP's "v1" title, SPEC-ci-action's rc.5 decision log and CONVENTIONS' retract rule (`release-v0-3-0` tasks 5.1 and 5.2).
+  - SPEC-branded's `--neutral` paragraph (`release-v0-3-0` task 5.3).

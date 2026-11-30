@@ -56,7 +56,7 @@ Rules: `pages` 1..n; `slug` defaults to a sanitized URL; `engines` absent = ever
   <slug>/failed.json           page unreachable (baseline failed or bot wall)
 ```
 
-Each engine in `host.json` has its own `profile`: `warm` when its browser ran from a copy of a warmed template (`SPEC-branded.md`), also in a neutral job, whose launch is not yet neutral; else `neutral` in a neutral job; else `fresh`. A `warm` engine carries `components`, the blocking components its template holds, `[{ "name", "version" }]` (both strings): `[]` when the warm found none, absent for a template warmed before `0.2.0-rc.6`. Each result's `engine.profile` is the same label. `components` is additive within `host/1.json`.
+Each engine in `host.json` has its own `profile`: `warm` when its browser ran from a copy of a warmed template (`SPEC-branded.md`), also in a neutral job, whose launch is not yet neutral; else `neutral` in a neutral job; else `fresh`. A `warm` engine carries `components`, the blocking components its template holds, `[{ "name", "version" }]` (both strings): `[]` when the warm found none, absent for a template warmed before `0.3.0-rc.1`. Each result's `engine.profile` is the same label. `components` is additive within `host/1.json`.
 
 ### Capture file
 

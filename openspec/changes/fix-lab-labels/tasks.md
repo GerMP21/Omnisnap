@@ -2,7 +2,7 @@
 
 ## 1. Before changing anything
 
-- [ ] 1.1 Point backlog B15 and B20 at this change. Each **Status** line in `tasks/backlog.md` becomes "planned, OpenSpec change [`fix-lab-labels`](../openspec/changes/fix-lab-labels/tasks.md) for `v0.2.0-rc.6` (owner, 2026-11-29)". B15's line also says that its second success criterion (deduplicating the shipped output) is not in this change, with the owner's answer to design Open Question 1 once given. Verify: `grep -n 'fix-lab-labels' tasks/backlog.md` finds both lines, and `go test ./test/internals/` passes.
+- [ ] 1.1 Point backlog B15 and B20 at this change. Each **Status** line in `tasks/backlog.md` becomes "planned, OpenSpec change [`fix-lab-labels`](../openspec/changes/fix-lab-labels/tasks.md) for `v0.3.0-rc.1` (owner, 2026-11-29)". B15's line also says that its second success criterion (deduplicating the shipped output) is not in this change, with the owner's answer to design Open Question 1 once given. Verify: `grep -n 'fix-lab-labels' tasks/backlog.md` finds both lines, and `go test ./test/internals/` passes.
 - [ ] 1.2 Record the "before" numbers for task 3.2: with the current exporter, run `go run ./cmd/omnisnap-lab dataset --bundles <the owner's mutant bundles> --group mut --label 1 --pair firefox --out <scratch>/before.csv --meta <scratch>/before-meta.json`, with the bundle list from the owner (design, Open Questions), in a scratch directory outside the repository. Count the mutant directories that have `findings.json` and no `labels.json`, and those whose `labels.json` has no `causes` key. Verify: the bundle list, the meta counts (`mutants`, `effective`, `pos`, `neg`) and the two directory counts are recorded in this task's line.
 
 ## 2. Shadow-tree causes keep their positives (B15)
@@ -40,10 +40,10 @@
 ## 5. Integration and hand-off
 
 - [ ] 5.1 CI on the pull request that carries this change: the unit jobs on Linux, Windows and macOS (they run `internal/groundtruth`), and `openspec validate fix-lab-labels --strict`. Verify: the run IDs are recorded in this task's line.
-- [ ] 5.2 Hand off to `release-v0-2-0`: this change ships in `v0.2.0-rc.6`, which that change tags. It is lab tooling only, so the rc.6 notes need no user-facing line. Verify: the hand-off is recorded in `release-v0-2-0`'s rc.6 task as one of the changes rc.6 carries.
+- [ ] 5.2 Hand off to `release-v0-3-0`: this change ships in `v0.3.0-rc.1`, which that change tags. It is lab tooling only, so the v0.3.0-rc.1 notes need no user-facing line. Verify: the hand-off is recorded in `release-v0-3-0`'s v0.3.0-rc.1 task as one of the changes v0.3.0-rc.1 carries.
 
 ## Workflow follow-up
 
 - If the owner splits B15's shipped-output half into its own backlog item (design Open Question 1), that item gets its own change.
 - A retrain on the corrected labels, if the owner asks for one (design Open Question 2), goes with the next planned training run, not this change.
-- Archive the change once `v0.2.0` is out. B15 (lab half) and B20 then close in `tasks/backlog.md`, pointing at the archived change.
+- Archive the change once `v0.3.0` is out. B15 (lab half) and B20 then close in `tasks/backlog.md`, pointing at the archived change.

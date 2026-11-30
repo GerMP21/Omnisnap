@@ -99,19 +99,19 @@ Only `Summary`, `Result` and `Cause` are compared, which is what B27 asks for. T
 ## Risks / Trade-offs
 
 - [`wantsHelp` reads `-h` anywhere, so a value that is literally `-h` (`install firefox --version -h`) prints help instead of an error] → No real version, URL or path is `-h`. Help is the more useful answer to a mistyped command.
-- [A stable patch tagged after a newer minor (a `v0.2.1` after `v0.3.0`) deploys the site for the older release] → Not possible before `0.3.0`, and the release flow cuts patches from the newest line. Recorded here, and fixable later with a "newest stable" comparison.
-- [The candidate-after-stable path of B23 can only be watched on the first candidate after `v0.2.0`] → The jq expressions are checked against hand-written release lists (task 3.1). The rc.6 and `v0.2.0` runs show the deploying paths, and the first `0.2.1`/`0.3.0` candidate run shows the skip (tasks.md, Workflow follow-up).
+- [A stable patch tagged after a newer minor (a `v0.3.1` after `v0.4.0`) deploys the site for the older release] → Not possible before `0.4.0`, and the release flow cuts patches from the newest line. Recorded here, and fixable later with a "newest stable" comparison.
+- [The candidate-after-stable path of B23 can only be watched on the first candidate after `v0.3.0`] → The jq expressions are checked against hand-written release lists (task 3.1). The v0.3.0-rc.1 and `v0.3.0` runs show the deploying paths, and the first `0.2.1`/`0.4.0` candidate run shows the skip (tasks.md, Workflow follow-up).
 - [The new Python `Summary` form changes what a type checker sees: `summary["schema"]` now flags an error] → That key never existed at runtime. A program that used it already raised `KeyError`.
-- [Other rc.6 changes (`align-specs-with-code`, `update-wiki-from-code`) edit the same specs and wiki pages] → Each task names the lines it owns. Whichever change lands second rebases its doc edits, and `go test ./test/internals/` and `openspec validate --all --strict` run on the merged tree.
+- [Other v0.3.0-rc.1 changes (`align-specs-with-code`, `update-wiki-from-code`) edit the same specs and wiki pages] → Each task names the lines it owns. Whichever change lands second rebases its doc edits, and `go test ./test/internals/` and `openspec validate --all --strict` run on the merged tree.
 - [`align-specs-with-code` changes `omnisnap version`'s output] → This change only adds `version --help`. Neither one touches the other's lines in `runVersion`.
 
 ## Migration Plan
 
-- Lands on `dev` and ships in `v0.2.0-rc.6`. `release-v0-2-0` tags the candidate; this change tags nothing.
-- No bundle, schema or cache format changes. A bundle from rc.5 resumes under rc.6 with or without `--retry-failed`.
+- Lands on `dev` and ships in `v0.3.0-rc.1`. `release-v0-3-0` tags the candidate; this change tags nothing.
+- No bundle, schema or cache format changes. A bundle from rc.5 resumes under v0.3.0-rc.1 with or without `--retry-failed`.
 - Rollback: revert the change. B23's workflow condition can be reverted on its own, which restores "every release deploys".
 
 ## Open Questions
 
 - **A candidate's tag given by hand to `deploy.yml` after a stable release.** The delta spec deploys it as given, so a maintainer can still preview a candidate on the live site on purpose. The alternative is to refuse it unless a `force` input is set. Recommendation: deploy as given. A manual dispatch is already a deliberate act, and the default (no tag) picks the stable release. This does not change the tasks, only one scenario's wording.
-- **`cwd` for the Python wrapper.** npm has it, Python does not, and SPEC-wrappers says the two APIs have "the same shape". Recommendation: not in rc.6. `subprocess` callers set the working directory with `os.chdir` or by passing absolute paths. Add it when a user asks, as an optional keyword in a patch.
+- **`cwd` for the Python wrapper.** npm has it, Python does not, and SPEC-wrappers says the two APIs have "the same shape". Recommendation: not in v0.3.0-rc.1. `subprocess` callers set the working directory with `os.chdir` or by passing absolute paths. Add it when a user asks, as an optional keyword in a patch.

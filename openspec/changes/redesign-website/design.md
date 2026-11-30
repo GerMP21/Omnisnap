@@ -138,17 +138,17 @@ The screenshots go in the PR description for the owner's review.
 - [GitHub changes the HTML of its rendered Markdown, so `toc()` or the styling stops matching] → `toc()` reads only `h2`/`h3` ids, the most stable part, and the build fails loudly when a guide yields no sections. The rendered output of a saved API response stays in the test fixtures.
 - [The hero's numbers go stale when corrosion-vst.org changes] → the SVG is labelled as an example from corrosion-vst.org, with the release it was taken from. It is an illustration of how findings look, not a live claim. Refreshing it is a listed step in `Website.md`.
 - [Fonts add weight and a layout shift] → woff2, at most four files, `font-display: swap`, a preload for the body weight, and fallback metrics close to Plex's.
-- [A bug found in the owner's final review after rc.5 can't be fixed in `v0.2.0`, because CONVENTIONS allows no site change between a candidate and its stable] → it needs an `rc.6`. The screenshots and axe run before the rc.5 PR are there to catch it earlier.
+- [A bug found in the owner's final review after rc.5 can't be fixed in `v0.2.0`, because CONVENTIONS allows no site change between a candidate and its stable] → it needs a `v0.3.0-rc.1`. The screenshots and axe run before the rc.5 PR are there to catch it earlier.
 - [`site.js` fails in some browser] → every page is complete without it (spec), so the cost is a missing convenience, not a broken page.
 - [Contrast of `--diff` amber on paper] → its final value is chosen by the AA check, not by eye.
 
 ## Migration Plan
 
 1. The redesign lands on `dev` through a PR. The PR's CI runs the `tools/site` tests, and the PR description carries the screenshots.
-2. The same PR (or the next one) bumps every version string to `v0.2.0-rc.5` and adds `docs/release-notes/v0.2.0-rc.5.md`. `release-v0-2-0` gets the rc.5 task, and task 4.2's checks move to rc.5.
+2. The same PR (or the next one) bumps every version string to `v0.2.0-rc.5` and adds `docs/release-notes/v0.2.0-rc.5.md`. `release-v0-3-0` gets the rc.5 task, and task 4.2's checks move to rc.5.
 3. The owner tags `v0.2.0-rc.5`. Its release run builds and deploys the new site, and omnisnap.org shows it.
-4. **Rollback:** tags never move. A broken site is fixed in `rc.6`, and the previous site can be restored meanwhile by re-running the deploy workflow for `v0.2.0-rc.4` (`workflow_dispatch` with that tag).
-5. After the owner's final review, `v0.2.0` is cut from rc.5 plus the version bump (`release-v0-2-0`, section 4).
+4. **Rollback:** tags never move. A broken site is fixed in `v0.3.0-rc.1`, and the previous site can be restored meanwhile by re-running the deploy workflow for `v0.2.0-rc.4` (`workflow_dispatch` with that tag).
+5. After the owner's final review, `v0.2.0` is cut from rc.5 plus the version bump (`release-v0-3-0`, section 4).
 
 ## Open Questions
 

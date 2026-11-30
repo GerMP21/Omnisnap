@@ -1,6 +1,6 @@
 # Tasks
 
-For `v0.2.0-rc.6` (owner, 2026-11-29). Backlog B12 (group 1) and B13 (group 2). Each group lands its own tests, spec edits and wiki pages (CONTRIBUTING rule 7). design.md's Open Questions 1 and 2 are owner decisions. The tasks follow the recommendations.
+For `v0.3.0-rc.1` (owner, 2026-11-29). Backlog B12 (group 1) and B13 (group 2). Each group lands its own tests, spec edits and wiki pages (CONTRIBUTING rule 7). design.md's Open Questions 1 and 2 are owner decisions. The tasks follow the recommendations.
 
 ## 1. A class with a non-breaking space stays one class (B12)
 
@@ -21,7 +21,7 @@ For `v0.2.0-rc.6` (owner, 2026-11-29). Backlog B12 (group 1) and B13 (group 2). 
   - `specs/SPEC-layout-diff.md` §8, "Selectors": the ASCII-whitespace class rule, and the escaping exception for non-ASCII spaces.
   - `specs/SPEC-capture.md` §1 step 4, "Extract": classes are split as HTML splits them.
   - The developer wiki: `Layout-Diff.md`, `Capture-Pipeline.md`, `DOM-Audit.md`, `Glossary.md` and `Triage.md` (every page `grep -rl 'internal/selector\|extract.js\|internal/triage/group.go' docs/internals/` returns). The new fixture goes where the planted pages are listed.
-  - Backlog B12's **Status**: "planned, OpenSpec change [`fix-selector-and-triage-noise`](../openspec/changes/fix-selector-and-triage-noise/tasks.md) (since 2026-11-29), for `v0.2.0-rc.6`". It becomes "done in code" when this group is ticked.
+  - Backlog B12's **Status**: "planned, OpenSpec change [`fix-selector-and-triage-noise`](../openspec/changes/fix-selector-and-triage-noise/tasks.md) (since 2026-11-29), for `v0.3.0-rc.1`". It becomes "done in code" when this group is ticked.
 
   Verify: `go test ./test/internals/` passes, and `grep -n 'fix-selector-and-triage-noise' tasks/backlog.md` finds B12's line.
   Done 2026-11-29: `SPEC-layout-diff.md` §8 gains a **Classes** bullet and the escaping exception, and `SPEC-capture.md` step 4 says how classes are split. Wiki: `Layout-Diff.md`, `Capture-Pipeline.md`, `DOM-Audit.md`, `Glossary.md` and `Triage.md`, plus `Drivers.md` (the new conformance case) and `Ground-Truth-and-the-Model.md` (the new fixture). `Architecture.md` and `Repository-Layout.md`, which the grep also returns, name the paths only, so nothing in them changed. B12's Status says "done in code". `go test ./test/internals/` passes.
@@ -59,10 +59,10 @@ For `v0.2.0-rc.6` (owner, 2026-11-29). Backlog B12 (group 1) and B13 (group 2). 
 ## 3. Integration and hand-off
 
 - [ ] 3.1 CI on the change's pull request: the unit tests on Linux, Windows and macOS, the conformance job (1.1's case), the planted-gates job (`go test -tags e2e ./test/e2e/... -run Planted`, which includes 1.4), and `e2e-action.yml` dispatched by hand (for 2.6). Verify: the run IDs are recorded in this task's line, and `openspec validate fix-selector-and-triage-noise --strict` passes.
-- [ ] 3.2 Hand off to `release-v0-2-0`'s rc.6 candidate. Do not tag anything here. Give it design Decision 4's two release-note lines and B12's and B13's closing Status lines for the tag. Verify: `release-v0-2-0`'s rc.6 task names this change, and its notes draft carries both lines.
+- [ ] 3.2 Hand off to `release-v0-3-0`'s v0.3.0-rc.1 candidate. Do not tag anything here. Give it design Decision 4's two release-note lines and B12's and B13's closing Status lines for the tag. Verify: `release-v0-3-0`'s v0.3.0-rc.1 task names this change, and its notes draft carries both lines.
 
 ## Workflow follow-up
 
-- Ships in `v0.2.0-rc.6`. The stable `v0.2.0` is cut from that candidate.
-- B12 and B13 close with the rc.6 tag. Their Status lines then say done, pointing at this change.
-- Archive the change once `v0.2.0` is out.
+- Ships in `v0.3.0-rc.1`. The stable `v0.3.0` is cut from that candidate.
+- B12 and B13 close with the v0.3.0-rc.1 tag. Their Status lines then say done, pointing at this change.
+- Archive the change once `v0.3.0` is out.

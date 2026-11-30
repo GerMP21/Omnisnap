@@ -5,9 +5,9 @@
 Two checks on a release are weaker than the record says.
 
 - **The report self-test passes when Windows captures nothing (backlog B8).** `.github/workflows/e2e-report.yml`'s assert job checks that the merged report has three hosts and that the planted finding `table#target` reached the comment. That finding can come from the Linux or the macOS bundle alone, and the other self-test, `e2e-action.yml`, makes every Windows capture fail on purpose (it serves no pages there). So a release binary that cannot capture anything on Windows passes both self-tests, and npm and PyPI publish it: since B5 they wait for exactly these two gates.
-- **Two checks of the live-browser cap were deferred and are about to lose their tracking (backlog B6).** Change `cap-live-browsers` shipped the cap and the Linux out-of-memory score in `v0.2.0-rc.1`. The owner deferred two checks to after `v0.2.0` (2026-11-26): the out-of-memory test on a 4 GB Linux VM (its task 2.5) and the planted gates with all eight engines live at once (the second run of its task 3.7). Both are plain bullets without checkboxes, so that change reports itself complete, and once it is archived nothing tracks them (documentation audit, 2026-11-29, History ZANZIBAR-93).
+- **Two checks of the live-browser cap were deferred and are about to lose their tracking (backlog B6).** Change `cap-live-browsers` shipped the cap and the Linux out-of-memory score in `v0.2.0-rc.1`. The owner deferred two checks to after `v0.3.0` (2026-11-26): the out-of-memory test on a 4 GB Linux VM (its task 2.5) and the planted gates with all eight engines live at once (the second run of its task 3.7). Both are plain bullets without checkboxes, so that change reports itself complete, and once it is archived nothing tracks them (documentation audit, 2026-11-29, History ZANZIBAR-93).
 
-The owner put this work into `v0.2.0-rc.6` (2026-11-29). The B8 assertion ships with that candidate, so its own release run is the first to be gated by it.
+The owner put this work into `v0.3.0-rc.1` (2026-11-29). The B8 assertion ships with that candidate, so its own release run is the first to be gated by it.
 
 ## What Changes
 
@@ -30,9 +30,9 @@ None. The `release-verification` capability (change `run-self-tests-on-release`)
 - **Workflows:** `.github/workflows/e2e-report.yml` (the assert job gains a step that reads `merged/summary.json`). `release.yml` and `e2e-action.yml` are unchanged.
 - **Code:** none.
 - **Public surface:** none. `e2e-report.yml` is internal: consumers call `report.yml`.
-- **CI:** the change's pull request runs `e2e-report.yml` itself (its `pull_request` paths include the file), with the newest release binary, `v0.2.0-rc.5`. From `v0.2.0-rc.6` on, every release run's `e2e-report` job, and so the npm and PyPI publish, waits for the new assertion.
+- **CI:** the change's pull request runs `e2e-report.yml` itself (its `pull_request` paths include the file), with the newest release binary, `v0.2.0-rc.5`. From `v0.3.0-rc.1` on, every release run's `e2e-report` job, and so the npm and PyPI publish, waits for the new assertion.
 - **Machines:** the B6 checks need a Linux VM with 4 GB of memory and no swap, and a Linux machine with enough free memory for eight browsers at once (about 3.8 GB measured, so 8 GB free is the target): the owner's machine or a VM. No CI runner is used for them.
 - **Docs and specs:** `specs/SPEC-ci-action.md` (Testing strategy: the reusable-workflow self-test), `docs/internals/Testing-and-CI.md` (the `e2e-report.yml` row), `docs/internals/GitHub-Action.md` (the `e2e-report.yml` bullet), and `docs/internals/Release-Process.md` where it says what the self-tests prove; any other page `grep -rl 'e2e-report' docs/internals/` finds.
 - **Records:** `tasks/backlog.md` B8 and B6 point their Status lines at this change; the archived `cap-live-browsers` change (`openspec/changes/archive/2026-11-29-cap-live-browsers/tasks.md`, archived 2026-11-29) stays as it is: its tasks 2.5 and 3.7 are history, and this change takes them over.
-- **Release:** the assertion ships with `v0.2.0-rc.6`, handed to `release-v0-2-0`; this change tags nothing. Whether the two B6 checks must pass before the stable `v0.2.0` is an open question for the owner (design.md).
+- **Release:** the assertion ships with `v0.3.0-rc.1`, handed to `release-v0-3-0`; this change tags nothing. Whether the two B6 checks must pass before the stable `v0.3.0` is an open question for the owner (design.md).
 - **Out of scope:** checking the planted finding per host, changing which pages the self-test captures, and making `e2e-action.yml`'s Windows job capture (it stays the fault-injection runner).

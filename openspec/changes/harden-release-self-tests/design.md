@@ -15,7 +15,7 @@ See proposal.md for the two problems.
 - **The deferred B6 checks** (`openspec/changes/archive/2026-11-29-cap-live-browsers/tasks.md`):
   - 2.5: on a Linux VM with 4 GB and no swap, a memory hog (`stress-ng --vm 1 --vm-bytes 90%`) next to a three-engine job; `journalctl -k` must show the kernel's out-of-memory killer picking an Omnisnap browser, and the job must still write its bundle, with the crash policy's retry or a lost engine. Both halves are already shown separately: every launched process reads `oom_score_adj` 1000 (42 processes locally, 34 on CI, run 45868538448), and a killed browser is retried or marked lost (Task 89).
   - 3.7, second run: the planted suite with all eight engines on the owner's machine and `--max-browsers 8` (one group), compared with the first run (`--max-browsers 3`, three groups, done 2026-11-25): 24 of 24 planted findings and no Report cause on the controls in both, and the same run pairing per engine. The owner's machine had 3.9 GB available with swap full, and eight engines need about 3.8 GB (the sum of the single-engine peaks, task 1.1), so it was deferred.
-  - The first run also found 24 `intent-size` Report causes on `28-table-layout` for every engine (budget 3). That is backlog B13, fixed in change `fix-selector-and-triage-noise`, which also ships in `v0.2.0-rc.6`.
+  - The first run also found 24 `intent-size` Report causes on `28-table-layout` for every engine (budget 3). That is backlog B13, fixed in change `fix-selector-and-triage-noise`, which also ships in `v0.3.0-rc.1`.
 - **Tools at hand.** `test/wrappers/check_summary.py <summary.json>` checks the planted gates (recall, budgets, controls, KB fixtures) on any summary, standard library only. The task 1.1 memory sampler of `cap-live-browsers` was a throwaway kept out of the repository, and stays so.
 
 ## Goals / Non-Goals
@@ -49,9 +49,9 @@ The slug depends on the server's host and port (`127.0.0.1-8099-03-overflow.html
 
 The step is run by hand on the `v0.2.0-rc.5` merged summary (passes) and on a copy where Windows' `03-overflow.html` results are set to `failed` (fails, naming `windows`). Then the pull request runs `e2e-report.yml` for real, since its `pull_request` paths include the file, with the newest release binary. That covers B8's "a dispatched run with a binary that cannot capture on Windows is red" without publishing a broken binary to test with.
 
-### 4. The B6 checks run on the rc.6 binary, on a machine the owner provides
+### 4. The B6 checks run on the v0.3.0-rc.1 binary, on a machine the owner provides
 
-Both are run with the `v0.2.0-rc.6` release binary (`omnisnap_v0.2.0-rc.6_linux_amd64` from its GitHub release), so their record names a released build. For 3.7's second run that binary also carries B13's fix, so `check_summary.py` can hold the per-page budgets too. The two runs of 3.7 are taken with the same binary, on the same machine, the same day, so the run pairing comparison means something; the first run of 2026-11-25 is not reused.
+Both are run with the `v0.3.0-rc.1` release binary (`omnisnap_v0.3.0-rc.1_linux_amd64` from its GitHub release), so their record names a released build. For 3.7's second run that binary also carries B13's fix, so `check_summary.py` can hold the per-page budgets too. The two runs of 3.7 are taken with the same binary, on the same machine, the same day, so the run pairing comparison means something; the first run of 2026-11-25 is not reused.
 
 - **2.5 (out-of-memory):** a Linux VM with 4 GB of memory and no swap (for example Ubuntu 26.04 in a local hypervisor), with Chrome, Firefox, WebKitGTK and Weston installed and `stress-ng` on the VM only. `stress-ng` is a tool on the VM, not a project dependency.
 - **3.7 (eight at once):** the owner's machine with at least 8 GB available (other applications closed, swap not full), or a Linux VM with 16 GB with all eight engines installed (Brave, Chrome, Chromium, Edge, Firefox, Firefox ESR, WebKitGTK, WPE). The owner chooses which (Open Questions).
@@ -68,10 +68,10 @@ The record of each goes in this change's task line: date, machine, binary, the c
 
 ## Migration Plan
 
-- The new step lands on `dev`, and the pull request's own `e2e-report.yml` run tests it against `v0.2.0-rc.5`. From `v0.2.0-rc.6` on, every release run's `e2e-report` job includes it, and `packages` waits for it as before.
+- The new step lands on `dev`, and the pull request's own `e2e-report.yml` run tests it against `v0.2.0-rc.5`. From `v0.3.0-rc.1` on, every release run's `e2e-report` job includes it, and `packages` waits for it as before.
 - Rollback: revert the step. Nothing else depends on it.
 
 ## Open Questions
 
-- **Do the two B6 checks gate the stable `v0.2.0`?** The owner deferred them to after `v0.2.0` on 2026-11-26, and then put this change into rc.6 on 2026-11-29. Recommendation: they do not gate it. The B8 step ships with rc.6 and gates every release; the B6 checks run on the rc.6 binary as soon as a machine is available, before or after the stable tag, and B6 stays open until they are recorded. If the owner wants them to gate the stable, `release-v0-2-0` gets a dependency on tasks 2.2 and 2.3.
+- **Do the two B6 checks gate the stable `v0.3.0`?** The owner deferred them to after `v0.3.0` on 2026-11-26, and then put this change into v0.3.0-rc.1 on 2026-11-29. Recommendation: they do not gate it. The B8 step ships with v0.3.0-rc.1 and gates every release; the B6 checks run on the v0.3.0-rc.1 binary as soon as a machine is available, before or after the stable tag, and B6 stays open until they are recorded. If the owner wants them to gate the stable, `release-v0-3-0` gets a dependency on tasks 2.2 and 2.3.
 - **Which machine runs 3.7's second run:** the owner's machine with 8 GB free, or a 16 GB VM with the eight engines installed? Recommendation: the owner's machine, which already has all eight engines and the first run's setup, with other applications closed and swap cleared. This does not change the tasks, only the line they record.

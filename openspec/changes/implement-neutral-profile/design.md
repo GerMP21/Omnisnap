@@ -2,14 +2,14 @@
 
 ## Context
 
-See proposal.md for why, and `specs/neutral-profile/spec.md` for the required behaviour. What the code does today (`44d8299`), and what `align-specs-with-code` adds in rc.6 before this change lands:
+See proposal.md for why, and `specs/neutral-profile/spec.md` for the required behaviour. What the code does today (`44d8299`), and what `align-specs-with-code` adds in v0.3.0-rc.1 before this change lands:
 
 - **The flag reaches one line.** `--neutral` sets `job.Neutral` (`internal/cli/options.go:148`). The only reader is `writeBundle` (`internal/cli/bundle.go:39`), which labels every engine `profile: neutral`, whatever its family.
 - **Blink launches go through `startBlink`** (`internal/cli/env.go:89`). It looks up a fresh template with `branded.Find` and, when one exists, calls `process.StartBlinkTemplate`; otherwise `process.StartBlink`. Neither takes options: the switches are fixed in `blinkArgsMode` (`internal/process/blink.go`). The template lookup runs for any Blink browser id, not only Brave and Edge.
 - **Profiles are temporary directories.** Every launch gets its own temp dir from `spawnEnv` (`internal/process/launch.go`), and the setup hook can write into the profile before the browser starts. Gecko already uses this hook: `StartGecko` writes `user.js` into the new profile (`gecko.go:70`). Nothing writes a Blink profile's `Default/Preferences` today.
 - **The launch does not know the job.** `env.launch` is `func(ctx, discovery.Browser) (engine, error)`, called from `runJob` (`run.go:126`) and from the crash relaunch (`restart.go:46`).
 - **The branded browser tests exist.** `internal/branded/warm_browsers_test.go` (`browsers` tag) has `blockedCount`, which opens `testdata/branded/trackers.html` from a local server and counts `ERR_BLOCKED_BY_CLIENT` failures. `TestWarmTemplateBlocksTrackers` shows a fresh Brave blocks 0 and a warmed one at least 1. `TestEdgeTrackingPrevention` measured 0 for Edge headless and headed on Linux (SPEC-branded, 2026-11-18). CI runs the package with the `browsers` tag on `windows-latest` ("Branded blocking (Edge)") and keeps the log as the `branded-blocked` artifact.
-- **From `align-specs-with-code` (rc.6, planned):** a run that includes Brave or Edge without a fresh template warms one first, with a `warm` progress event. `host.json` records the profile each engine really ran with: `warm` when a template was copied, else `fresh`, with the template's component versions. This change builds on that per-engine record, whatever shape that change gives it.
+- **From `align-specs-with-code` (v0.3.0-rc.1, planned):** a run that includes Brave or Edge without a fresh template warms one first, with a `warm` progress event. `host.json` records the profile each engine really ran with: `warm` when a template was copied, else `fresh`, with the template's component versions. This change builds on that per-engine record, whatever shape that change gives it.
 - **Rules:** SPEC-process: "Ask first: changing any launch flag or pref", and "Never: touch the user's real profile or default data dirs". CONVENTIONS "Dependencies": standard library first. A preferences file is JSON, written with `encoding/json`.
 
 ## Goals / Non-Goals
@@ -72,18 +72,18 @@ The page's trackers are real hosts. Offline they fail with network errors, not `
 - [No per-profile setting turns Shields or tracking prevention off, and `--disable-component-update` alone leaves a built-in list] → Task 1.1 records the outcome. The change then stops and goes back to the owner, before tasks 2.x, with the measured options. It does not ship a neutral mode that does not work.
 - [A preference name changes in a later browser version] → The browsers test fails on the new version and names the browser. The table's comments record the versions each entry was checked on.
 - [Seeding `Default/Preferences` overwrites a file the browser expects to create itself] → It is written only in a new profile, before first launch, and holds only the keys from the table. A partial file is expected to be accepted, with the browser filling in its defaults, but that is checked rather than assumed: task 2.1's test starts Chrome with a seeded file and reads the key back.
-- [Results of a neutral run lose differences that `0.2.x` reported under the same flag] → It is the documented meaning, and **BREAKING** in the `0.3.0` notes, with "drop `--neutral`" as the way back.
+- [Results of a neutral run lose differences that the `0.2.0` candidates reported under the same flag] → It is the documented meaning, and **BREAKING** in the `0.3.0` notes, with "drop `--neutral`" as the way back.
 - [Edge cannot be judged on CI's Linux or headless runs] → The test skips with the measured number. Edge's neutral entry ships only once the Windows `branded-blocked` artifact shows Edge blocking as shipped and not under neutral. Until then the table's Edge entry stays empty, and the spec scenario "Edge that blocks nothing as shipped" applies.
 
 ## Migration Plan
 
-- Targets `0.3.0`. It is applied after `align-specs-with-code` (rc.6), which adds the per-engine profile record and the automatic warm this change builds on.
+- Targets `0.3.0`. It is applied after `align-specs-with-code` (v0.3.0-rc.1), which adds the per-engine profile record and the automatic warm this change builds on.
 - If `align-specs-with-code` has been archived first, so `openspec/specs/host-engine-record/` exists, rewrite this change's `host.json` requirement as a MODIFIED delta of `host-engine-record` before applying, and keep the rest as ADDED. `openspec validate --strict` confirms it.
-- No schema change: `neutral` is already in `host.schema.json`'s `profile` enum. Bundles from `0.2.x` that say `neutral` stay valid; merging them with `0.3.0` bundles mixes two meanings of the label, which the `0.3.0` notes mention.
+- No schema change: `neutral` is already in `host.schema.json`'s `profile` enum. Bundles from the `0.2.0` candidates that say `neutral` stay valid; merging them with `0.3.0` bundles mixes two meanings of the label, which the `0.3.0` notes mention.
 - Rollback: revert the change. `--neutral` goes back to label-only, and no cache or template format changes.
 
 ## Open Questions
 
 - **Which settings Brave and Edge actually honour.** This is unknown, and answered by task 1.1 before any code. If no per-profile setting or switch works for a browser, the owner decides between two options: ship neutral as "fresh profile, components off" with that browser's limit stated, or hold that browser's entry. Recommendation: ship only what the test page shows working, and state the rest in SPEC-branded.
-- **Labels for Gecko and WebKit under `--neutral`.** This design records `fresh` for them, because neutral mode changes nothing in their launch, while `0.2.x` labels them `neutral`. Recommendation: `fresh`, the truthful record. The alternative is to keep `neutral` for every engine to match `0.2.x` bundles.
+- **Labels for Gecko and WebKit under `--neutral`.** This design records `fresh` for them, because neutral mode changes nothing in their launch, while the `0.2.0` candidates labels them `neutral`. Recommendation: `fresh`, the truthful record. The alternative is to keep `neutral` for every engine to match the `0.2.0` candidates bundles.
 - **Firefox's Enhanced Tracking Protection.** Firefox blocks some social trackers as shipped (standard mode), and `--neutral` could turn that off with `user.js` prefs, which `StartGecko` already writes. The backlog item and SPEC-branded cover only branded Blink browsers. Recommendation: a separate backlog item after this change, measured on the same test page. It is a launch-pref change (SPEC-process "Ask first").

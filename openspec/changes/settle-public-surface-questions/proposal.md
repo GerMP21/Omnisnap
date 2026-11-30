@@ -2,9 +2,9 @@
 
 ## Why
 
-From `v0.2.0` on, a `0.2.x` patch must not rename, remove or change the meaning of anything on the public surface: the CLI's flags and exit codes, the bundle and job schemas, the `--json` progress events, the Action's and `report.yml`'s inputs, and the npm and PyPI APIs (`specs/CONVENTIONS.md`, "Versioning"). Backlog B7 lists eleven open spec questions whose answers would change one of these (two more are already struck through). An answer that is not additive and comes after `v0.2.0` costs a breaking minor, `0.3.0`.
+From `v0.3.0` on, a `0.3.x` patch must not rename, remove or change the meaning of anything on the public surface: the CLI's flags and exit codes, the bundle and job schemas, the `--json` progress events, the Action's and `report.yml`'s inputs, and the npm and PyPI APIs (`specs/CONVENTIONS.md`, "Versioning"). Backlog B7 lists eleven open spec questions whose answers would change one of these (two more are already struck through). An answer that is not additive and comes after `v0.3.0` costs a breaking minor, `0.4.0`.
 
-B7 was retargeted to `0.3.0` on 2026-11-25. On 2026-11-29 the owner put every change from the documentation audit, this one included, into a new candidate, `v0.2.0-rc.6`. So a row decided "now" ships in `v0.2.0` itself, before the `0.2.x` promise starts, and is a change from `v0.2.0-rc.5` and from `0.1.x` that the `v0.2.0` release notes must name. A row decided "additive, later" must name the additive form it will take, so a `0.2.x` patch can add it.
+B7 was retargeted to `0.3.0` on 2026-11-25. On 2026-11-29 the owner put every change from the documentation audit, this one included, into a new candidate, `v0.2.0-rc.6`; on 2026-11-30 the owner skipped the `v0.2.0` stable and made that candidate `v0.3.0-rc.1`. So a row decided "now" ships in `v0.3.0` itself, before the `0.3.x` promise starts, and is a change from `v0.2.0-rc.5` and from `0.1.x` that the `v0.3.0` release notes must name. A row decided "additive, later" must name the additive form it will take, so a `0.3.x` patch can add it.
 
 ## What Changes
 
@@ -16,16 +16,16 @@ B7 was retargeted to `0.3.0` on 2026-11-25. On 2026-11-29 the owner put every ch
   | Full evidence in `findings.json` | additive, later: new optional fields |
   | Host ids on merge | answered by the code (`<os>-<arch>`); `--host-id` additive, later |
   | Merge deduplicates findings in the comment | answered by the code (since 1ea9ef4, 2026-11-24) |
-  | A config file (`omnisnap.json`) | now: flags and job files only in `0.2.x` |
+  | A config file (`omnisnap.json`) | now: flags and job files only in `0.3.x` |
   | Only Blink: exit 2 | answered by change `align-specs-with-code`: exit 0 with a hint |
-  | Small pages as bot walls | now: the 50-element rule stays for `0.2.x` |
+  | Small pages as bot walls | now: the 50-element rule stays for `0.3.x` |
   | Discovery lists browsers it cannot drive | answered by the code: listed, with a note where discovery can tell |
-  | Viewports beyond 1280×800 | now: one configurable viewport per job in `0.2.x` |
+  | Viewports beyond 1280×800 | now: one configurable viewport per job in `0.3.x` |
   | WebKitGTK as "same-engine only" | answered by B19 (won't do): compared, with its viewport note |
   | Interrupts exit 4 | now: interrupts get their own exit code, 130 |
 
-- **BREAKING (exit codes, `v0.2.0-rc.6`), if the owner confirms it:** an interrupt (Ctrl-C, SIGTERM, SIGHUP) ends a run with exit code **130** instead of 4, so 4 means only "a bug, please report it". Everything else about an interrupt stays: no `summary.json`, every browser closed, `--resume` finishes the job. A script or wrapper caller that treats 4 as "interrupted" has to check for 130. The Action and `report.yml` are unaffected: they report any non-zero exit as a warning.
-- **Three behaviours are pinned for `0.2.x`** without code changes: configuration comes only from flags and job files; a job has one viewport; a baseline under 50 elements means a bot wall unless `--allow-small-pages`.
+- **BREAKING (exit codes, `v0.3.0-rc.1`), if the owner confirms it:** an interrupt (Ctrl-C, SIGTERM, SIGHUP) ends a run with exit code **130** instead of 4, so 4 means only "a bug, please report it". Everything else about an interrupt stays: no `summary.json`, every browser closed, `--resume` finishes the job. A script or wrapper caller that treats 4 as "interrupted" has to check for 130. The Action and `report.yml` are unaffected: they report any non-zero exit as a warning.
+- **Three behaviours are pinned for `0.3.x`** without code changes: configuration comes only from flags and job files; a job has one viewport; a baseline under 50 elements means a bot wall unless `--allow-small-pages`.
 - **Every row decided "now" is the owner's call.** The first task records the owner's decision per row; the implementation tasks of a "now" row start only after it. If the owner answers a row differently from the proposal, the specs and tasks of this change are revised first.
 
 ## Capabilities
@@ -48,7 +48,7 @@ None. No existing OpenSpec capability covers exit codes, job settings or page re
   - Everything else: unchanged. The "now" rows without code pin today's behaviour, and the "additive, later" rows change nothing until a patch adds them.
 - **Wrappers:** no API change. Their typed error carries the exit code as today; the npm and PyPI READMEs, which list the exit codes, say 130 for an interrupt.
 - **CI:** no workflow changes. The unit jobs run the updated CLI tests.
-- **Docs and specs:** the specs above; `README.md` (the exit-code table); `packages/npm/omnisnap/README.md` and `packages/pypi/README.md` (the exit-code sentence); the developer wiki pages that describe the touched files: `docs/internals/CLI-and-Orchestration.md` (exit codes, the group loop's interrupt sentence) and any other page `grep -rl 'exit.go\|ExitInternal\|exit 4' docs/internals/` finds; `docs/release-notes/v0.2.0.md` (Upgrading).
-- **Records:** `tasks/backlog.md` B7's Status line points at this change, and its "What to do" and success criteria say `v0.2.0-rc.6` instead of `0.3.0`.
-- **Release:** ships in `v0.2.0-rc.6`, handed to `release-v0-2-0`; this change tags nothing.
+- **Docs and specs:** the specs above; `README.md` (the exit-code table); `packages/npm/omnisnap/README.md` and `packages/pypi/README.md` (the exit-code sentence); the developer wiki pages that describe the touched files: `docs/internals/CLI-and-Orchestration.md` (exit codes, the group loop's interrupt sentence) and any other page `grep -rl 'exit.go\|ExitInternal\|exit 4' docs/internals/` finds; `docs/release-notes/v0.3.0.md` (Upgrading).
+- **Records:** `tasks/backlog.md` B7's Status line points at this change, and its "What to do" and success criteria say `v0.3.0-rc.1` (it already names `0.3.0`, which is now that release).
+- **Release:** ships in `v0.3.0-rc.1`, handed to `release-v0-3-0`; this change tags nothing.
 - **Out of scope:** implementing the "additive, later" rows, and the questions B7 lists as changing no public surface (clock control, A/B variants, a move detector, iframes, the viewer's diff overlay, Playwright and pytest integrations).

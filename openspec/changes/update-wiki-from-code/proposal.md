@@ -2,7 +2,7 @@
 
 ## Why
 
-The documentation audit of 2026-11-29 (History ZANZIBAR-93, at `44d8299`) found 28 places where the developer wiki (`docs/internals/`) no longer says what the code does. Examples: a "no cap on live browsers" bullet next to the cap, tests credited to the wrong file, a CI table that hides which step runs on which OS, a missing `--max-browsers` flag, and two undocumented WPE overrides. The audit also lists seven areas it did not check line by line (its "Not covered" section). The wiki is what contributors read before touching a module, and `wiki.yml` publishes it to the GitHub Wiki on every change to `main`. The owner wants it to match the code at the `v0.2.0-rc.6` tag, the candidate the stable `v0.2.0` is cut from.
+The documentation audit of 2026-11-29 (History ZANZIBAR-93, at `44d8299`) found 28 places where the developer wiki (`docs/internals/`) no longer says what the code does. Examples: a "no cap on live browsers" bullet next to the cap, tests credited to the wrong file, a CI table that hides which step runs on which OS, a missing `--max-browsers` flag, and two undocumented WPE overrides. The audit also lists seven areas it did not check line by line (its "Not covered" section). The wiki is what contributors read before touching a module, and `wiki.yml` publishes it to the GitHub Wiki on every change to `main`. The owner wants it to match the code at the `v0.3.0-rc.1` tag, the candidate the stable `v0.3.0` is cut from.
 
 ## What Changes
 
@@ -33,14 +33,14 @@ Text edits only, in `docs/internals/*.md`. No code, workflow or test changes.
   - Viewer's behaviours against `app.js`;
   - Website's hero numbers against the release artifact they cite;
   - the Glossary's probes and Triage's consequence thresholds against `probes.js` and `consequences.go`.
-- **A final pass against the rc.6 code,** after every rc.6 code change has merged and updated its own pages (rule 7): re-run the page-by-page check on what changed since `44d8299`, then hand off to `release-v0-2-0`.
+- **A final pass against the v0.3.0-rc.1 code,** after every v0.3.0-rc.1 code change has merged and updated its own pages (rule 7): re-run the page-by-page check on what changed since `44d8299`, then hand off to `release-v0-3-0`.
 
 Left out, and why:
 
 - `Capture-Pipeline.md:75` (`--retry-failed`) is a code bug, B22. `Release-Process.md:16` (what `--stage` checks) is B25. `Release-Process.md:51` (the deploy after a stable release) is B23. All three are in `fix-audit-code-bugs`, which updates those pages with its code (rule 7). This change only checks the result in its final pass.
-- `Release-Process.md:7` and `:80` (the stable gate and the Install (network) step) are `release-v0-2-0` task 5.1.
+- `Release-Process.md:7` and `:80` (the stable gate and the Install (network) step) are `release-v0-3-0` task 5.1.
 - The `omnisnap --help` half of `CLI-and-Orchestration.md:15` (`root.go`'s usage line) is code, B24. The wiki row is fixed here.
-- The "Where the code differs from the spec" bullets that rc.6 turns into code are updated by `align-specs-with-code` with that code: background images (Appearance-Diff), automatic warm, filter-list versions and the `warm` profile label (Branded-Browsers), and the knowledge base as data (Triage). The `--neutral` bullet stays until `implement-neutral-profile` (0.3.0). Spec-only fixes in `polish-specs` remove the bullets that reported them (Viewer, Ground-Truth-and-the-Model).
+- The "Where the code differs from the spec" bullets that v0.3.0-rc.1 turns into code are updated by `align-specs-with-code` with that code: background images (Appearance-Diff), automatic warm, filter-list versions and the `warm` profile label (Branded-Browsers), and the knowledge base as data (Triage). The `--neutral` bullet stays until `implement-neutral-profile` (0.3.0). Spec-only fixes in `polish-specs` remove the bullets that reported them (Viewer, Ground-Truth-and-the-Model).
 - `packages/pypi/omnisnap/_run.py:39`, a docstring the audit filed under the wiki, is in `update-records-and-user-docs`.
 
 ## Capabilities
@@ -63,4 +63,4 @@ None. The wiki describes the code and changes no requirement, so the change has 
   - after the checks, possibly Drivers, Install, Merge-and-PR-Comment, Viewer, Website, Glossary and Triage.
 
   No spec in `specs/` changes, and no backlog item: the audit raised these as findings, not as backlog problems.
-- **Release:** ships in `v0.2.0-rc.6` (`release-v0-2-0`) and runs last among the rc.6 changes, just before the tag. The wiki is not in the binary or the packages.
+- **Release:** ships in `v0.3.0-rc.1` (`release-v0-3-0`) and runs last among the v0.3.0-rc.1 changes, just before the tag. The wiki is not in the binary or the packages.

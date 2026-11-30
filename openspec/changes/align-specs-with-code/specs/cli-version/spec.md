@@ -10,8 +10,8 @@ Says what `omnisnap version` prints, so a bug report or a CI log names the binar
 `omnisnap version` SHALL print `omnisnap <version>` as its first line, exactly as before, where `<version>` is the release tag the binary was built with, or `dev` for a plain build.
 
 #### Scenario: A release build
-- **WHEN** the user runs `omnisnap version` with the `v0.2.0-rc.6` binary
-- **THEN** the first line of stdout is `omnisnap v0.2.0-rc.6`
+- **WHEN** the user runs `omnisnap version` with the `v0.3.0-rc.1` binary
+- **THEN** the first line of stdout is `omnisnap v0.3.0-rc.1`
 - **AND** the exit code is 0
 
 #### Scenario: Arguments are rejected

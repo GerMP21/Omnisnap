@@ -36,7 +36,7 @@ The stable `v0.2.0` is the release people will be sent to. The owner wants the s
   - a footer in columns.
 - **Docs pages get navigation.** A sidebar lists the three guides, and a table of contents is built from each guide's own `h2`/`h3` headings, which `tools/site/build.py` already processes. Tables and code blocks get the site's styling.
 - **The schema list becomes cards**, each with the schema's `title`, its URL and the first sentence of its `description`.
-- **Release path:** the redesign ships as the candidate `v0.2.0-rc.5`, so the new site build is proven by a real release run and deploy before the stable. `v0.2.0` is then rc.5 plus the version bump, after the owner's final review. CONVENTIONS allows no site changes between a candidate and its stable (only version strings, release notes and docs), so a fix found in that review needs an `rc.6`.
+- **Release path:** the redesign ships as the candidate `v0.2.0-rc.5`, so the new site build is proven by a real release run and deploy before the stable. `v0.2.0` is then rc.5 plus the version bump, after the owner's final review. CONVENTIONS allows no site changes between a candidate and its stable (only version strings, release notes and docs), so a fix found in that review needs a `v0.3.0-rc.1`.
 
 ## Capabilities
 
@@ -65,6 +65,6 @@ None.
 - **Docs:**
   - `specs/SPEC-website.md` ("Code style", the page table, "Testing strategy");
   - the wiki pages `docs/internals/Website.md` and `docs/internals/Repository-Layout.md`;
-  - the OpenSpec change `release-v0-2-0`: a new task for `v0.2.0-rc.5`, and task 4.2's checks move from rc.4 to rc.5.
+  - the OpenSpec change `release-v0-3-0`: a new task for `v0.2.0-rc.5`, and task 4.2's checks move from rc.4 to rc.5.
 - **Release:** `v0.2.0` waits for `v0.2.0-rc.5`. Every version string moves from rc.4 to rc.5 (Release-Process step 1).
 - **Unchanged:** the CLI, the viewer and `/demo/`, the Action, the schemas and their URLs, the deploy triggers.
