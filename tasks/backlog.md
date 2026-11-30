@@ -412,7 +412,7 @@ not promise something that never happens.
 
 ## B6: Every browser stays open for the whole job, and the memory adds up
 
-**Status:** in progress, OpenSpec change [`cap-live-browsers`](../openspec/changes/archive/2026-11-29-cap-live-browsers/tasks.md): done in code (`--max-browsers`, default 3, and the Linux out-of-memory score; the record is in tasks 1.1 to 4.3); closes with the `v0.3.0` tag (`release-v0-3-0` task 4.5). Deferred to after the stable by the owner (2026-11-26; then `v0.2.0`, now `v0.3.0`), tracked by change `harden-release-self-tests` (in `v0.3.0-rc.1`) and still open here: the optional out-of-memory test on a 4 GB VM (change task 2.5) and the planted gates with all eight engines live at once (task 3.7's second run).
+**Status:** in progress, OpenSpec change [`cap-live-browsers`](../openspec/changes/archive/2026-11-29-cap-live-browsers/tasks.md): done in code (`--max-browsers`, default 3, and the Linux out-of-memory score; the record is in tasks 1.1 to 4.3); closes with the `v0.3.0` tag (`release-v0-3-0` task 4.5). Two checks were deferred to after the stable by the owner (2026-11-26; then `v0.2.0`, now `v0.3.0`) and are tracked in OpenSpec change [`harden-release-self-tests`](../openspec/changes/harden-release-self-tests/tasks.md), tasks 2.2 and 2.3: the out-of-memory test on a 4 GB VM (was `cap-live-browsers` task 2.5) and the planted gates with all eight engines live at once (was the second run of its task 3.7). B6 stays open until they are recorded or dropped (that change's task 2.4).
 
 ### Problem
 
@@ -524,7 +524,7 @@ integrations): they can be answered any time, additively.
 
 ## B8: The report self-test passes when Windows captures nothing
 
-**Status:** proposed (2026-11-26, from the pre-release review of PR #20). Not blocking `v0.3.0`.
+**Status:** in progress, OpenSpec change [`harden-release-self-tests`](../openspec/changes/harden-release-self-tests/tasks.md); ships in `v0.3.0-rc.1` (owner, 2026-11-29). Proposed 2026-11-26, from the pre-release review of PR #20.
 
 ### Problem
 
