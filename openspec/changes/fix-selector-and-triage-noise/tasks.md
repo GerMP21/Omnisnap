@@ -59,6 +59,7 @@ For `v0.3.0-rc.1` (owner, 2026-11-29). Backlog B12 (group 1) and B13 (group 2). 
 ## 3. Integration and hand-off
 
 - [ ] 3.1 CI on the change's pull request: the unit tests on Linux, Windows and macOS, the conformance job (1.1's case), the planted-gates job (`go test -tags e2e ./test/e2e/... -run Planted`, which includes 1.4), and `e2e-action.yml` dispatched by hand (for 2.6). Verify: the run IDs are recorded in this task's line, and `openspec validate fix-selector-and-triage-noise --strict` passes.
+  Note 2026-11-30: PR #27 at decd8e3, 2026-11-30: CI 46468709171: `go test ./...` passed on `ubuntu-latest` and `windows-latest`, but both unit jobs are red on golangci-lint (QF1001 at `internal/cli/run.go:217`; `uncTimeout` and `uncBudget` unused off Windows), fixed in the working tree and not yet pushed; the three macOS jobs were cancelled after 15 min, never acquired by a hosted runner (GitHub's macOS capacity), so no macOS unit run yet. Driver conformance (Linux, Windows) and the planted gates passed in the same run. Still open: the unit jobs green on all three OSes, macOS conformance, and `e2e-action.yml` dispatched by hand (for 2.6).
 - [ ] 3.2 Hand off to `release-v0-3-0`'s v0.3.0-rc.1 candidate. Do not tag anything here. Give it design Decision 4's two release-note lines and B12's and B13's closing Status lines for the tag. Verify: `release-v0-3-0`'s v0.3.0-rc.1 task names this change, and its notes draft carries both lines.
 
 ## Workflow follow-up
