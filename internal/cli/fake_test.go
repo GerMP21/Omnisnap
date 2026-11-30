@@ -36,6 +36,9 @@ type fakeMachine struct {
 	// warm adds one. failWarm makes a browser's warm fail.
 	templates map[string]bool
 	failWarm  map[string]bool
+	// extract is what extract.js returns per engine id (default: a bare
+	// html node).
+	extract map[string]string
 
 	mu       sync.Mutex
 	navs     []string
@@ -203,6 +206,9 @@ func (s *fakeSession) Evaluate(_ context.Context, expr string) (string, error) {
 	case inject.Probes:
 		return `{"installed":true}`, nil
 	case inject.Extract:
+		if x := s.e.m.extract[s.e.id]; x != "" {
+			return x, nil
+		}
 		b, _ := json.Marshal(map[string]any{
 			"meta": map[string]any{"url": "u", "title": "t", "ua": "UA", "vw": 1280, "vh": 800, "cw": 1280, "dpr": 1,
 				"docW": 1280, "docH": 900, "nodes": 120, "truncated": false, "fonts": map[string]any{"loaded": []string{}, "failed": []string{}}},

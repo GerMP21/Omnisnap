@@ -4,6 +4,8 @@ import (
 	"math"
 	"sort"
 	"strings"
+
+	"github.com/GerMP21/Omnisnap/internal/selector"
 )
 
 // Design intent (Task 46, SPEC-layout-diff.md concept 8): a relation between
@@ -64,7 +66,7 @@ func visibleIntent(n *Node) bool {
 }
 
 func intentSig(n *Node) string {
-	classes := strings.Fields(n.N.C)
+	classes := selector.Classes(n.N.C)
 	sort.Strings(classes)
 	if len(classes) > 3 {
 		classes = classes[:3]

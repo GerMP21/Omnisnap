@@ -22,9 +22,17 @@ import (
 // baseline page, selects the element whose box the cause reports. Runs in the
 // planted-gates CI job (-run Planted) on the runner's Chrome and Firefox.
 
-// selectorFixture is the page built for this change: display: none same-tag
-// siblings before the planted differences, which carry data-expect.
-const selectorFixture = "selector-hidden-sibling"
+// selectorFixtures are the pages built for selectors, with the data-expect
+// values of their planted differences, each of which a cause must select:
+//   - selector-hidden-sibling: display: none same-tag siblings before the
+//     planted differences;
+//   - selector-nbsp-class (change fix-selector-and-triage-noise, B12): a
+//     class that holds a non-breaking space, next to a sibling whose class is
+//     the same two words with an ASCII space.
+var selectorFixtures = map[string][]string{
+	"selector-hidden-sibling": {"wide-card", "tall-step"},
+	"selector-nbsp-class":     {"wide-button"},
+}
 
 // boxOf is evaluated in the baseline page: the border box of the selector's
 // first match in document px (as extract.js measures it) and its data-expect,
@@ -56,7 +64,7 @@ func TestPlantedSelectors(t *testing.T) {
 	}
 	base := plantedBase(t)
 	out := t.TempDir()
-	slugs := append([]string{selectorFixture}, plantedSlugs(t)...)
+	slugs := append([]string{"selector-hidden-sibling", "selector-nbsp-class"}, plantedSlugs(t)...)
 	for _, slug := range slugs {
 		t.Run(slug, func(t *testing.T) {
 			url := base + "/" + slug
@@ -89,12 +97,15 @@ func TestPlantedSelectors(t *testing.T) {
 					expected[got.Expect] = true
 				}
 			}
-			if slug == selectorFixture {
-				for _, want := range []string{"wide-card", "tall-step"} {
+			if want, ok := selectorFixtures[slug]; ok {
+				for _, want := range want {
 					if !expected[want] {
 						t.Errorf("no cause selects the data-expect=%q element: %v", want, selectors(pair.Causes))
 					}
 				}
+			}
+			if slug == "selector-nbsp-class" && !strings.Contains(strings.Join(selectors(pair.Causes), "\n"), `button.btn\a0 primary`) {
+				t.Errorf("no cause names the button by its one class btn U+00A0 primary: %v", selectors(pair.Causes))
 			}
 			t.Logf("%d causes: %v", len(pair.Causes), selectors(pair.Causes))
 		})

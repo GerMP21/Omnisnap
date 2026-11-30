@@ -16,11 +16,13 @@ import (
 	"github.com/GerMP21/Omnisnap/internal/triage/evidence"
 )
 
-// ThirdCapture is another engine family's captures, for design intent: a
-// relation needs two families keeping it, and a third deciding which side is
-// odd.
+// ThirdCapture is another engine's captures, for design intent and consensus:
+// a relation needs two families keeping it, and a third deciding which side is
+// odd. Family is the engine's family; "" (a caller that does not know it)
+// counts as a family of its own.
 type ThirdCapture struct {
 	Engine string
+	Family schema.Family
 	A, B   *schema.Capture
 }
 
@@ -47,6 +49,10 @@ type Inputs struct {
 	Engine         string
 	A, A2          *schema.Capture
 	B, B2          *schema.Capture
+	// BaselineFamily and EngineFamily are the compared engines' families:
+	// thirds of either family give no opinion (pickThirds). "" drops none.
+	BaselineFamily schema.Family
+	EngineFamily   schema.Family
 	Thirds         []ThirdCapture
 	// Probes are the decoded probes.json.gz maps (id -> capture) of the two
 	// engines' compared runs; nil when probes were not captured.
@@ -125,10 +131,16 @@ func Run(in Inputs) Pair {
 	}
 	// Design intent (Tasks 46/48): needs a third engine family. Its
 	// violations join the cause on the same element or become intent-* causes.
+	// One engine per other family gives the third opinion, for intent and for
+	// consensus alike (B13).
+	picked := pickThirds(prepThirds(dropFamilies(thirds, in.BaselineFamily, in.EngineFamily), A))
 	var intentResult layoutdiff.IntentResult
 	var intents []schema.IntentViolation
-	if len(thirds) > 0 {
-		intentResult = layoutdiff.IntentViolations(A, B, m, prepThirds(thirds, A), p.MaskA, p.MaskB)
+	// Other engines all of A's or B's family (an all-Blink job): intent runs
+	// with no third and says it needs a third engine family. A job with no
+	// other engine at all skips it silently, as before.
+	if len(picked) > 0 || len(thirds) > 0 {
+		intentResult = layoutdiff.IntentViolations(A, B, m, thirdsOf(picked), p.MaskA, p.MaskB)
 		intents = joinIntent(res, A, B, m, intentResult.Violations)
 	}
 	// Intent verdicts per A node, for the feature vector (Task 62).
@@ -146,12 +158,12 @@ func Run(in Inputs) Pair {
 	w := layoutdiff.WarningsOf(p)
 	causes, features, causeRefs := triage.BuildWithFeatures(res, A, B, slugBase, B.Engine, triage.Options{
 		Evidence:       evidenceContext(A, B, in.ProbesA, in.ProbesB),
-		Thirds:         prepThirds(thirds, A),
+		Thirds:         thirdsOf(picked),
 		M:              m,
 		Ink:            ink,
 		Calibration:    evidence.Calibrate(A, m),
 		IntentVerdicts: intentVerdicts,
-		HasThirds:      len(thirds) > 0,
+		HasThirds:      len(picked) > 0,
 	})
 	pair := Pair{
 		Causes:    causes,
@@ -247,10 +259,72 @@ func evidenceContext(A, B *layoutdiff.Tree, probesA, probesB map[string]*schema.
 	return evidence.NewContext(A, B, probesA, probesB, A.Engine, B.Engine)
 }
 
+// preparedThird is a third engine's run matched against A, with its family.
+type preparedThird struct {
+	third  layoutdiff.Third
+	family schema.Family
+}
+
+// dropFamilies leaves out the thirds of the compared engines' families: an
+// engine of A's or B's family is not a third opinion. An empty family is
+// never dropped.
+func dropFamilies(thirds []ThirdCapture, a, b schema.Family) []ThirdCapture {
+	var out []ThirdCapture
+	for _, t := range thirds {
+		if t.Family != "" && (t.Family == a || t.Family == b) {
+			continue
+		}
+		out = append(out, t)
+	}
+	return out
+}
+
+// pickThirds keeps one third per family: the one whose run matches the most
+// of A's nodes, ties broken by the lower engine id, so a family's broken
+// capture does not speak for it while a healthy one is in the job. A third
+// without a family counts as its own family. The kept thirds stay in their
+// input order.
+func pickThirds(prepared []preparedThird) []preparedThird {
+	best := map[string]int{}
+	key := func(p preparedThird) string {
+		if p.family == "" {
+			return "engine:" + p.third.Engine
+		}
+		return "family:" + string(p.family)
+	}
+	for i, p := range prepared {
+		j, seen := best[key(p)]
+		if !seen {
+			best[key(p)] = i
+			continue
+		}
+		q := prepared[j]
+		np, nq := len(p.third.M.PairOf), len(q.third.M.PairOf)
+		if np > nq || np == nq && p.third.Engine < q.third.Engine {
+			best[key(p)] = i
+		}
+	}
+	var out []preparedThird
+	for i, p := range prepared {
+		if best[key(p)] == i {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func thirdsOf(prepared []preparedThird) []layoutdiff.Third {
+	var out []layoutdiff.Third
+	for _, p := range prepared {
+		out = append(out, p.third)
+	}
+	return out
+}
+
 // prepThirds picks, per third engine, the run whose page state matches A best
 // (the spike pairs by docH) and matches it against A.
-func prepThirds(thirds []ThirdCapture, A *layoutdiff.Tree) []layoutdiff.Third {
-	var out []layoutdiff.Third
+func prepThirds(thirds []ThirdCapture, A *layoutdiff.Tree) []preparedThird {
+	var out []preparedThird
 	for _, t := range thirds {
 		var best *schema.Capture
 		for _, c := range []*schema.Capture{t.A, t.B} {
@@ -265,7 +339,7 @@ func prepThirds(thirds []ThirdCapture, A *layoutdiff.Tree) []layoutdiff.Third {
 			continue
 		}
 		tree := layoutdiff.Prep(best, t.Engine)
-		out = append(out, layoutdiff.Third{Engine: t.Engine, T: tree, M: layoutdiff.MatchTrees(A, tree)})
+		out = append(out, preparedThird{third: layoutdiff.Third{Engine: t.Engine, T: tree, M: layoutdiff.MatchTrees(A, tree)}, family: t.Family})
 	}
 	return out
 }

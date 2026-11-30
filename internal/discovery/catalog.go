@@ -81,3 +81,18 @@ func byID(id string) (known, bool) {
 	}
 	return known{}, false
 }
+
+// FamilyOf is the engine family of a browser id: every catalog id, the WebKit
+// ports, safari, and webkit (the spike's and the goldens' name for WebKit).
+// An unknown id gets "": a caller then counts it as a family of its own. For
+// bundles that have no host.json to read the family from (the lab's).
+func FamilyOf(id string) schema.Family {
+	switch id {
+	case "safari", "webkit":
+		return schema.FamilyWebKit
+	}
+	if k, ok := byID(id); ok {
+		return k.family
+	}
+	return ""
+}

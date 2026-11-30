@@ -612,7 +612,7 @@ only `firefox/` and `downloads/`. The window is short.
 
 ## B12: A class value with a non-breaking space becomes two classes in the selector
 
-**Status:** proposed (2026-11-26, from the pre-release review of PR #20). Existed before `v0.2.0`; rare; not blocking it.
+**Status:** done in code (2026-11-29), OpenSpec change [`fix-selector-and-triage-noise`](../openspec/changes/fix-selector-and-triage-noise/tasks.md) group 1 (planned since 2026-11-29), for `v0.2.0-rc.6`. Closes with the rc.6 tag.
 
 ### Problem
 
@@ -631,7 +631,7 @@ the selector says `.btn.primary`, which matches nothing.
 
 ## B13: With many engines, the design-intent check floods a planted page with Report causes
 
-**Status:** proposed (2026-11-26). Found while measuring B6; not caused by the cap, and not blocking `v0.2.0`.
+**Status:** done in code (2026-11-29), OpenSpec change [`fix-selector-and-triage-noise`](../openspec/changes/fix-selector-and-triage-noise/tasks.md) group 2 (planned since 2026-11-29), for `v0.2.0-rc.6`. Closes with the rc.6 tag. The open questions below are answered by the change's design Decision 3.
 
 ### Problem
 
@@ -661,8 +661,12 @@ Evidence: change `cap-live-browsers`, task 3.7's first run.
 ### Open questions
 
 - Should the intent check use one capture per third family (the first, or a
-  consensus) instead of all of them?
+  consensus) instead of all of them? **Answered (design Decision 3):** one per
+  family, the engine whose capture matches the baseline's best, ties broken by
+  the lower id; not the first, which could let a broken capture speak for the
+  family, and not a family consensus, which has no answer for a tie of two.
 - Should several engines of the same family count once in the consensus?
+  **Answered:** yes. Consensus uses the same picked thirds as design intent.
 
 ## B14: A UNC path on PATH is read from the current drive on Windows
 
@@ -1247,3 +1251,43 @@ The new `appearance-background-swap` (a `div`, not a media tag) is Report.
 2. A live planted run reports the four swaps in the Report tier, and the
    crawl's media-strut causes stay Info (the 457-site numbers in §3).
 3. The e2e appearance test runs with probes, as a live run does.
+
+---
+
+## B29: An unreachable page is reported as `failed`, never `unreachable`
+
+**Status:** proposed (2026-11-29, first seen while planning `settle-public-surface-questions` row 7, confirmed against the code at `0a2d67b`; History ZANZIBAR-122).
+
+### Problem
+
+When the baseline's run a hits a bot wall (fewer than 50 elements), a timeout
+or a navigation error, the capture marks the page unreachable and writes
+`<slug>/failed.json` (`internal/capture/policy.go`, `unreachable`). The bundle
+never reads that file. `writeBundle` (`internal/cli/bundle.go`, the
+`baseErr != nil` case) gives every result of the page status `failed` and the
+warning "baseline capture missing: not captured". The progress `page_done`
+event does the same (`pageStatus`, `internal/cli/run.go`). Nothing in the code
+sets `schema.StatusUnreachable`.
+
+The specs and schema promise `unreachable` for this case:
+`summary.schema.json` ("unreachable: the baseline failed or a bot wall"),
+`SPEC-bundle-schema.md` (`status` and `failed.json`), and `SPEC-capture.md`'s
+failure policy. The v0.2.0-rc.5 release run's merged report (run
+46197887129, `01-card-width.html` on all three hosts) shows `failed` with
+"capture missing: not captured". The PR comment's "page could not be loaded
+(unreachable, or a bot check)" line (`internal/cli/comment.go`) never shows on
+a real run, and the reader loses the reason `failed.json` holds.
+
+`--resume` does read `failed.json` (`capture.ResumeState`), so the resume
+behaviour itself is right.
+
+### Success criteria (proposed)
+
+1. A page with `failed.json` gets status `unreachable` in every result and in
+   its `page_done` event, with the `failed.json` reason as the warning.
+2. A missing capture of a reachable page stays `failed`.
+3. A fake-machine test covers a bot wall and a baseline timeout, and its
+   `summary.json` validates against the schema.
+4. The status is part of the `0.2.x` public surface, so the fix is either in
+   `v0.2.0` or the schema's description is changed to match the code. The
+   owner picks which.

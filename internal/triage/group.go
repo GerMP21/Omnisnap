@@ -8,6 +8,7 @@ import (
 
 	"github.com/GerMP21/Omnisnap/internal/layoutdiff"
 	"github.com/GerMP21/Omnisnap/internal/schema"
+	"github.com/GerMP21/Omnisnap/internal/selector"
 	"github.com/GerMP21/Omnisnap/internal/triage/evidence"
 )
 
@@ -53,7 +54,7 @@ func signature(c layoutdiff.Cause, d layoutdiff.Delta, note string) string {
 		if n == nil {
 			return ""
 		}
-		classes := strings.Fields(n.N.C)
+		classes := selector.Classes(n.N.C)
 		if len(classes) > 2 {
 			classes = classes[:2]
 		}

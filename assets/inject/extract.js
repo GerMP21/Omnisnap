@@ -28,6 +28,9 @@
   const sy = window.scrollY;
   const r1 = (v) => Math.round(v * 10) / 10;
   const norm = (s) => (s || '').replace(/\s+/g, ' ').trim();
+  // Class names are split as HTML splits them, on ASCII whitespace only: a
+  // non-breaking space inside a class is part of its name (B12).
+  const normClass = (s) => (s || '').replace(/[\t\n\f\r ]+/g, ' ').trim();
   let count = 0;
   let truncated = false;
 
@@ -146,7 +149,7 @@
     if (tid) node.tid = tid;
     const role = attr(el, 'role');
     if (role) node.role = role;
-    const cls = norm(attr(el, 'class'));
+    const cls = normClass(attr(el, 'class'));
     if (cls) node.c = cls.split(' ').slice(0, 6).join(' ');
     const name = attr(el, 'aria-label') || attr(el, 'alt') || attr(el, 'title') || attr(el, 'name');
     if (name) node.n = norm(name).slice(0, 60);

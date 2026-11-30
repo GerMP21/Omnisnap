@@ -57,7 +57,7 @@ Second rule-based exception (2026-11-19, from the 457-site crawl): a cause whose
 | `mechanism` | probes (`capture`) | which neutralizing probe removes the difference: `lh`, `font`, `controls`, `all`; `layout` if it survives all; `author-font` when the font probe removes it but the page asks for different fonts per engine. Says **why**, and verifies the fix |
 | `perception` | geometry | relation changes the eye notices (alignment broken, overlap created, order flipped, spacing changed) and Weber's law for sizes (≥ 8% and ≥ 2 px) |
 | `calibration` | geometry | the page's own systematic engine model (text advance ratio, line pitch per typography, control sizes; median/MAD) predicts the change |
-| `consensus` | third family | which engine is the odd one (engine, baseline, or all differ) |
+| `consensus` | third family | which engine is the odd one (engine, baseline, or all differ); the third opinions are the ones design intent uses, one engine per other family (`SPEC-layout-diff.md` §6), so several engines of one family vote once |
 | `ink` | `appearance-diff` | visible in the registered crops vs the page's noise floor |
 | `intent` | `layout-diff` | relations kept by the other families, broken here |
 | `novelty` | shipped corpus table (`assets/model/fingerprints.json`, built by `omnisnap-lab fingerprints` over a crawl) | on how many other crawled sites the same cause fingerprint occurs (baseline engine behaviour if ≥ 3). The shipped table holds 300 fingerprints from the 457-site crawl; an empty table (none shipped) means the feature is absent, not that every cause is surprising |

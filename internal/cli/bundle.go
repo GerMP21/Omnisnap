@@ -125,11 +125,12 @@ func writeBundle(p *plan) (schema.Summary, error) {
 					if id == p.baseline.ID || id == b.ID || caps[0] == nil {
 						continue
 					}
-					thirds = append(thirds, pipeline.ThirdCapture{Engine: id, A: caps[0], B: caps[1]})
+					thirds = append(thirds, pipeline.ThirdCapture{Engine: id, Family: p.familyOf(id), A: caps[0], B: caps[1]})
 				}
 				sort.Slice(thirds, func(i, j int) bool { return thirds[i].Engine < thirds[j].Engine })
 				pair := pipeline.Run(pipeline.Inputs{
 					SlugBase: page.Slug + "@" + b.ID, BaselineEngine: p.baseline.ID, Engine: b.ID,
+					BaselineFamily: p.baseline.Family, EngineFamily: b.Family,
 					A: base, A2: baseB, B: eng, B2: engB, Thirds: thirds,
 					ProbesA: readProbes(p.out, page.Slug, p.baseline.ID, "a"),
 					ProbesB: readProbes(p.out, page.Slug, b.ID, "a"),
@@ -296,4 +297,14 @@ func writeJSON(path string, v any) error {
 		enc.SetIndent("", "  ")
 		return enc.Encode(v)
 	})
+}
+
+// familyOf is the family of one of the job's engines ("" when it is not one).
+func (p *plan) familyOf(id string) schema.Family {
+	for _, b := range p.engines {
+		if b.ID == id {
+			return b.Family
+		}
+	}
+	return ""
 }

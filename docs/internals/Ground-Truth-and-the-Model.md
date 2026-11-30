@@ -23,7 +23,7 @@ omnisnap-lab fingerprints --bundles crawl-out --out assets/model/fingerprints.js
 - **kb** (2): the K1 and K2 fixtures, which must be explained;
 - **native** (1): genuine form-control differences, not scored.
 
-The Go port adds pages of its own, not in `expectations.json`: `audit-*` ([DOM audit](DOM-Audit)), `appearance-*`, and [`selector-hidden-sibling.html`](https://github.com/GerMP21/Omnisnap/blob/main/testdata/planted/selector-hidden-sibling.html), whose planted differences follow `display: none` siblings of the same tag, so a selector must count them as CSS does ([`TestPlantedSelectors`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/selector_test.go)).
+The Go port adds pages of its own, not in `expectations.json`: `audit-*` ([DOM audit](DOM-Audit)), `appearance-*`, and [`selector-hidden-sibling.html`](https://github.com/GerMP21/Omnisnap/blob/main/testdata/planted/selector-hidden-sibling.html), whose planted differences follow `display: none` siblings of the same tag, so a selector must count them as CSS does, and [`selector-nbsp-class.html`](https://github.com/GerMP21/Omnisnap/blob/main/testdata/planted/selector-nbsp-class.html), whose planted button has a class with a non-breaking space next to a sibling whose class is the same two words, so a selector must keep it as one class ([`TestPlantedSelectors`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/selector_test.go)).
 
 ## The gates
 
@@ -83,7 +83,7 @@ The crawl's biggest result was a rule instead: 72% of the Report causes on real 
 
 - [`cmd/omnisnap-lab/main.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/main.go): the lab binary's commands
 - [`cmd/omnisnap-lab/capture.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/capture.go): the lab's capturer
-- [`cmd/omnisnap-lab/diff.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/diff.go): re-diffing bundles
+- [`cmd/omnisnap-lab/diff.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/diff.go): re-diffing bundles; a lab bundle has no `host.json`, so the thirds' families come from their ids (`discovery.FamilyOf`)
 - [`cmd/omnisnap-lab/fingerprints.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/fingerprints.go): building the novelty table
 - [`cmd/omnisnap-lab/mutate.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/mutate.go): mutation testing
 - [`cmd/omnisnap-lab/webkit_linux.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/webkit_linux.go): the lab's WebKit on Linux
