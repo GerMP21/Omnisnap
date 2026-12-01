@@ -524,7 +524,7 @@ integrations): they can be answered any time, additively.
 
 ## B8: The report self-test passes when Windows captures nothing
 
-**Status:** in progress, OpenSpec change [`harden-release-self-tests`](../openspec/changes/harden-release-self-tests/tasks.md); ships in `v0.3.0-rc.1` (owner, 2026-11-29). Proposed 2026-11-26, from the pre-release review of PR #20.
+**Status:** done in code (2026-11-30), OpenSpec change [`harden-release-self-tests`](../openspec/changes/harden-release-self-tests/tasks.md), tasks 1.1 to 1.4 (the self-test's per-OS check, green on PR #27's run 46523821459); ships in `v0.3.0-rc.1` (owner, 2026-11-29) and closes with the `v0.3.0` tag. Proposed 2026-11-26, from the pre-release review of PR #20.
 
 ### Problem
 
