@@ -221,7 +221,7 @@ class Site(unittest.TestCase):
                 self.assertIn(f'Release <a href="https://github.com/GerMP21/Omnisnap/releases/tag/{TAG}">{TAG}</a>', page)
 
     def test_nothing_is_loaded_from_another_origin(self):
-        # specs/SPEC-website.md, "Nothing is loaded from third parties": no
+        # specs/SPEC-website.md, "The built pages load nothing from third parties": no
         # src, stylesheet, preload or icon on another origin, and no url() or
         # @import in the stylesheet that leaves the site.
         self.build(demo=bundle(self.tmp, ["ok"]))

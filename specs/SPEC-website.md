@@ -38,7 +38,7 @@ Every Omnisnap version string on `/` and in the docs names the release the site 
 
 - Pages follow the operating system's light or dark preference. The theme switch overrides it, and the choice (kept in `localStorage` as `omnisnap-theme`) applies on every page visited afterwards. An inline script in `<head>` applies a stored choice before the first paint.
 - Every page shows all its content and links with JavaScript off. `site.js` only adds conveniences: copy buttons on code (the copied text has no `$ ` prompt), the install tabs (WAI-ARIA tabs: arrow keys, Home and End; the choice is kept), the current-section highlight in "On this page", and the theme switch. Without it, the install methods are three headed sections and the theme switch stays hidden.
-- No page other than `/demo/` loads anything from another origin: no font service, CDN or analytics.
+- No page the build writes, other than `/demo/`, loads anything from another origin: no font service, CDN or analytics. The live site also carries Cloudflare Web Analytics' beacon (`static.cloudflareinsights.com`), which the hosting account injects into HTML responses at the edge; it is the one exception (owner, 2026-11-28, History ZANZIBAR-86).
 
 ### Docs
 
@@ -83,7 +83,7 @@ gh workflow run deploy.yml [-f tag=<tag>]                   # manual redeploy
 - The build uses the Python standard library only. The docs are rendered by GitHub's API (the repository contents endpoint with `Accept: application/vnd.github.html`, at the deployed tag), not by a Markdown package.
 - The site uses one stylesheet and one first-party script, `site/site.js`: plain JavaScript, no build step, no framework. Every page works without the script.
 - Fonts are self-hosted WOFF2 files under the SIL Open Font License, with `font-display: swap`.
-- Nothing is loaded from third parties: no font service, CDN, analytics or third-party CSS or JavaScript.
+- The built pages load nothing from third parties: no font service, CDN, analytics or third-party CSS or JavaScript. The Cloudflare Web Analytics beacon is injected by the hosting account, not written by the build (see "Themes and script").
 - The demo is the viewer's own `report.html`, unchanged.
 
 ## Testing strategy

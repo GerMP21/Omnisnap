@@ -136,7 +136,7 @@ Cloudflare's default `html_handling` serves `/docs/quickstart/` from `docs/quick
 - that every `#` link in the saved guide has a target;
 - the docs pages and index, and the nav on every page;
 - the shared shell on every page (header, logo, theme switch, the head script before the stylesheet, `site.js`, the footer's release);
-- that no page other than the demo loads anything from another origin;
+- that no page other than the demo loads anything from another origin (the live site's one exception, Cloudflare Web Analytics' beacon, is injected by the Cloudflare account into HTML responses, never written by the build, so this test cannot see it);
 - that every asset is copied, and that a missing one fails the build;
 - "On this page" from the saved response, nested `h3`s, markup dropped from the text, and the build failing for a heading with no id or a guide with no `h2`;
 - that each guide links the other two and marks itself, and that its code and tables take keyboard focus;
