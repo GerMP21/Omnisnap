@@ -30,8 +30,9 @@
   - `TestDatasetMutantWithoutLabels` still exports with the uniform label;
   - `go test ./internal/groundtruth/ -count=1` passes, and the writer test fails on today's `labels.go`.
   Note 2026-11-30: done. On today's `labels.go` and `dataset.go`, `TestWriteLabelsIneffective/diffed` (`causes = "", want "[]"`), `TestDatasetIneffectiveMutantFromWriter` and `TestDatasetMutantWithOldLabels` (2 rows with label 1, `mutants` 0) failed; with the fix they pass. `TestWriteLabels` now also writes twice and compares the bytes; `TestDatasetMutantWithoutLabels` also asserts `mutants` 0. `go test ./internal/groundtruth/ -count=1` passes.
-- [ ] 3.2 Measure the effect on the existing bundles: rerun task 1.2's command with the new exporter into `<scratch>/after-*`. Verify: the after counts are recorded next to task 1.2's, with the number of mutants whose rows changed, and the change in `pos`. If `pos` moves by more than 2%, the numbers go to the owner for design Open Question 2 (retraining), and this task records the answer.
+- [x] 3.2 Measure the effect on the existing bundles: rerun task 1.2's command with the new exporter into `<scratch>/after-*`. Verify: the after counts are recorded next to task 1.2's, with the number of mutants whose rows changed, and the change in `pos`. If `pos` moves by more than 2%, the numbers go to the owner for design Open Question 2 (retraining), and this task records the answer.
   Note 2026-11-30: after, on the same 500 directories and flags: `mutants` 199, `effective` 164, `pos` 232, `neg` 0 (`skippedDiverged` 68). 73 mutants lost all their rows (the firefox-pair mutants with no `causes` key), no other mutant's rows changed, and `pos` fell by 4461 (95%). That is over 2%, so the numbers went to the owner for Open Question 2; open until the answer is recorded here. Two facts for that answer: 232 positives is under success criterion 5's "≥ 300 positives", and the 68 effective mutants without a positive cause were labelled with the selector exclusion, so relabelling them with B15's fix (a rerun of `mutate` on fresh directories) could give some of them positives.
+  Note 2026-12-02: **the owner's answer to design Open Question 2: retrain on the corrected labels.** The retrain is outside this change, which keeps the shipped model as it is (proposal, "Out of scope"; Workflow follow-up), and outside `v0.3.0-rc.1`. It is backlog B31, with these numbers: 232 positives against success criterion 5's 300, and the 68 effective mutants that need relabelling with a fresh `mutate`.
 
 ## 4. Specs, wiki and comments
 
@@ -49,8 +50,10 @@
 
 ## 5. Integration and hand-off
 
-- [ ] 5.1 CI on the pull request that carries this change: the unit jobs on Linux, Windows and macOS (they run `internal/groundtruth`), and `openspec validate fix-lab-labels --strict`. Verify: the run IDs are recorded in this task's line.
-- [ ] 5.2 Hand off to `release-v0-3-0`: this change ships in `v0.3.0-rc.1`, which that change tags. It is lab tooling only, so the v0.3.0-rc.1 notes need no user-facing line. Verify: the hand-off is recorded in `release-v0-3-0`'s v0.3.0-rc.1 task as one of the changes v0.3.0-rc.1 carries.
+- [x] 5.1 CI on the pull request that carries this change: the unit jobs on Linux, Windows and macOS (they run `internal/groundtruth`), and `openspec validate fix-lab-labels --strict`. Verify: the run IDs are recorded in this task's line.
+  Note 2026-12-02: CI 46888053326 on 2adff95 (PR #27) is green. `internal/groundtruth` passed in the unit jobs on Linux, Windows and macOS. `openspec validate fix-lab-labels --strict` passes.
+- [x] 5.2 Hand off to `release-v0-3-0`: this change ships in `v0.3.0-rc.1`, which that change tags. It is lab tooling only, so the v0.3.0-rc.1 notes need no user-facing line. Verify: the hand-off is recorded in `release-v0-3-0`'s v0.3.0-rc.1 task as one of the changes v0.3.0-rc.1 carries.
+  Note 2026-12-02: the hand-off is written under `release-v0-3-0` task 3.10: this change ships in `v0.3.0-rc.1`, it is lab tooling with no release-note line, and the retrain is B31.
 
 ## Workflow follow-up
 

@@ -544,7 +544,7 @@ PyPI publish it (B5 made them wait for exactly these gates).
 
 ## B9: Windows Defender can make the Firefox install's last rename fail
 
-**Status:** in progress, OpenSpec change [`harden-install`](../openspec/changes/harden-install/tasks.md); ships in `v0.3.0-rc.1`. The retry is in code (2026-11-30, task 1.1); its Windows test (task 1.2) runs only on a real Windows, in the change's pull request. It was to be checked during `fix-windows-firefox-install` task 6.2, but that task was replaced by CI checks on a hosted runner with no real-time scanning (run 45874593211, 2026-11-26), and nothing recorded it being checked.
+**Status:** done in code (2026-12-02), OpenSpec change [`harden-install`](../openspec/changes/harden-install/tasks.md) (tasks 1.1 and 1.2): `finalize` retries the rename while a file is held. Its Windows tests passed on `windows-latest`, named in CI 46888053326 (`TestFinalizeWaitsForAHeldFile`, whose own guard shows the plain rename fails, and `TestFinalizeGivesUpOnAFileStillHeld`). Ships in `v0.3.0-rc.1` and closes with the `v0.3.0` tag. It was to be checked during `fix-windows-firefox-install` task 6.2, but that task was replaced by CI checks on a hosted runner with no real-time scanning (run 45874593211, 2026-11-26), and nothing recorded it being checked.
 
 ### Problem
 
@@ -670,7 +670,7 @@ Evidence: change `cap-live-browsers`, task 3.7's first run.
 
 ## B14: A UNC path on PATH is read from the current drive on Windows
 
-**Status:** done in code (2026-11-30), OpenSpec change [`harden-install`](../openspec/changes/harden-install/tasks.md) (tasks 4.1 to 4.3): discovery reads a UNC path from its share, within a time budget (the owner chose support, open question below). Its real-share test runs on `windows-latest` in the change's pull request. Ships in `v0.3.0-rc.1` and closes with the `v0.3.0` tag.
+**Status:** done in code (2026-11-30), OpenSpec change [`harden-install`](../openspec/changes/harden-install/tasks.md) (tasks 4.1 to 4.3): discovery reads a UNC path from its share, within a time budget (the owner chose support, open question below). Its real-share test, `TestFindReadsUNCPaths`, passed on `windows-latest` in CI 46888053326. Ships in `v0.3.0-rc.1` and closes with the `v0.3.0` tag.
 
 ### Problem
 
@@ -1297,3 +1297,96 @@ behaviour itself is right.
 4. The status is part of the `0.2.x` public surface, so the fix is either in
    `v0.2.0` or the schema's description is changed to match the code. The
    owner picks which.
+
+---
+
+## B30: A Firefox content process sometimes keeps `oom_score_adj` 0 after the re-apply
+
+**Status:** proposed (2026-12-02, first seen in CI on `e30ca3d`; owner asked for this item).
+
+### Problem
+
+`TestOOMScoreOnRealBrowsers` (`internal/process/oom_browsers_test.go`, the
+"Out-of-memory score (Linux)" step of `ci.yml`'s driver conformance job)
+opens Chrome, Firefox and WebKitGTK, calls `ApplyOOMScore`, then reads
+`oom_score_adj` on every process of every launched tree. On `e30ca3d`
+(CI run 46799737348, `ubuntu-latest`) it failed once:
+
+```
+oom_browsers_test.go:125: Web Content (pid 8961, tree of firefox): oom_score_adj 0; want 1000
+oom_browsers_test.go:130: chrome, firefox, webkitgtk open: 36 processes checked
+```
+
+The same step passed before and after with no change to `internal/process`
+or the drivers: on `78c3616` and on `2adff95` (CI 46888053326). So it is
+intermittent, and the rate is unknown.
+
+A child inherits its parent's `oom_score_adj`, and Firefox's parent process
+gets 1000 right after start (`afterStart`, `internal/process/launch_linux.go`).
+A content process at 0 therefore means either:
+
+- something lowered its score after the parent was set. Firefox may do this
+  itself, as Chrome does for its renderers.
+- or it was forked from a process that was never set.
+
+`applyOOMScore` scans `/proc` once and writes only to processes that read
+less than 1000 at that moment. A process that appears or is lowered after the
+scan keeps its score until the next session opens, which is when the CLI
+calls `ApplyOOMScore` again. SPEC-process.md's "Resources" bullet promises
+1000 on "every descendant", re-applied at each session. If Firefox lowers its
+content processes' scores during a page, then during a real run a Firefox
+content process can sit at 0 while memory runs short. The kernel would then
+pick it after the user's own processes, not before them.
+
+### Success criteria (proposed)
+
+1. The cause is known and recorded: Firefox writes the score itself, or a late
+   fork, or something else. To find it, log `oom_score_adj` and the parent of
+   each Firefox process over time on a Linux machine, or run the test 50 times
+   on `ubuntu-latest` and record the failures.
+2. If Firefox lowers the score during a page, Omnisnap re-applies the score
+   where it matters, for example before each capture or on a timer while a
+   browser is live. The other option is to have Firefox stop lowering it,
+   through a pref. Either way, SPEC-process.md's bullet says what is promised.
+3. The test reads the score in a way that cannot race a fork that is legitimately
+   late. It still fails when a process stays below 1000 after the re-apply the
+   product relies on.
+4. The step passes 20 runs in a row on `ubuntu-latest`. Record the run IDs.
+
+---
+
+## B31: Retrain the ranking model on the corrected lab labels
+
+**Status:** proposed (2026-12-02). The owner decided to retrain (`fix-lab-labels` task 3.2, design Open Question 2). Not in `v0.3.0-rc.1`.
+
+### Problem
+
+`fix-lab-labels` fixed two bugs in the lab's labels (B15's lab half, and
+mutants with no `causes` key). The shipped model (`assets/model/gbdt.json`)
+was trained on the old labels. On the training set (the 500 site directories
+of `crawl/crawl-out/`, `dataset --group mut --label 1 --pair firefox`), the
+fix changed the counts as follows:
+
+| | before | after |
+|---|---|---|
+| `mutants` | 109 | 199 |
+| `effective` | 109 | 164 |
+| `pos` | 4693 | 232 |
+| `neg` | 0 | 0 |
+
+`skippedDiverged` was 68 both times. 73 mutants lost all their rows. Most of the
+old positives were noise, and 232 positives is below SPEC-ground-truth's success
+criterion 5, which asks for at least 300. The 68 effective mutants with no
+positive cause were labelled with the old selector exclusion, so a fresh
+`omnisnap-lab mutate` run with B15's fix may give some of them positives.
+
+### Success criteria (proposed)
+
+1. Fresh mutant bundles are labelled with the fixed exporter. Record the
+   counts, including whether the positives reach 300.
+2. A model trained on them with `tools/train.py` keeps planted recall ≥ 90%
+   with 0 control reports. It is compared with the shipped model on the same
+   held-out sites, cross-validated by site.
+3. Shipping it is "ask first" (SPEC-ground-truth). The owner decides from the
+   numbers whether the new model replaces `gbdt.json`, and in which release.
+   `omnisnap version`'s model line then changes.

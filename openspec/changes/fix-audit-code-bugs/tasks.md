@@ -100,6 +100,7 @@
   - that `tools/release --stage` passed with the three pins at v0.3.0-rc.1.
 
   Verify: the release run ID and both log lines are recorded in this task's line.
+  Note 2026-12-02 (not ticked): the hand-off part is written under `release-v0-3-0` task 3.10: the release-note lines for B22, B24, B26 and B23/B25, and the two checks to record here. This box waits for the v0.3.0-rc.1 release run's ID and those two log lines.
 
 ## Workflow follow-up
 

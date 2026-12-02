@@ -56,13 +56,14 @@
   - Released 2026-11-27: the tag is annotated, on `8cde695` (the merge of PR #23; tree = ed0c5e3). Release run 46015577224 is green with every job, and its re-run (attempt 2) too (run-self-tests-on-release task 5.4). The GitHub release is a pre-release with the five binaries, `SHA256SUMS` and the hand-written notes. npm: `dist-tags.latest` is `0.2.0-rc.2` on `omnisnap` and the five platform packages, and `omnisnap@0.2.0-rc.2` pins them at `0.2.0-rc.2`. PyPI: `0.2.0rc2` with its five wheels. `omnisnap.org` names only `v0.2.0-rc.2`. "Install (network)" on the tag: run 46019957093, green on both OSes (task 3.4).
   - Not run on rc.2: `npx` and `pip install` on the owner's laptop, which was out of memory (systemd-oomd was closing its apps). The registries were checked instead, as above. The npm launcher and the PyPI wheel are unchanged since rc.1, where both printed the version on this laptop (task 3.5); rc.2 changes only `internal/install` and Windows tests.
 
-- [ ] 3.7 The candidate `v0.2.0-rc.3` (owner's call, 2026-11-27, ZANZIBAR-58): rc.2's code plus two fixes found on omnisnap.org after rc.2's release re-run, and the bump to rc.3.
+- [x] 3.7 The candidate `v0.2.0-rc.3` (owner's call, 2026-11-27, ZANZIBAR-58): rc.2's code plus two fixes found on omnisnap.org after rc.2's release re-run, and the bump to rc.3.
   - Backlog B17 (ZANZIBAR-56): on macOS runner image 20261117.0516.1, Safari 27.2 laid every demo page out but painted no text or images; the captures were compared as `ok`, made false "Drawn differently" causes, and the Action self-test passed with the same blank capture. `internal/capture/painted.go` fails a capture whose browser painted none of the page's text (the owner's rule and numbers, ZANZIBAR-56: ink = a channel range over 24 levels; at least 10 visible text boxes, under 10% inked), before the re-measure and the probes; `e2e-action.yml` and `e2e-report.yml` fail when a bundle holds such a capture. Measured on the rc.1 and rc.2 bundles: all 31 good captures pass; the 5 blank Safari ones (0 of 49 to 272 boxes inked) fail.
   - Backlog B18 (ZANZIBAR-57): the viewer printed `null` in every screenshot pane and under the summary table when no engine was skipped (native `append` of a `null`), since the M0 viewer.
   - The release notes ship in `docs/release-notes/v0.2.0-rc.3.md`.
 
   Verify: the pull request's CI is green, the `browsers` conformance jobs included (the planted suite in every engine passes the painted check); after the owner tags it, the release run is green with every job and its Safari screenshots show the pages (the self-tests now check it); npm `latest` is `0.2.0-rc.3` on all six packages and PyPI lists `0.2.0rc3`; omnisnap.org shows Safari screenshots and no `null`. Record the run IDs here.
   - Tagged 2026-11-27. Release run 46070636019 failed: Safari painted no text on every macOS runner, on both images, so the painted check failed the self-tests and npm and PyPI were not published (ZANZIBAR-63). The GitHub release is a pre-release with its assets, and omnisnap.org names rc.3 with Safari listed as failed. Superseded by 3.8.
+  - Note 2026-12-02: superseded by 3.8 (release run 46070636019 failed; task 5.1's bookkeeping line).
 
 - [x] 3.8 The candidate `v0.2.0-rc.4` (owner's call, 2026-11-28, ZANZIBAR-67): rc.3's code plus the retake of unpainted screenshots, and the bump to rc.4.
   - Diagnosis run 46165615017 (branch `diagnose-safari-paint`, 6 jobs on both images, Safari 27.2): Safari's window held no text in every job, a screen capture included; turning off `WebKitDebugAcceleratedDrawingEnabled`, or an element screenshot of `<html>`, painted 60 of 60 text boxes in every job (backlog B17).
@@ -98,6 +99,55 @@
     - `omnisnap version` lists seven schemas: `capture/1 config/1 findings/1 host/1 job/1 progress/1 summary/1`.
   - Checks on the tag, from that change: `e2e-report.yml` rejects `bot-wall.html` on every OS (the comment's Not checked table names it) and compares `03-overflow` on every host; `01-card-width` (47 elements, a real title) should come back compared with a small-page warning on every host, which a pull request's run cannot show because it uses the newest published binary, so look for it on this tag's run; the Windows unit job runs the interrupt tests (exit 130).
   - Hand-off from `polish-specs` (2026-12-02, its task 4.2): merged into `dev` with the commit that ticks its task 4.2. It edits `specs/*.md` text only (project-structure lists, the closed Release-or-ESR question, stale names and quotes) and two wiki bullets, so it gives this candidate no release-note line and no check on the tag. It tags nothing. Archive it after this tag.
+  - Hand-off from `update-records-and-user-docs` (2026-12-02, its task 4.1): merged into `dev` in 2adff95 (with this task's 5.3). On that commit CI 46888053326, the report self-test 46888053682, Walkthrough 46888053445 and Install (network) 46888053284 are green.
+    - It changes docs, records and package metadata only, and no behaviour.
+    - Release-note lines:
+      - The quickstart and omnisnap.org's Binary tab check the download against the release's `SHA256SUMS`.
+      - The quickstart has a package-manager section (`npx omnisnap`, `pip install --pre omnisnap`).
+      - `--help`, the README and the Action docs give `--baseline`'s default: `chrome`, else the first Blink browser found.
+      - The PyPI package has keywords and classifiers (`Development Status :: 4 - Beta`, the owner's pick, ZANZIBAR-145), and the npm package has keywords.
+    - The bump: the pinned tags it added are the quickstart's `SHA256SUMS` download (`docs/quickstart.md:12`), pinned to `v0.2.0-rc.5` like the block's other lines. They are in this task's list (the three guides) and the Verify grep finds them. The site's new lines use `{{version}}`.
+    - Check on the tag: the quickstart's checksum lines against the rc.1 assets (`sha256sum -c --ignore-missing SHA256SUMS` prints `OK`). The macOS `shasum -a 256 -c` line has not been run on a Mac yet.
+    - For the stable (task 4.2): the quickstart's `pip install --pre` drops `--pre`.
+    - It tags nothing.
+  - Hand-off from `harden-install` (2026-12-02, its task 5.4): ready. Tasks 1.1 to 5.3 are done. On 2adff95, CI 46888053326 names the Windows lock and UNC tests passing, and "Install (network)" 46888053284 is green on `ubuntu-latest` and `windows-latest`. No flag, exit code, schema, event, input or wrapper API changes. Release-note lines:
+    - **Windows: the Firefox install retries a held file** (B9). When the move into Omnisnap's cache fails because a file is held (an antivirus scan, for example), it is retried for about five seconds before the install fails with the original error.
+    - **The free-space check runs on a first install** (B10). It measures the nearest existing parent of the cache directory. The draft `v0.2.0.md` already carries this line, in its Firefox-install bullet.
+    - **A killed install no longer leaves an install nothing can see or remove** (B11). "Already installed" needs a valid `omnisnap-source.json`, and a version directory without one is installed again. `omnisnap uninstall firefox` also removes such directories and `install-*` leftovers, and reports what it removed.
+    - **Windows: a UNC path on `PATH` is read from its share** (B14; the owner chose support, 2026-11-30). Shares are asked within a time budget (100 ms each, 200 ms for all), so an unreachable share cannot slow discovery past its budget.
+    - Check on the tag: the "Install (network)" dispatch of task 3.11 covers the four fixes. It tags nothing.
+  - Hand-off from `implement-neutral-profile` (2026-12-02, its tasks 4.2 and 5.1): ready. This change has no hand-off task: its **BREAKING** line ("`--neutral` now launches Brave and Edge with their blocking off") is already in the draft `docs/release-notes/v0.2.0.md`, which task 4.1 renames. CI 46888053326 is green, with the "Branded blocking (Edge)" step. Edge 158 blocks 0 trackers as shipped, so the neutral case cannot be judged on a hosted runner. It tags nothing.
+  - Hand-off from `fix-lab-labels` (2026-12-02, its task 5.2): ships in this candidate. It is lab tooling only (`internal/groundtruth`, `cmd/omnisnap-lab`): no release-note line and no check on the tag. The owner chose on 2026-12-02 to retrain on the corrected labels. That is outside this candidate and outside the change: backlog B31. It tags nothing.
+  - Hand-off from `align-specs-with-code` (2026-12-02, its task 10.2). No change is **BREAKING**. Release-note lines:
+    - `omnisnap version` prints two more lines after the unchanged first one: the schemas this binary writes (seven with `settle-public-surface-questions`: `capture/1 config/1 findings/1 host/1 job/1 progress/1 summary/1`) and the shipped model (its training date and a short hash).
+    - **Brave and Edge warm automatically on first use.** A run that includes them, with no fresh template, builds one first, with a notice and a `warm` progress event. If the warm fails, the run goes on with a fresh profile and a warning. A run can therefore reach the network on its own: it visits `example.com` and `wikipedia.org` once per browser every 7 days, or after a major version change. A neutral job never warms, and `--no-warm` turns the warm off. The Action passes `--no-warm`.
+    - `host.json` records the profile each engine really ran with, `warm` when a template was copied, and for a warmed Brave or Edge the blocking-list and component versions in the optional `engines[].components` (also in `summary.json`'s hosts).
+    - The graphics check also covers elements with a CSS background image or gradient (the optional capture field `bg`). Findings can change on pages that have them.
+    - `webkit` names this platform's WebKit in `--engines` and a job's `engines`: `webkitgtk` (else `wpe`) on Linux, `safari` on macOS. On Windows it is skipped with a reason. Bundles record the resolved id.
+    - The knowledge base moved from Go code to data files (`assets/kb/`), with no behaviour change.
+    - For contributors: `go run ./internal/schema/cmd/validate <file>...` validates any artifact against its schema.
+    - Reconciliation of this change's task 5.3 bullets (design Open Questions 3 and 5, as recommended):
+      - "Engine id `webkit`" is overtaken: the alias makes the examples right, and Decision 5 rewrote the `engineId` description.
+      - "Network access" folds into Decision 10's wording, which `README.md` and the quickstart carry (the warm's visits, the notice, the opt-outs).
+      - "`--neutral`" is done by `implement-neutral-profile`: README's `--neutral` row and branded paragraph and `SPEC-branded.md` describe the real launch.
+    - It tags nothing.
+  - Hand-off from `fix-selector-and-triage-noise` (2026-12-02, its task 3.2). Its design Decision 4 gives two release-note lines, not breaking. Both are now in the draft `docs/release-notes/v0.2.0.md` under "Fixes and improvements":
+    - **Selectors with non-breaking spaces** (B12);
+    - **Design intent with several browsers of one engine** (B13).
+
+    For the tag, B12's and B13's Status lines in `tasks/backlog.md` become "done (<tag date>), OpenSpec change `fix-selector-and-triage-noise`; shipped in `v0.3.0-rc.1`". It tags nothing.
+  - Hand-off from `fix-audit-code-bugs` (2026-12-02, written ahead of its task 7.2, which stays open for the tag's records). Release-note lines:
+    - `--resume --retry-failed` retries the failed captures of a page and keeps the finished ones (B22).
+    - `omnisnap <command> --help` (and `-h`) prints that command's usage and exits 0 (B24).
+    - The npm wrapper's `run()` gains `maxBrowsers` and `neutral`, and PyPI's gains `max_browsers` and `neutral` (B26).
+    - Releases: a candidate's release run leaves omnisnap.org alone once a stable release exists (B23), and `tools/release --stage` also checks the Action's three version pins (B25).
+
+    Checks on the tag, to record in that change's task 7.2:
+    - the release job's `site` step logs that the site follows `v0.3.0-rc.1` because no stable release exists, and the deploy job runs;
+    - `tools/release --stage` passes with the three pins at `v0.3.0-rc.1`.
+  - Hand-off from `harden-release-self-tests` (2026-12-02, written ahead of its task 3.2, which stays open for this tag's `e2e-report` run ID). Group 1 is done:
+    - `e2e-report.yml` fails when Linux, Windows or macOS has no successful capture of `03-overflow` (backlog B8). This tag's release run is the first one gated by that step, so its `e2e-report` log must show the step passing for three hosts. Release-note line, under releases: "a release is published only when the report self-test captured the shared page on every OS".
+    - **The owner's answer (2026-12-02):** that change's tasks 2.2 (the out-of-memory test on a 4 GB VM) and 2.3 (the planted gates with all eight engines live) **do not gate the stable `v0.3.0`**. They run on the rc.1 binary when a machine is available, before or after the stable tag. B6 stays open until they are recorded, or until the owner drops them (that change's task 2.4).
 
   Verify: `go run ./tools/release --version v0.3.0-rc.1 --dry-run --stage` passes; `git grep -n -e 'v0\.2\.0-rc\.5' -e '0\.2\.0rc5'` finds only history text; the bump pull request's CI is green.
 - [ ] 3.11 The owner merges the bump, pushes `v0.3.0-rc.1`, and dispatches "Install (network)" on the tag. Verify, and record each run ID here and in each change's CI or hand-off task:
@@ -180,6 +230,7 @@ The read-only audit of every document at `44d8299` found these before the stable
   - **`--neutral`.** Owned by `implement-neutral-profile` since 2026-11-30: it ships in `v0.3.0-rc.1` and rewrites `README.md:173` and `:239` and `specs/SPEC-branded.md:30` for the real launch (its task 4.1 and 4.3). Check that it did; nothing to write here.
 
   Verify: `go test ./test/internals/` and `python3 -m unittest discover tools/site` pass.
+  - Note 2026-12-02: reconciled by `align-specs-with-code` task 10.2 (its design Open Questions 3 and 5). The "Engine id `webkit`" bullet is overtaken by the alias and Decision 5's `engineId` description. "Network access" folds into Decision 10's wording, which README and the quickstart carry. "`--neutral`" was done by `implement-neutral-profile`. The details are in task 3.10's hand-off.
 - [ ] 5.4 With 4.1, correct the draft notes (`docs/release-notes/v0.2.0.md`, which 4.1 renames to `v0.3.0.md`; the line numbers are the draft's):
   - `:40`, Upgrading: add `version: v0.3.0` for those who pass it, and the `report-comment.yml@v0.3.0` ref in a copied `fork-comment.yml`.
   - `:26`: add `report.yml`'s new `artifact-prefix` input.

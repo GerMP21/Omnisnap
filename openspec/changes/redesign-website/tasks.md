@@ -16,7 +16,8 @@
 
 ## 2. Progressive-enhancement script
 
-- [ ] 2.1 Write `site/site.js` (design 3): copy buttons on `pre` (drops `$ ` prompts), the install tablist (ARIA roles, arrow/Home/End keys, remembered choice), the TOC highlight with `IntersectionObserver` and `aria-current`, and the theme toggle stored in `localStorage`. Every `localStorage` access is wrapped in try/catch. Verify: under about 3 KB (`wc -c`), and checked by hand in Chrome, Firefox and WebKit (GNOME Web): copying an install command puts only the command on the clipboard, the tabs work from the keyboard, and the theme carries from `/` to `/docs/`.
+- [x] 2.1 Write `site/site.js` (design 3): copy buttons on `pre` (drops `$ ` prompts), the install tablist (ARIA roles, arrow/Home/End keys, remembered choice), the TOC highlight with `IntersectionObserver` and `aria-current`, and the theme toggle stored in `localStorage`. Every `localStorage` access is wrapped in try/catch. Verify: under about 3 KB (`wc -c`), and checked by hand in Chrome, Firefox and WebKit (GNOME Web): copying an install command puts only the command on the clipboard, the tabs work from the keyboard, and the theme carries from `/` to `/docs/`.
+  - Note 2026-12-02: the owner accepted the task as it stands. `site/site.js` is 5,627 bytes, above the "about 3 KB" target. The hand check in Chrome, Firefox and GNOME Web was not recorded in this task.
 - [x] 2.2 Check the site with JavaScript disabled (spec "Pages work without JavaScript"). Verify: a test asserts the binary, npm and PyPI install commands are all in the landing HTML as built, and a headless Chrome screenshot with scripts disabled shows all three.
 
 ## 3. Landing page
