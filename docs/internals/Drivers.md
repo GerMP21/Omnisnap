@@ -27,9 +27,9 @@ Typed errors ([`errors.go`](https://github.com/GerMP21/Omnisnap/blob/main/intern
 | | CDP (Blink) | BiDi (Gecko) | Classic (WebKit) |
 |---|---|---|---|
 | `Preload` | yes | yes | no |
-| `NetworkIdle` (and failed requests) | yes | yes, once network events are subscribed | no |
-| `FullPageScreenshot` | yes | yes, unless the build lacks `origin: document` | no: scroll and stitch |
-| `NavigationErrors` | yes | yes | no: WebKitGTK shows its own error page and the command succeeds |
+| `NetworkIdle` (and failed requests) | yes | yes, unless subscribing to network events fails when the session opens | no |
+| `FullPageScreenshot` | yes | yes, until a capture with `origin: document` is refused (some Firefox ESR builds); then no, and the session stitches | no: scroll and stitch |
+| `NavigationErrors` | yes | yes | no, for WebKitGTK, WPE and Safari alike: WebKitGTK shows its own error page and the command succeeds (a driver error is still returned as `ErrNavigation`) |
 
 ## The three protocols
 
@@ -51,7 +51,7 @@ A closed connection (the browser died) turns every pending and later call into `
 ## Tests
 
 - **Unit tests on recorded transcripts.** [`replaytest`](https://github.com/GerMP21/Omnisnap/tree/main/internal/drivers/replaytest) replays JSONL transcripts from [`testdata/drivers/transcripts`](https://github.com/GerMP21/Omnisnap/tree/main/testdata/drivers/transcripts) as a fake WebSocket endpoint for the CDP and BiDi drivers; Classic has its own replay test ([`replay_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/drivers/classic/replay_test.go)), including `TestElementScreenshotStitchesHTML` for the element-screenshot path. No browser needed.
-- **The conformance suite** ([`TestConformance`](https://github.com/GerMP21/Omnisnap/blob/main/internal/drivers/conformance_test.go), `browsers` tag): the same scenarios against every engine family installed: the viewport is exactly 1280×800, `extract.js` gives the same geometry tree on a layout-neutral page, the scripts survive a page that overrides DOM methods, the full-page screenshot is `docW × docH`, element screenshots stitch a three-viewport page in place with its text painted (sessions with `ElementScreenshotter`), typed errors, and honest capabilities. Harnesses are named by family and protocol (`blink (cdp)`, `gecko (bidi)`, and the WebKit ones per OS). CI sets `OMNISNAP_EXPECT_ENGINES` per runner so a missing engine fails instead of skipping.
+- **The conformance suite** ([`TestConformance`](https://github.com/GerMP21/Omnisnap/blob/main/internal/drivers/conformance_test.go), `browsers` tag): the same scenarios against every engine family installed: the viewport is exactly 1280×800, `extract.js` gives the same geometry tree on a layout-neutral page, counts same-tag siblings as CSS does, splits classes on ASCII whitespace only (a non-breaking space stays inside its class, and the selector built from it selects the element), the scripts survive a page that overrides DOM methods, the full-page screenshot is `docW × docH`, element screenshots stitch a three-viewport page in place with its text painted (sessions with `ElementScreenshotter`), typed errors, and honest capabilities. Harnesses are named by family and protocol (`blink (cdp)`, `gecko (bidi)`, and the WebKit ones per OS). CI sets `OMNISNAP_EXPECT_ENGINES` per runner so a missing engine fails instead of skipping.
 
 ## Where the code differs from the spec
 

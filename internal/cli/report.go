@@ -28,17 +28,14 @@ func runReport(ctx context.Context, r *reporter, args []string) int {
 	dir := pos[0]
 	b, err := os.ReadFile(filepath.Join(dir, "summary.json"))
 	if err != nil {
-		r.fatal(fmt.Errorf("report: %w (is %s an omnisnap bundle?)", err, dir))
-		return ExitUsage
+		return r.exitFor(ctx, fmt.Errorf("report: %w (is %s an omnisnap bundle?)", err, dir), ExitUsage)
 	}
 	var s schema.Summary
 	if err := json.Unmarshal(b, &s); err != nil {
-		r.fatal(fmt.Errorf("report: summary.json: %w", err))
-		return ExitInternal
+		return r.exitFor(ctx, fmt.Errorf("report: summary.json: %w", err), ExitInternal)
 	}
 	if err := viewer.Write(dir, s); err != nil {
-		r.fatal(err)
-		return ExitInternal
+		return r.exitFor(ctx, err, ExitInternal)
 	}
 	fmt.Fprintln(r.out, "report:", filepath.Join(dir, "report.html"))
 	return ExitOK

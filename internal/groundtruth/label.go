@@ -133,9 +133,10 @@ func LabelMutant(clean, mutated *schema.Capture, mask map[int]bool) (MutantLabel
 	return label, nil
 }
 
-// CauseKey is a cause's identity without the page prefix: the spike excludes a
-// mutated positive when the clean diff already had the same cause (same kinds,
-// same element).
+// CauseKey is a cause's identity without the page prefix: kinds and selector.
+// It is the clean-diff exclusion's fallback for causes without a node id
+// (bundles written before findings.json carried nodeId). Inside a shadow tree
+// every element has its host's selector, so it cannot tell them apart.
 func CauseKey(c schema.Cause) string {
 	k := fmt.Sprintf("%s|%s", joinKinds(c.Kinds), c.Selector)
 	return k
@@ -168,9 +169,17 @@ type CauseJoin struct {
 	Mutant   *schema.Capture // the mutated capture the side-B causes came from
 	Clean    *schema.Capture // the same engine, clean run
 	Baseline *schema.Capture // baseline engine, clean run (side-A causes only)
-	// CleanKeys are the causes the clean cross-engine diff already had, keyed
-	// by CauseKey: those existed before the mutation and are never positive.
-	CleanKeys map[string]bool
+	// CleanCauses are the causes the clean cross-engine diff (baseline vs the
+	// Clean capture) already had: those existed before the mutation and are
+	// never positive. A side-B ref's node is a uid in Clean, a side-A ref's a
+	// uid in Baseline.
+	CleanCauses []CauseRef
+}
+
+// identityKey is a cause's kinds, side and node uid. Two causes with the same
+// key are the same cause on the same element.
+func identityKey(c schema.Cause, side string, uid int) string {
+	return fmt.Sprintf("%s|%s|%d", joinKinds(c.Kinds), side, uid)
 }
 
 // PositiveCauses labels the causes of the mutated cross-engine diff. A cause
@@ -181,6 +190,15 @@ type CauseJoin struct {
 // the same-engine match (clean vs mutated), a side-A cause through the
 // cross-engine match (baseline clean vs the mutated engine's clean run). The
 // selector comparison is only the fallback for bundles without nodeId.
+//
+// The clean-diff exclusion is by identity too (SPEC-ground-truth.md § 2): a
+// mutated cause is the clean diff's when both have the same kinds, side and
+// element of the clean capture. A side-B cause maps to the clean tree through
+// the same-engine match, a side-A cause keeps its baseline node, which is the
+// same capture in both diffs. A side-B cause whose element has no clean match
+// (the mutation added it) cannot have been in the clean diff. Kinds plus
+// selector (CauseKey) is compared only for a cause without a node, so two
+// elements of one shadow tree, which share their host's selector, stay apart.
 func PositiveCauses(j CauseJoin) map[string]bool {
 	out := map[string]bool{}
 	posSel := map[string]bool{}
@@ -189,15 +207,16 @@ func PositiveCauses(j CauseJoin) map[string]bool {
 	}
 	exact := len(j.Label.PositiveUIDs) > 0
 	var ms, mc *layoutdiff.Match
-	if exact && j.Mutant != nil && j.Clean != nil {
+	if (exact || len(j.CleanCauses) > 0) && j.Mutant != nil && j.Clean != nil {
 		ms = layoutdiff.MatchTrees(layoutdiff.Prep(j.Clean, ""), layoutdiff.Prep(j.Mutant, ""))
 	}
 	if exact && j.Baseline != nil && j.Clean != nil {
 		mc = layoutdiff.MatchTrees(layoutdiff.Prep(j.Baseline, ""), layoutdiff.Prep(j.Clean, ""))
 	}
+	clean := newCleanSet(j.CleanCauses, ms)
 	for _, ref := range j.Causes {
 		c := ref.Cause
-		if j.CleanKeys[CauseKey(c)] {
+		if clean.has(ref) {
 			continue
 		}
 		hit := false
@@ -230,4 +249,43 @@ func PositiveCauses(j CauseJoin) map[string]bool {
 		}
 	}
 	return out
+}
+
+// cleanSet is the clean diff's causes, keyed for the exclusion: by identity
+// (kinds, side, node uid) when a ref has a node, by CauseKey when it has not.
+type cleanSet struct {
+	id, sel map[string]bool
+	ms      *layoutdiff.Match // clean vs mutant, same engine; nil without captures
+}
+
+func newCleanSet(refs []CauseRef, ms *layoutdiff.Match) cleanSet {
+	s := cleanSet{id: map[string]bool{}, sel: map[string]bool{}, ms: ms}
+	for _, ref := range refs {
+		if ref.HasNode {
+			s.id[identityKey(ref.Cause, ref.Side, ref.Node)] = true
+		} else {
+			s.sel[CauseKey(ref.Cause)] = true
+		}
+	}
+	return s
+}
+
+// has reports whether the clean diff already had the mutated diff's cause.
+func (s cleanSet) has(ref CauseRef) bool {
+	if !ref.HasNode {
+		return s.sel[CauseKey(ref.Cause)]
+	}
+	switch ref.Side {
+	case "A":
+		// The baseline capture is the same in both diffs.
+		return s.id[identityKey(ref.Cause, "A", ref.Node)]
+	case "B":
+		if s.ms == nil {
+			// No captures to map the node: the selector is all there is.
+			return s.sel[CauseKey(ref.Cause)]
+		}
+		n := s.ms.RevPair[ref.Node]
+		return n != nil && s.id[identityKey(ref.Cause, "B", n.UID)]
+	}
+	return false
 }

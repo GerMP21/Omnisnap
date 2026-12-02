@@ -45,6 +45,57 @@ func TestIdentMatchesCSSEscape(t *testing.T) {
 	}
 }
 
+// Non-ASCII spaces are the one place Ident differs from CSS.escape(), which
+// writes them as they are: the escape is equivalent CSS that a person can see
+// and copy without it turning into a descendant combinator (B12).
+func TestIdentEscapesUnicodeSpaces(t *testing.T) {
+	for _, tc := range []struct{ in, want string }{
+		{"btn\u00a0primary", `btn\a0 primary`},
+		{"a\u3000b", `a\3000 b`},
+		{"a\ufeffb", `a\feff b`},
+		{"a\u2009b", `a\2009 b`},
+		{"\u00a0", `\a0 `},
+		{"a\u000bb", `a\b b`}, // below U+0020: escaped as before
+		{"été", "été"},        // other non-ASCII runes stay as they are
+	} {
+		if got := Ident(tc.in); got != tc.want {
+			t.Errorf("Ident(%q) = %q; want %q", tc.in, got, tc.want)
+		}
+	}
+}
+
+func TestClasses(t *testing.T) {
+	for _, tc := range []struct {
+		in   string
+		want []string
+	}{
+		{"a\u00a0b c", []string{"a\u00a0b", "c"}},
+		{"a\tb\nc", []string{"a", "b", "c"}},
+		{"a\fb\rc  d", []string{"a", "b", "c", "d"}},
+		{" ", nil},
+		{"a\u3000b", []string{"a\u3000b"}},
+	} {
+		got := Classes(tc.in)
+		if len(got) != len(tc.want) {
+			t.Errorf("Classes(%q) = %q; want %q", tc.in, got, tc.want)
+			continue
+		}
+		for i := range got {
+			if got[i] != tc.want[i] {
+				t.Errorf("Classes(%q) = %q; want %q", tc.in, got, tc.want)
+				break
+			}
+		}
+	}
+}
+
+func TestSegmentKeepsANonBreakingSpaceInOneClass(t *testing.T) {
+	n := schema.Node{T: "button", C: "a\u00a0b c"}
+	if got, want := Segment(&n, nil), `button.a\a0 b.c`; got != want {
+		t.Errorf("Segment = %q; want %q", got, want)
+	}
+}
+
 // tree is a test parent chain: parents[i] is node i's parent index, -1 at the
 // root.
 type tree struct {

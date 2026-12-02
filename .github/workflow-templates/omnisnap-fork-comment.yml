@@ -10,8 +10,9 @@
 #      GerMP21/Omnisnap/.github/workflows/report.yml (the README example names
 #      it "Omnisnap report").
 #
-# GitHub does not chain more than three levels of workflows: your pull_request
-# workflow -> report.yml -> this comment workflow is the last hop.
+# GitHub does not chain more than three levels of workflows. The pull request
+# workflow and the follow-up are two levels of the three; report.yml and
+# report-comment.yml are called workflows inside those runs and do not count.
 #
 # Note: GitHub's template gallery reads workflow-templates/ from an
 # organization's .github repository. In this project repository the folder is
@@ -37,7 +38,7 @@ jobs:
     permissions:
       actions: read
       pull-requests: write
-    uses: GerMP21/Omnisnap/.github/workflows/report-comment.yml@v0.2.0-rc.5
+    uses: GerMP21/Omnisnap/.github/workflows/report-comment.yml@v0.3.0-rc.1
     with:
       run-id: ${{ github.event.workflow_run.id }}
       branch: ${{ github.event.workflow_run.head_branch }}

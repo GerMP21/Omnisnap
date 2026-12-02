@@ -66,20 +66,15 @@ func cropOf(img image.Image, box [4]float64, w, h, step int) crop {
 	return c
 }
 
-// mask is where something is drawn: pixels that differ from the crop's
-// background by more than 32 luma. The background is the histogram mode
-// (4-level bins), so a border or an edge line cannot win the vote.
-func (c crop) mask() (m []bool, ink int) {
+// backgroundLuma is the histogram mode (4-level bins) of the pixels marked
+// in use, so a border or an edge line cannot win the vote.
+func backgroundLuma(lum []float64, use []bool) float64 {
 	var hist [64]int
-	for i, v := range c.lum {
-		if !c.inside[i] {
+	for i, v := range lum {
+		if !use[i] {
 			continue
 		}
-		bin := int(v) >> 2
-		if bin > 63 {
-			bin = 63
-		}
-		hist[bin]++
+		hist[min(int(v)>>2, 63)]++
 	}
 	mode := 63
 	for k := range hist {
@@ -87,7 +82,14 @@ func (c crop) mask() (m []bool, ink int) {
 			mode = k
 		}
 	}
-	bg := float64(mode*4 + 2)
+	return float64(mode*4 + 2)
+}
+
+// mask is where something is drawn: pixels that differ from the crop's
+// background by more than 32 luma. The background is the histogram mode
+// (4-level bins), so a border or an edge line cannot win the vote.
+func (c crop) mask() (m []bool, ink int) {
+	bg := backgroundLuma(c.lum, c.inside)
 	m = make([]bool, len(c.lum))
 	for i, v := range c.lum {
 		if c.inside[i] && math.Abs(v-bg) > 32 {

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/GerMP21/Omnisnap/internal/schema"
 	"github.com/GerMP21/Omnisnap/internal/triage"
 )
 
@@ -139,6 +140,46 @@ func TestDatasetIneffectiveMutant(t *testing.T) {
 	}
 }
 
+// The same, with labels.json written by the lab's own writer rather than by
+// hand: the case B20 found, where the writer never wrote an empty list.
+func TestDatasetIneffectiveMutantFromWriter(t *testing.T) {
+	dir := t.TempDir()
+	m := Mutant{Slug: "p~firefox~1", Base: "p", Engine: "firefox"}
+	writeBundle(t, dir, m.Slug, nil, []string{"p@firefox|width|div#a", "p@firefox|position|div#b"}, nil)
+	if err := WriteLabels(dir, m, &schema.Mutation{Op: "border"}, MutantLabel{}, []string{}); err != nil {
+		t.Fatal(err)
+	}
+	rows, stats, err := RowsFromBundleWithStats(dir, "mut", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 0 {
+		t.Errorf("rows = %+v; want none", rows)
+	}
+	if stats.Mutants != 1 || stats.Effective != 0 || stats.Pos != 0 {
+		t.Errorf("stats = %+v", stats)
+	}
+}
+
+// A mutant labelled before the fix has labels.json with no causes key next to
+// its findings.json. Only the lab's diff writes a mutant's findings.json, and
+// it writes labels.json right after, so that means "diffed, nothing positive".
+func TestDatasetMutantWithOldLabels(t *testing.T) {
+	dir := t.TempDir()
+	writeBundle(t, dir, "p~firefox~3", nil, []string{"p@firefox|width|div#a", "p@firefox|position|div#b"},
+		map[string]any{"op": "width-shrink", "effective": true, "positives": []string{}, "positiveUids": []int{}})
+	rows, stats, err := RowsFromBundleWithStats(dir, "mut", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 0 {
+		t.Errorf("rows = %+v; want none", rows)
+	}
+	if stats.Mutants != 1 || stats.Effective != 1 {
+		t.Errorf("stats = %+v", stats)
+	}
+}
+
 // A page whose engines rendered different states is skipped, like dataset.mjs.
 func TestDatasetSkipsDivergedPages(t *testing.T) {
 	dir := t.TempDir()
@@ -163,12 +204,15 @@ func TestDatasetSkipsDivergedPages(t *testing.T) {
 func TestDatasetMutantWithoutLabels(t *testing.T) {
 	dir := t.TempDir()
 	writeBundle(t, dir, "p~firefox~2", nil, []string{"p@firefox|width|div#a"}, nil)
-	rows, _, err := RowsFromBundleWithStats(dir, "mut", 1)
+	rows, stats, err := RowsFromBundleWithStats(dir, "mut", 1)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(rows) != 1 || rows[0].Label != 1 {
 		t.Errorf("rows = %+v", rows)
+	}
+	if stats.Mutants != 0 {
+		t.Errorf("stats = %+v; a mutant without labels.json is not counted", stats)
 	}
 }
 

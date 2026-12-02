@@ -99,6 +99,13 @@ customElements.define('x-styled', class extends HTMLElement { get style() { retu
 			`<script>document.getElementById('host').attachShadow({mode:'open'}).innerHTML='<b></b><b></b><slot></slot>';</script>`+
 			`</body></html>`)
 	})
+	// A class with a non-breaking space (B12): HTML splits class names on
+	// ASCII whitespace only, so "a&nbsp;b" is one class and "c" another.
+	mux.HandleFunc("/classes.html", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, `<!doctype html><html><head><style>html,body{margin:0}</style></head><body>`+
+			`<main id="m"><button class="a&nbsp;b c">x</button><button class="a b">y</button></main></body></html>`)
+	})
 	hang := make(chan struct{})
 	mux.HandleFunc("/hang", func(_ http.ResponseWriter, r *http.Request) {
 		select {
@@ -423,6 +430,42 @@ func TestConformance(t *testing.T) {
 				same, err = s.Evaluate(ctx, `document.querySelector(`+strconv.Quote(shadowSel)+`) === document.getElementById('host')`)
 				if err != nil || same != "true" {
 					t.Errorf("%s selects the host: %q, %v; want true", shadowSel, same, err)
+				}
+			})
+			t.Run("extract.js splits classes on ASCII whitespace only", func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+				defer cancel()
+				s := h.newSess(t, ctx)
+				defer closeSession(t, s)
+				if err := s.Navigate(ctx, srv.URL+"/classes.html"); err != nil {
+					t.Fatal(err)
+				}
+				raw, err := s.Evaluate(ctx, inject.Extract)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var c schema.Capture
+				if err := json.Unmarshal([]byte(raw), &c); err != nil {
+					t.Fatalf("extract.js: %v", err)
+				}
+				if len(c.Root.K) != 1 || len(c.Root.K[0].K) != 1 || len(c.Root.K[0].K[0].K) != 2 {
+					t.Fatalf("unexpected tree %s", raw)
+				}
+				main := c.Root.K[0].K[0]
+				if got, want := main.K[0].C, "a\u00a0b c"; got != want {
+					t.Errorf("class = %q; want %q", got, want)
+				}
+				if got, want := main.K[1].C, "a b"; got != want {
+					t.Errorf("class = %q; want %q", got, want)
+				}
+				// The selector built from the capture selects that button.
+				sel := selector.Segment(&main, c.Root.K[0].K) + " > " + selector.Segment(&main.K[0], main.K)
+				if want := "main#m > button.a\\a0 b.c:nth-of-type(1)"; sel != want {
+					t.Errorf("selector = %q; want %q", sel, want)
+				}
+				same, err := s.Evaluate(ctx, `document.querySelector(`+strconv.Quote(sel)+`) === document.querySelector('button')`)
+				if err != nil || same != "true" {
+					t.Errorf("%s selects the first button: %q, %v; want true", sel, same, err)
 				}
 			})
 			t.Run("the scripts survive a page that overrides the DOM", func(t *testing.T) {

@@ -15,7 +15,7 @@ import (
 // a consumer needs. Positives are selectors for people; PositiveUIDs are the
 // clean capture's node ids, which is the exact join the dataset uses (because
 // selectors drift when a hidden or reordered sibling changes :nth-of-type).
-// See SPEC-ground-truth-mutant-policy.md.
+// See SPEC-ground-truth.md § 2.
 type LabelFile struct {
 	Op           string   `json:"op"`
 	Target       string   `json:"target"`
@@ -24,13 +24,17 @@ type LabelFile struct {
 	Changed      int      `json:"changed"`
 	Positives    []string `json:"positives"`
 	PositiveUIDs []int    `json:"positiveUids"`
-	// Causes are the finding ids this mutant marks positive, when the lab
-	// could diff the mutant (findings.json next to the captures).
-	Causes   []string `json:"causes,omitempty"`
-	Attempts int      `json:"attempts,omitempty"` // set only with --require-effective
+	// Causes are the finding ids this mutant marks positive. The list is
+	// present, possibly empty, when the lab diffed the mutant (findings.json
+	// next to the captures), and absent when it could not.
+	Causes   *[]string `json:"causes,omitempty"`
+	Attempts int       `json:"attempts,omitempty"` // set only with --require-effective
 }
 
-// WriteLabels writes one mutant's labels.json atomically.
+// WriteLabels writes one mutant's labels.json atomically. causes is nil when
+// the lab could not diff the mutant (no causes key), and non-nil, possibly
+// empty, when it did ("causes": [] when nothing is positive), so the dataset
+// can count an ineffective mutant instead of labelling its causes uniformly.
 func WriteLabels(dir string, m Mutant, mutation *schema.Mutation, label MutantLabel, causes []string) error {
 	doc := LabelFile{
 		Target: label.Target, Scope: label.Scope, Effective: label.Effective,
@@ -45,8 +49,13 @@ func WriteLabels(dir string, m Mutant, mutation *schema.Mutation, label MutantLa
 		doc.PositiveUIDs = append(doc.PositiveUIDs, uid)
 	}
 	slices.Sort(doc.PositiveUIDs)
-	doc.Causes = append(doc.Causes, causes...)
-	slices.Sort(doc.Causes)
+	if causes != nil {
+		sorted := slices.Sorted(slices.Values(causes))
+		if sorted == nil {
+			sorted = []string{}
+		}
+		doc.Causes = &sorted
+	}
 	if doc.Positives == nil {
 		doc.Positives = []string{}
 	}

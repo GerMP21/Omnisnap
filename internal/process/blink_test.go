@@ -71,3 +71,38 @@ func TestParseDevToolsActivePort(t *testing.T) {
 		}
 	}
 }
+
+// Empty options are the plain launch, switch for switch, so a run without
+// --neutral is unchanged by construction (implement-neutral-profile, task 2.1).
+func TestBlinkOptionsKeepThePlainLaunch(t *testing.T) {
+	for _, headless := range []bool{true, false} {
+		if got, want := blinkLaunchArgs("/tmp/p", headless, BlinkOptions{}), blinkArgsMode("/tmp/p", headless); !slices.Equal(got, want) {
+			t.Errorf("headless=%v: empty options = %q, want %q", headless, got, want)
+		}
+	}
+	got := blinkLaunchArgs("/tmp/p", true, BlinkOptions{Switches: []string{"--a", "--b=1"}})
+	if want := append(blinkArgs("/tmp/p"), "--a", "--b=1"); !slices.Equal(got, want) {
+		t.Errorf("with switches = %q, want %q", got, want)
+	}
+}
+
+func TestSeedPrefs(t *testing.T) {
+	profile := t.TempDir()
+	if err := seedPrefs(profile, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(profile, "Default")); !os.IsNotExist(err) {
+		t.Fatalf("no prefs still created Default/: %v", err)
+	}
+	prefs := map[string]any{"profile": map[string]any{"content_settings": map[string]any{"exceptions": map[string]any{"trackers": map[string]any{"*,*": map[string]any{"setting": 1}}}}}}
+	if err := seedPrefs(profile, prefs); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(profile, "Default", "Preferences"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"profile":{"content_settings":{"exceptions":{"trackers":{"*,*":{"setting":1}}}}}}`; string(b) != want {
+		t.Errorf("Preferences = %s, want %s", b, want)
+	}
+}

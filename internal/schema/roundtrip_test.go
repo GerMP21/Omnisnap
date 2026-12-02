@@ -186,7 +186,8 @@ func TestConstructedEventsValidate(t *testing.T) {
 	ts := time.Date(2026, 11, 17, 12, 0, 0, 0, time.UTC)
 	zero := 0
 	events := []any{
-		NewJobEvent(ts, 1, []string{"chrome"}, "out"),
+		NewJobEvent(ts, 1, []string{"chrome"}, "out", ""),
+		NewJobEvent(ts, 1, []string{"chrome"}, "out", "omnisnap.config.json"),
 		NewEngineEvent(ts, "chrome", EngineDiscovered, "", ""),
 		NewEngineEvent(ts, "webkit", EngineFailed, "", "no display"),
 		NewPageStartEvent(ts, "example", "https://example.com/"),
@@ -196,8 +197,37 @@ func TestConstructedEventsValidate(t *testing.T) {
 		NewDiffEvent(ts, "example", "firefox", 0, 0),
 		NewDoneEvent(ts, "out/summary.json"),
 		NewErrorEvent(ts, "no usable browsers"),
+		NewWarmEvent(ts, "brave", WarmStarted, "1.99.115", []string{"https://example.com/"}, ""),
+		NewWarmEvent(ts, "brave", WarmDone, "1.99.115", nil, ""),
+		NewWarmEvent(ts, "edge", WarmFailed, "157.0", nil, "no page loaded"),
+		NewWarningEvent(ts, "hint: only one engine family was captured", "", ""),
+		NewWarningEvent(ts, "skipped brave: not installed", "brave", ""),
+		NewWarningEvent(ts, "skip example: already done", "", "example"),
 	}
 	for _, ev := range events {
 		validate(t, "progress", ev)
+	}
+}
+
+// components (align-specs-with-code) is absent unless set, and an empty list
+// (a warmed template with none found) stays in the JSON as [].
+func TestHostComponents(t *testing.T) {
+	for _, tc := range []struct {
+		c    []Component
+		want string
+	}{
+		{nil, ""},
+		{[]Component{}, `"components":[]`},
+		{[]Component{{Name: "Trust Protection Lists", Version: "1.0.0.62"}}, `"components":[{"name":"Trust Protection Lists","version":"1.0.0.62"}]`},
+	} {
+		h := Host{Machine: Machine{OS: "linux", Arch: "amd64"}, Engines: []HostEngine{{ID: "edge", Family: FamilyBlink, Version: "157", Profile: ProfileWarm, Components: tc.c}}}
+		b, err := json.Marshal(h)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := bytes.Contains(b, []byte(`"components"`)); got != (tc.want != "") || !bytes.Contains(b, []byte(tc.want)) {
+			t.Errorf("%s: want %q", b, tc.want)
+		}
+		validate(t, "host", h)
 	}
 }

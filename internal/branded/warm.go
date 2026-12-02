@@ -21,6 +21,16 @@ var WarmPages = []string{
 	"https://www.wikipedia.org/",
 }
 
+// WarmSettle is how long a warm waits on each page for the blocking
+// components to download: a fixed settle, not a readiness signal (the spike's
+// warm waits; 8 s covers a slow runner).
+const WarmSettle = 8 * time.Second
+
+// Warmable reports whether a run warms this browser by itself when it has no
+// fresh template (SPEC-branded.md): Brave and Edge, the two whose blocking
+// was measured. `omnisnap warm` accepts any branded Blink browser.
+func Warmable(id string) bool { return id == "brave" || id == "edge" }
+
 // WarmOptions configure a template warm.
 type WarmOptions struct {
 	Browser string   // "brave", "edge", ...
@@ -29,22 +39,67 @@ type WarmOptions struct {
 	Cache   string   // the omnisnap cache root
 	Pages   []string // default WarmPages
 	Now     time.Time
-	// Settle is how long each page gets for the blocking components to
-	// download (the spike's warm waits; 8 s covers a slow runner).
+	// Settle is how long each page gets (default WarmSettle).
 	Settle time.Duration
 	Logf   func(format string, args ...any)
+}
+
+// warmBrowser is the browser a warm drives: a fresh profile and one page.
+// Tests replace startWarm.
+type warmBrowser interface {
+	Navigate(ctx context.Context, url string) error
+	WaitNetworkIdle(ctx context.Context, quiet, max time.Duration) error
+	ProfileDir() string
+	Close(ctx context.Context) error
+}
+
+var startWarm = func(ctx context.Context, exe string) (warmBrowser, error) {
+	p, err := process.StartBlink(ctx, exe, "")
+	if err != nil {
+		return nil, err
+	}
+	c, err := cdp.Dial(ctx, p.WSURL)
+	if err != nil {
+		_ = p.Close(context.WithoutCancel(ctx))
+		return nil, err
+	}
+	s, err := c.NewSession(ctx)
+	if err != nil {
+		_ = c.Close()
+		_ = p.Close(context.WithoutCancel(ctx))
+		return nil, err
+	}
+	return &cdpWarm{proc: p, cdp: c, s: s}, nil
+}
+
+type cdpWarm struct {
+	proc *process.Blink
+	cdp  *cdp.Browser
+	s    *cdp.Session
+}
+
+func (w *cdpWarm) Navigate(ctx context.Context, url string) error { return w.s.Navigate(ctx, url) }
+func (w *cdpWarm) WaitNetworkIdle(ctx context.Context, quiet, max time.Duration) error {
+	return w.s.WaitNetworkIdle(ctx, quiet, max)
+}
+func (w *cdpWarm) ProfileDir() string { return w.proc.ProfileDir() }
+func (w *cdpWarm) Close(ctx context.Context) error {
+	_ = w.s.Close(ctx)
+	_ = w.cdp.Close()
+	return w.proc.Close(ctx)
 }
 
 // Warm builds a template profile (Task 65): launch the branded browser with a
 // fresh profile, visit neutral pages so it downloads its blocking lists, and
 // copy the profile into the cache. Every capture then uses a copy, so the
-// template never accumulates state.
+// template never accumulates state. A warm in which no page loaded saves
+// nothing and fails: a template with no lists would count as fresh for 7 days.
 func Warm(ctx context.Context, o WarmOptions) (Template, error) {
 	if o.Now.IsZero() {
 		o.Now = time.Now()
 	}
 	if o.Settle == 0 {
-		o.Settle = 8 * time.Second
+		o.Settle = WarmSettle
 	}
 	if o.Logf == nil {
 		o.Logf = func(string, ...any) {}
@@ -54,26 +109,22 @@ func Warm(ctx context.Context, o WarmOptions) (Template, error) {
 		pages = WarmPages
 	}
 	o.Logf("warming %s %s: %d page(s), about %s", o.Browser, o.Version, len(pages), time.Duration(len(pages))*o.Settle)
-	p, err := process.StartBlink(ctx, o.Exe, "")
+	w, err := startWarm(ctx, o.Exe)
 	if err != nil {
 		return Template{}, err
 	}
-	defer func() { _ = p.Close(context.WithoutCancel(ctx)) }()
-	c, err := cdp.Dial(ctx, p.WSURL)
-	if err != nil {
-		return Template{}, err
-	}
-	defer func() { _ = c.Close() }()
-	s, err := c.NewSession(ctx)
-	if err != nil {
-		return Template{}, err
-	}
+	defer func() { _ = w.Close(context.WithoutCancel(ctx)) }()
+	loaded := 0
 	for _, pageURL := range pages {
-		if err := s.Navigate(ctx, pageURL); err != nil {
+		if err := w.Navigate(ctx, pageURL); err != nil {
+			if ctx.Err() != nil {
+				return Template{}, ctx.Err()
+			}
 			o.Logf("  %s: %v (kept warming)", pageURL, err)
 			continue
 		}
-		if err := s.WaitNetworkIdle(ctx, 500*time.Millisecond, 20*time.Second); err != nil {
+		loaded++
+		if err := w.WaitNetworkIdle(ctx, 500*time.Millisecond, 20*time.Second); err != nil {
 			o.Logf("  %s: network not idle: %v", pageURL, err)
 		}
 		select {
@@ -82,12 +133,20 @@ func Warm(ctx context.Context, o WarmOptions) (Template, error) {
 		case <-time.After(o.Settle):
 		}
 	}
-	_ = s.Close(ctx)
+	if loaded == 0 {
+		return Template{}, fmt.Errorf("warm %s: no page loaded (%s), so no blocking lists were downloaded; no template saved", o.Browser, strings.Join(pages, ", "))
+	}
 	dir := TemplateDir(o.Cache, o.Browser, o.Version)
 	if err := os.RemoveAll(dir); err != nil {
 		return Template{}, err
 	}
-	if err := copyProfile(p.ProfileDir(), dir); err != nil {
+	if err := copyProfile(w.ProfileDir(), dir); err != nil {
+		return Template{}, err
+	}
+	// What host.json records about the template, written before the mtime
+	// is set (writing a file into the directory changes it).
+	components := scanComponents(dir, o.Browser)
+	if err := writeTemplateMeta(dir, templateMeta{Browser: o.Browser, Version: o.Version, Built: o.Now, Components: components}); err != nil {
 		return Template{}, err
 	}
 	// The template's age is when it was warmed.
@@ -95,7 +154,7 @@ func Warm(ctx context.Context, o WarmOptions) (Template, error) {
 		return Template{}, err
 	}
 	o.Logf("template ready: %s", dir)
-	return Template{Browser: o.Browser, Version: o.Version, Built: o.Now, Dir: dir}, nil
+	return Template{Browser: o.Browser, Version: o.Version, Built: o.Now, Dir: dir, Components: components}, nil
 }
 
 // copyProfile copies a profile, skipping singleton locks and sockets: a copied

@@ -17,6 +17,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/GerMP21/Omnisnap/internal/capture"
 	"github.com/GerMP21/Omnisnap/internal/discovery"
 	"github.com/GerMP21/Omnisnap/internal/domaudit"
 	"github.com/GerMP21/Omnisnap/internal/fsutil"
@@ -25,6 +26,25 @@ import (
 	"github.com/GerMP21/Omnisnap/internal/triage/evidence"
 	"github.com/GerMP21/Omnisnap/internal/viewer"
 )
+
+// profileOf is the profile an engine ran with, as its launch reported it
+// (implement-neutral-profile, design decision 1): warm, with the template's
+// components, when its browser ran from a copy of a warmed template; neutral
+// after a neutral launch (a Blink browser under --neutral); else fresh, which
+// is also Gecko and WebKit under --neutral. An engine with no launch record
+// is fresh.
+func (p *plan) profileOf(id string) (schema.Profile, []schema.Component) {
+	if ep, ok := p.profiles[id]; ok && ep.profile != "" {
+		return ep.profile, ep.components
+	}
+	return schema.ProfileFresh, nil
+}
+
+// engineProfileOf is profileOf's profile alone.
+func engineProfileOf(p *plan, id string) schema.Profile {
+	prof, _ := p.profileOf(id)
+	return prof
+}
 
 // writeBundle writes host.json, summary.json and report.html. The summary is
 // built from the capture files in the bundle, not from memory, so a resumed
@@ -35,13 +55,12 @@ import (
 // whose engine is the baseline itself (a single-engine capture).
 func writeBundle(p *plan) (schema.Summary, error) {
 	host := schema.Host{Schema: schema.ID("host"), Machine: machine()}
-	profile := schema.ProfileFresh
-	if p.job.Neutral != nil && *p.job.Neutral {
-		profile = schema.ProfileNeutral
-	}
+	host.ID = p.job.HostID // --host-id or hostId; every result's host carries it too
 	for _, b := range p.engines {
+		profile, components := p.profileOf(b.ID)
 		host.Engines = append(host.Engines, schema.HostEngine{
 			ID: b.ID, Family: b.Family, Version: b.Version, Executable: b.Executable, Profile: profile,
+			Components: components,
 		})
 	}
 	s := schema.NewSummary(Version, *p.job)
@@ -52,7 +71,7 @@ func writeBundle(p *plan) (schema.Summary, error) {
 	if len(compared) == 0 {
 		compared = p.engines[:1]
 	}
-	for _, page := range p.job.Pages {
+	for _, page := range pagesOf(p.job) {
 		total := schema.PageTotal{Slug: page.Slug, URL: page.URL}
 		base, baseErr := readCapture(p.out, page.Slug, p.baseline.ID)
 		var findings []pipeline.FindingsPair
@@ -69,8 +88,12 @@ func writeBundle(p *plan) (schema.Summary, error) {
 				Host:     host.Machine,
 				Page:     schema.ResultPage{Slug: page.Slug, URL: page.URL},
 				Baseline: schema.ResultBaseline{Engine: p.baseline.ID, Version: p.baseline.Version},
-				Engine:   schema.ResultEngine{Engine: b.ID, Family: b.Family, Version: b.Version, Profile: profile},
+				Engine:   schema.ResultEngine{Engine: b.ID, Family: b.Family, Version: b.Version, Profile: engineProfileOf(p, b.ID)},
 				Status:   schema.StatusOK,
+			}
+			if page.Several {
+				vp := page.Viewport
+				r.Viewport = &vp
 			}
 			eng, engErr := readCapture(p.out, page.Slug, b.ID)
 			switch {
@@ -92,6 +115,11 @@ func writeBundle(p *plan) (schema.Summary, error) {
 						r.Warnings = append(r.Warnings, w)
 					}
 				}
+				// A small page the bot-wall rule let through (its title is not a
+				// challenge's): compared, and the results say how small.
+				if w := capture.SmallPageWarning(base.Meta.Nodes); w != "" && !p.allowSmall {
+					r.Warnings = append(r.Warnings, w)
+				}
 				if !p.noAudit {
 					r.Audit = &schema.ResultAudit{
 						Baseline: auditFindings(domaudit.Audit(base)),
@@ -107,11 +135,12 @@ func writeBundle(p *plan) (schema.Summary, error) {
 					if id == p.baseline.ID || id == b.ID || caps[0] == nil {
 						continue
 					}
-					thirds = append(thirds, pipeline.ThirdCapture{Engine: id, A: caps[0], B: caps[1]})
+					thirds = append(thirds, pipeline.ThirdCapture{Engine: id, Family: p.familyOf(id), A: caps[0], B: caps[1]})
 				}
 				sort.Slice(thirds, func(i, j int) bool { return thirds[i].Engine < thirds[j].Engine })
 				pair := pipeline.Run(pipeline.Inputs{
 					SlugBase: page.Slug + "@" + b.ID, BaselineEngine: p.baseline.ID, Engine: b.ID,
+					BaselineFamily: p.baseline.Family, EngineFamily: b.Family,
 					A: base, A2: baseB, B: eng, B2: engB, Thirds: thirds,
 					ProbesA: readProbes(p.out, page.Slug, p.baseline.ID, "a"),
 					ProbesB: readProbes(p.out, page.Slug, b.ID, "a"),
@@ -278,4 +307,14 @@ func writeJSON(path string, v any) error {
 		enc.SetIndent("", "  ")
 		return enc.Encode(v)
 	})
+}
+
+// familyOf is the family of one of the job's engines ("" when it is not one).
+func (p *plan) familyOf(id string) schema.Family {
+	for _, b := range p.engines {
+		if b.ID == id {
+			return b.Family
+		}
+	}
+	return ""
 }

@@ -1,0 +1,13 @@
+{
+  "id": "K8",
+  "revision": 1,
+  "order": 40,
+  "expected": true,
+  "title": "Form control default size differs",
+  "rule": "form-control-size",
+  "params": {},
+  "explanation": "<{tag}> has engine-specific default dimensions ({parts})",
+  "fix": "give the control an explicit width/height and box-sizing",
+  "fixture": "08-forms",
+  "validatedOn": [{ "engine": "chrome", "version": "155.0.8059.39" }, { "engine": "firefox", "version": "153.6.0" }, { "engine": "webkitgtk", "version": "2.50.4" }]
+}

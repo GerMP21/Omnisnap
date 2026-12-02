@@ -2,9 +2,12 @@ package triage
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -151,6 +154,26 @@ func ShippedModel() *Model {
 		shippedModel = m
 	})
 	return shippedModel
+}
+
+// ModelVersion identifies the shipped model for `omnisnap version`: its
+// training date and feature count from gbdt-meta.json, and the first 12 hex
+// digits of gbdt.json's SHA-256, which tell apart two models trained on the
+// same day.
+func ModelVersion() string {
+	var meta struct {
+		Trained  string   `json:"trained"`
+		Features []string `json:"features"`
+	}
+	trained, features := "unknown", "unknown"
+	if err := json.Unmarshal(modelassets.Meta, &meta); err == nil {
+		if meta.Trained != "" {
+			trained = meta.Trained
+		}
+		features = strconv.Itoa(len(meta.Features))
+	}
+	sum := sha256.Sum256(modelassets.GBDT)
+	return fmt.Sprintf("trained %s, %s features, gbdt.json sha256 %s", trained, features, hex.EncodeToString(sum[:])[:12])
 }
 
 // ShippedTierTau is the threshold the model's score is compared against to

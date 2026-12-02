@@ -12,43 +12,13 @@ import (
 	"time"
 
 	"github.com/GerMP21/Omnisnap/internal/process"
+	"github.com/GerMP21/Omnisnap/internal/schema"
+	"github.com/GerMP21/Omnisnap/internal/triage"
 )
 
 // Version is the release version, set at build time with
 // -ldflags "-X github.com/GerMP21/Omnisnap/internal/cli.Version=v0.1.0".
 var Version = "dev"
-
-const usage = `usage: omnisnap <url> [<url>...] [flags]
-       omnisnap run <job.json> [flags]
-       omnisnap report <bundle-dir>
-       omnisnap merge <bundle-dir>... -o <merged-dir> [--rename-hosts]
-       omnisnap comment <merged-bundle> [--report-url U] [--run-url U]
-       omnisnap browsers [--json]
-       omnisnap check-fonts
-       omnisnap warm <browser>
-       omnisnap install firefox [--channel release|esr] [--version v]
-       omnisnap uninstall firefox [--channel release|esr]
-       omnisnap version
-
-Capture each page in every installed engine and write a report.
-
-Flags (for <url> and run; they override the job file):
-  --engines a,b,c     engines to capture (default: every discovered one)
-  --baseline id       baseline engine, a Blink browser (default chrome)
-  --out dir           output directory (default ./omnisnap-out)
-  --runs n            captures per engine and page (default 2)
-  --viewport WxH      viewport (default 1280x800)
-  --timeout d         navigation timeout (default 30s)
-  --resume            skip pages already captured to the end
-  --retry-failed      with --resume, retry pages marked unreachable
-  --allow-small-pages do not treat a page under 50 elements as a bot wall
-  --no-audit          skip the single-engine layout audit
-  --neutral           fresh profiles, branded blocking disabled where possible
-  --json              NDJSON progress on stdout, nothing else
-  --quiet             print only the report path and errors
-  --verbose           more detail on errors
-  --max-browsers n    browsers alive at once; more engines run in groups (default 3)
-`
 
 // Main runs the command named in args (args[0] is the program name) and
 // returns the process exit code. Ctrl-C cancels the run; deferred cleanup
@@ -71,17 +41,20 @@ func main0(ctx context.Context, args []string, stdout, stderr io.Writer, e env) 
 		return ExitUsage
 	}
 	cmd, rest := args[1], args[2:]
+	// `<command> --help` (backlog B24): the command's usage on stdout, before
+	// the sweep and before any parser sees the arguments.
+	if cmd == "help" || wantsHelp(args[1:]) {
+		fmt.Fprint(stdout, commandUsage(cmd))
+		return ExitOK
+	}
 	// Cleanup layer 3: recover from a previous SIGKILL or power loss before
 	// launching anything (SPEC-process.md). Never fatal.
-	if cmd != "version" && cmd != "help" && !strings.HasPrefix(cmd, "-") {
+	if cmd != "version" && !strings.HasPrefix(cmd, "-") {
 		process.SweepLeftovers()
 	}
 	switch cmd {
 	case "version":
 		return runVersion(rest, stdout, stderr)
-	case "help", "-h", "--help":
-		fmt.Fprint(stdout, usage)
-		return ExitOK
 	case "browsers":
 		return runBrowsers(ctx, newReporter(stdout, stderr, options{}), e, rest)
 	case "check-fonts":
@@ -110,6 +83,9 @@ func main0(ctx context.Context, args []string, stdout, stderr io.Writer, e env) 
 		if err != nil {
 			return usageError(stderr, err)
 		}
+		if o.configRead, err = applyConfig(o, j); err != nil {
+			return usageError(stderr, err)
+		}
 		if err := o.apply(j); err != nil {
 			return usageError(stderr, err)
 		}
@@ -127,6 +103,9 @@ func main0(ctx context.Context, args []string, stdout, stderr io.Writer, e env) 
 		return usageError(stderr, usageErr("no URL given"))
 	}
 	j := jobFromURLs(urls)
+	if o.configRead, err = applyConfig(o, j); err != nil {
+		return usageError(stderr, err)
+	}
 	if err := o.apply(j); err != nil {
 		return usageError(stderr, err)
 	}
@@ -151,6 +130,13 @@ func runVersion(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "omnisnap: version takes no arguments")
 		return ExitUsage
 	}
+	// The first line stays `omnisnap <tag>`: scripts and tools/release read it.
 	fmt.Fprintf(stdout, "omnisnap %s\n", Version)
+	var schemas []string
+	for _, n := range schema.Names {
+		schemas = append(schemas, n+"/"+schema.Major)
+	}
+	fmt.Fprintf(stdout, "schemas: %s\n", strings.Join(schemas, " "))
+	fmt.Fprintf(stdout, "model: %s\n", triage.ModelVersion())
 	return ExitOK
 }

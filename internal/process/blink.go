@@ -2,6 +2,7 @@ package process
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -66,10 +67,28 @@ func (b *Blink) Close(ctx context.Context) error {
 	return err
 }
 
+// BlinkOptions are additions to a Blink launch (OpenSpec change
+// implement-neutral-profile, design decision 3). The zero value is the plain
+// launch: no switch is added and no file is written.
+type BlinkOptions struct {
+	// Switches go after blinkArgsMode's fixed ones.
+	Switches []string
+	// Prefs is written as <profile>/Default/Preferences before the browser
+	// starts, into the new profile only. The browser adds its own defaults
+	// around these keys.
+	Prefs map[string]any
+}
+
 // StartBlink launches exe headless in a fresh profile and waits until its
 // DevTools endpoint is up. root is where temp dirs go ("" = the OS temp dir).
 func StartBlink(ctx context.Context, exe, root string) (*Blink, error) {
-	return startBlink(ctx, exe, root, true)
+	return StartBlinkWith(ctx, exe, root, BlinkOptions{})
+}
+
+// StartBlinkWith is StartBlink with extra switches and seeded preferences:
+// the neutral launch of a branded browser (internal/branded.NeutralLaunch).
+func StartBlinkWith(ctx context.Context, exe, root string, o BlinkOptions) (*Blink, error) {
+	return startBlink(ctx, exe, root, true, o)
 }
 
 // StartBlinkVisible starts the browser with a window. On Linux that window
@@ -77,10 +96,42 @@ func StartBlink(ctx context.Context, exe, root string) (*Blink, error) {
 // opening a window on the user's desktop (TEST-only: the branded checks need
 // the browser's shipped behaviour).
 func StartBlinkVisible(ctx context.Context, exe, root string) (*Blink, error) {
-	return startBlink(ctx, exe, root, false)
+	return StartBlinkVisibleWith(ctx, exe, root, BlinkOptions{})
 }
 
-func startBlink(ctx context.Context, exe, root string, headless bool) (*Blink, error) {
+// StartBlinkVisibleWith is StartBlinkVisible with options (TEST-only: Edge's
+// tracking prevention is measured headed, as shipped and under neutral).
+func StartBlinkVisibleWith(ctx context.Context, exe, root string, o BlinkOptions) (*Blink, error) {
+	return startBlink(ctx, exe, root, false, o)
+}
+
+// blinkLaunchArgs is blinkArgsMode with the options' switches after the fixed
+// ones, so empty options give exactly the plain launch.
+func blinkLaunchArgs(profile string, headless bool, o BlinkOptions) []string {
+	return append(blinkArgsMode(profile, headless), o.Switches...)
+}
+
+// seedPrefs writes prefs as the new profile's Default/Preferences. Nothing is
+// written when there are none.
+func seedPrefs(profile string, prefs map[string]any) error {
+	if len(prefs) == 0 {
+		return nil
+	}
+	b, err := json.Marshal(prefs)
+	if err != nil {
+		return fmt.Errorf("process: preferences: %w", err)
+	}
+	dir := filepath.Join(profile, "Default")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return fmt.Errorf("process: preferences: %w", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "Preferences"), b, 0o600); err != nil {
+		return fmt.Errorf("process: preferences: %w", err)
+	}
+	return nil
+}
+
+func startBlink(ctx context.Context, exe, root string, headless bool, o BlinkOptions) (*Blink, error) {
 	var env, extra []string
 	var closeDisplay func(context.Context) error
 	if !headless {
@@ -90,9 +141,18 @@ func startBlink(ctx context.Context, exe, root string, headless bool) (*Blink, e
 			return nil, err
 		}
 	}
+	// The setup hook cannot fail, so a seeding error is kept and the browser,
+	// already started, is stopped below: a launch without its preferences
+	// would silently be the plain launch.
+	var seedErr error
 	h, err := spawnEnv(ctx, root, exe, extra, func(d tempDir) ([]string, []string) {
-		return blinkArgsMode(d.profile(), headless), env
+		seedErr = seedPrefs(d.profile(), o.Prefs)
+		return blinkLaunchArgs(d.profile(), headless, o), env
 	})
+	if err == nil && seedErr != nil {
+		_ = h.Close(context.WithoutCancel(ctx))
+		err = seedErr
+	}
 	if err != nil {
 		if closeDisplay != nil {
 			_ = closeDisplay(context.WithoutCancel(ctx))

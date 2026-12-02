@@ -25,11 +25,11 @@ Hierarchical alignment of siblings: an LCS over identity tokens (tag, id, test i
 
 | Constant | Value | Meaning |
 |---|---|---|
-| `Abs` | 2 px | size change below this is noise |
-| `Rel` | 1% | relative size tolerance for *reporting* (an absolute change still *explains* effects) |
-| `Pos` | 2 px | position change relative to the parent |
-| `Ovf` | 2 px | overflow threshold |
-| `OvfDelta` | 4 px | overflow must appear/disappear AND change by more than this |
+| `TolAbs` | 2 px | size change below this is noise |
+| `TolRel` | 1% | relative size tolerance for *reporting* (an absolute change still *explains* effects) |
+| `TolPos` | 2 px | position change relative to the parent |
+| `TolOvf` | 2 px | overflow threshold |
+| `TolOvfDelta` | 4 px | overflow must appear/disappear AND change by more than this |
 
 Inline boxes: height ignored (font content area differs by engine for the same font), tops tolerate 20% of their height.
 Also: line count (`ln`), visibility flip, truncation flip (`tr`), text shift (`ti` changes ≥ 3 px and by more than the text-width change + 1 px, same line count, box width unchanged).
@@ -46,11 +46,13 @@ Also: line count (`ln`), visibility flip, truncation flip (`tr`), text shift (`t
 
 ### 5. Table columns
 
-When ≥ 2 cells of one table change width, the table keeps its width (within `Abs`), and the largest cell width change exceeds `max(8, 3 × largest text-width change + 2)` px: one `columns` cause on the table replaces the cell causes (`table-layout`-type differences). Auto-layout columns that follow their widest text are left alone.
+When ≥ 2 cells of one table change width, the table keeps its width (within `TolAbs`), and the largest cell width change exceeds `max(8, 3 × largest text-width change + 2)` px: one `columns` cause on the table replaces the cell causes (`table-layout`-type differences). Auto-layout columns that follow their widest text are left alone.
 
 ### 6. Design intent (needs a third engine family)
 
 Relations between two elements are inferred from the renders: shared edges (left, right, top, bottom, centres), equal width/height of repeated components (same tag + classes; equal height only side by side), equal gaps between consecutive siblings, corresponding parts of repeated components (grid columns for stacked rows, shared top/bottom lines for side-by-side cards), text columns (box left + text inset), no overlap. A relation is **intended** when ≥ 2 engine families keep it within 1 px; a **violation** is one engine breaking it by ≥ 2 px (≥ 8% for sizes), ≤ 800 px (larger = state or matching artifact). Pages with a match rate < 95% are skipped. Blame goes to the element that moved relative to its parent against an engine that keeps the relation. Violations join the cause on the same element (or its child); several violating children of a `children-moved` parent merge into it; otherwise a violation becomes its own `intent-*` cause. Chrome can be the violator.
+
+**Which engines give the third opinion:** at most one engine per family other than the two compared, and never one of their families. Within a family, the engine whose capture matches the baseline's best (the most matched nodes) stands for it, ties broken by the lower engine id. Several engines of one family (Chrome, Brave and Edge; Firefox and Firefox ESR) count once, so an eight-engine job keeps relations the way a three-engine job does. An engine whose family is unknown counts as its own family. A pair whose other engines are all of its own families (an all-Blink job) has no third opinion: design intent is not checked, and the result warns `design intent not checked: needs a third engine family`. A difference between two engines of one family is reported in that engine's own pair against the baseline, not as a third opinion (owner, 2026-11-29, change `fix-selector-and-triage-noise`, B13).
 
 ### 7. Warnings
 
@@ -62,7 +64,8 @@ Every cause, instance, intent violation and warning names its element with one s
 
 - **Shape (the spike's):** up to 5 segments joined with ` > `, from the element up to the nearest ancestor with an id, `body` or `html`, whichever comes first. A segment is the tag and `#id`, or the tag and up to two `.class`es, plus `:nth-of-type(n)` when the parent has other children of that tag.
 - **Position:** `n` is the capture's `nt`, the element's position among its parent's same-tag element children in the DOM, counting the `display: none` ones the capture leaves out, as CSS does. So an element one engine hides does not shift the position of the siblings after it, and the baseline and the engine name the same element alike. A capture without `nt` (one made before `0.2.0`, and every golden) falls back to counting the captured same-tag siblings; in a new capture an absent `nt` means the tag is unique among the DOM children, so the fallback writes no position, which is right. A shadow host's children always carry `nt`: its shadow and light lists share one `k`, and the fallback would count both.
-- **Escaping:** tags, ids and classes are serialized as `CSS.escape()` does (CSSOM, "Serializing Identifiers"), so `md:flex` is `md\:flex` and `:r1:` is `\:r1\:`. Lowercase HTML tags come out unchanged; a custom element's name may hold a `.` (`x-a.b` is `x-a\.b`).
+- **Classes:** a captured class value is split into class names on ASCII whitespace only (tab, line feed, form feed, carriage return, space), as HTML splits it, by the capture and by every reader (`selector.Classes`: the selector, the grouping signature and design intent's "same component" test). A non-breaking space (U+00A0) or another non-ASCII space is part of a class name, so `class="btn&nbsp;primary"` is one class.
+- **Escaping:** tags, ids and classes are serialized as `CSS.escape()` does (CSSOM, "Serializing Identifiers"), so `md:flex` is `md\:flex` and `:r1:` is `\:r1\:`. Lowercase HTML tags come out unchanged; a custom element's name may hold a `.` (`x-a.b` is `x-a\.b`). One exception: a non-ASCII space (any rune ≥ U+0080 that is Unicode whitespace, and U+FEFF) is written as a hex escape followed by a space, which `CSS.escape()` leaves as it is: `button.btn\a0 primary`. The CSS is equivalent, and a person who copies the selector sees the character instead of a space that would read as a descendant combinator (owner, 2026-11-29, change `fix-selector-and-triage-noise`).
 - **What it guarantees:** the selector is valid CSS. Anchored at an id, `body` or `html`, `document.querySelector` returns the element (ids assumed unique). Cut at 5 segments, the element is among its matches. A selector never reaches into a shadow root: an element inside an open shadow root (below a node the capture marks `sr`) is named by the shadow host of its outermost shadow tree, the nearest element `document.querySelector` can select, so its selector selects that host. Captures from before `sr` name it as if it were a light child.
 
 ## Commands
@@ -75,7 +78,7 @@ go test -bench . ./internal/layoutdiff/...                     # performance on 
 
 ## Project structure
 
-`internal/layoutdiff/{match.go, deltas.go, causes.go, tables.go, intent.go, masks.go, warnings.go, result.go}`; `internal/selector/selector.go` (selectors, step 8, shared with `dom-audit`); `testdata/golden/<page>/` (spike captures + spike causes as JSON).
+`internal/layoutdiff/{analyze.go, deltas.go, intent.go, lineinfo.go, masks.go, match.go, pairing.go, pitch.go, severity.go, tables.go, warnings.go}` (the tolerances are constants in `match.go`); `internal/selector/selector.go` (selectors, step 8, shared with `dom-audit`); `testdata/golden/{planted,real}/<page>/` (spike captures + spike causes as JSON).
 
 ## Code style
 

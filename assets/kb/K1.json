@@ -1,0 +1,13 @@
+{
+  "id": "K1",
+  "revision": 1,
+  "order": 10,
+  "expected": true,
+  "title": "Fractional line-height rounded differently",
+  "rule": "pitch-fractional",
+  "params": { "minPitchDelta": 0.05, "maxPitchDelta": 1 },
+  "explanation": "line-height {lh}px is laid out at {pitchB:.2f}px per line in {engineB} vs {pitchA:.2f}px in {engineA}; over {lines:d} lines that is {height}",
+  "fix": "use a whole-pixel line-height, e.g. line-height: {lhRound:d}px (or round(calc(...), 1px))",
+  "fixture": "14-kb-line-height",
+  "validatedOn": [{ "engine": "chrome", "version": "155.0.8059.39" }, { "engine": "firefox", "version": "153.6.0" }, { "engine": "webkitgtk", "version": "2.50.4" }]
+}

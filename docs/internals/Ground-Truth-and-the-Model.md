@@ -23,7 +23,7 @@ omnisnap-lab fingerprints --bundles crawl-out --out assets/model/fingerprints.js
 - **kb** (2): the K1 and K2 fixtures, which must be explained;
 - **native** (1): genuine form-control differences, not scored.
 
-The Go port adds pages of its own, not in `expectations.json`: `audit-*` ([DOM audit](DOM-Audit)), `appearance-*`, and [`selector-hidden-sibling.html`](https://github.com/GerMP21/Omnisnap/blob/main/testdata/planted/selector-hidden-sibling.html), whose planted differences follow `display: none` siblings of the same tag, so a selector must count them as CSS does ([`TestPlantedSelectors`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/selector_test.go)).
+The Go port adds pages of its own, not in `expectations.json`: `audit-*` ([DOM audit](DOM-Audit)), `appearance-*`, and [`selector-hidden-sibling.html`](https://github.com/GerMP21/Omnisnap/blob/main/testdata/planted/selector-hidden-sibling.html), whose planted differences follow `display: none` siblings of the same tag, so a selector must count them as CSS does, and [`selector-nbsp-class.html`](https://github.com/GerMP21/Omnisnap/blob/main/testdata/planted/selector-nbsp-class.html), whose planted button has a class with a non-breaking space next to a sibling whose class is the same two words, so a selector must keep it as one class ([`TestPlantedSelectors`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/selector_test.go)).
 
 ## The gates
 
@@ -40,7 +40,9 @@ The same planted gates run on what the npm and PyPI packages return in a fresh i
 
 [`omnisnap-lab mutate`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/mutate.go) injects **one** realistic cross-engine bug into a settled real page, in one engine only, measures, and reverts. The 19 operators ([`MutateOps`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/mutate.go)): width shrink, padding, padding-left, margin-top, nudge, hide, invisible, gap, wrap-narrow, font-up, nowrap, align-self, overlap, clip, order, letter-spacing, line-height, border, ellipsis-clip. The operator is fixed by the seed, so the same page and seed always inject the same bug; when the target's class is shared by 30 elements or fewer, the whole class gets it, as a stylesheet bug would. Mutants are injected in Firefox and compared with the clean Blink captures, the same pair as the natural corpus. A mutant gets the same screenshot and probes as a clean capture ([`capture.Evidence`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/evidence.go)), so its causes carry the same evidence.
 
-**Labels** ([`label.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/label.go)): a same-engine diff (clean versus mutated) shows what the bug changed; a cross-engine cause is **positive** when it sits on a changed element in the target's neighbourhood and was not already a cause in the clean diff. A mutant that moves nothing is kept as ineffective. The policy is in [`SPEC-ground-truth-mutant-policy.md`](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-ground-truth-mutant-policy.md).
+**Labels** ([`label.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/label.go)): a same-engine diff (clean versus mutated) shows what the bug changed; a cross-engine cause is **positive** when it sits on a changed element in the target's neighbourhood and was not already a cause in the clean diff. Both checks compare elements, not selectors: `findings.json` causes carry `side` and `nodeId`, a side-B cause maps to the clean capture through the same-engine match, and a side-A cause keeps its baseline node, which both diffs share. Kinds plus selector (`CauseKey`) are compared only for causes without `nodeId`, from bundles written before it existed. That matters inside web components: every element of a shadow tree is named by its host, so a selector key let a clean cause anywhere in a component hide the mutation's cause elsewhere in it (backlog B15, fixed 2026-11-30). A mutant that moves nothing is kept as ineffective.
+
+**`labels.json`** ([`labels.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/labels.go)) records the target, `effective`, the positive elements as selectors and as clean-capture uids, and `causes`, the finding ids the mutant marks positive. `causes` is present, sorted and possibly empty, when the lab diffed the mutant, and absent when it could not (no baseline capture, and then no `findings.json` either). The dataset exporter counts every mutant with `labels.json` next to its `findings.json` and gives it rows only for the causes it lists; a missing `causes` key there reads as empty, which is what the writer before 2026-11-30 left for a mutant with no positive cause (backlog B20). A mutant without `labels.json` keeps the uniform `--label`. The policy is in [`SPEC-ground-truth.md` §2](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-ground-truth.md#2-mutation-testing-omnisnap-lab-mutate), and what it replaced under its [Decisions](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-ground-truth.md#decisions).
 
 ## The crawl, the dataset, the model
 
@@ -52,13 +54,15 @@ The same planted gates run on what the npm and PyPI packages return in a fresh i
 
 ## Why the model only ranks
 
-The model shipped on 2026-11-19 was trained on 4,693 positives and 4,644 negatives from 458 sites, and has a cross-validated ROC AUC of 0.83 ([`gbdt-meta.json`](https://github.com/GerMP21/Omnisnap/blob/main/assets/model/gbdt-meta.json)). The gate that would let it set the tier (success criterion 5) was run on the crawl ([`docs/status-2026-11-19.md`](https://github.com/GerMP21/Omnisnap/blob/main/docs/status-2026-11-19.md)):
+The model shipped on 2026-11-19 was trained on 4,693 positives and 4,644 negatives from 458 sites (4,461 of those positives came from 73 mutants with no positive cause, which the exporter then labelled uniformly; with B20 fixed the same bundles give 232 positives, see `SPEC-ground-truth.md` Decisions, 2026-11-30), and has a cross-validated ROC AUC of 0.83 ([`gbdt-meta.json`](https://github.com/GerMP21/Omnisnap/blob/main/assets/model/gbdt-meta.json)). The gate that would let it set the tier (success criterion 5) was run on the crawl ([`docs/status-2026-11-19.md`](https://github.com/GerMP21/Omnisnap/blob/main/docs/status-2026-11-19.md)):
 
 | Tier | Injected bugs caught | Natural causes reported | Per clean page | Planted |
 |---|---|---|---|---|
 | rules | 3038/4693 = 64.7% | 971/4644 = 20.9% | 2.12 | **24/24** |
 | model at the rules' recall | 3038/4693 = 64.7% | 1022/4644 = 22.0% | 2.20 | 15/24 |
 | model at 90% recall | 4224/4693 = 90.0% | 2544/4644 = 54.8% | 5.57 | 19/24 |
+
+`gbdt-meta.json`'s `cv.trees_at_rules_recall` (686 natural causes reported, 1.50 per clean page) is the superseded number, measured with one global threshold. The table's "model at the rules' recall" row is the per-slice re-measure from [`docs/status-2026-11-19.md`](https://github.com/GerMP21/Omnisnap/blob/main/docs/status-2026-11-19.md).
 
 At the rules' recall the model is no quieter (1.05× overall, 1.36× on the pages the corpus covers, with the threshold matched per slice of pages), and it fails the planted suite: its positives are layout mutations of real pages, while the planted bugs are semantic (an element missing, an order changed, a hidden notice). An earlier headline number in its favour came from one global threshold and a novelty feature with two meanings (a class never seen scored as "occurs on no other page"; absent now means absent). So the score ranks findings and the rules keep the tier; the switch is the `tier_tau` key, which the shipped metadata does not carry ([Triage](Triage)).
 
@@ -68,22 +72,22 @@ The crawl's biggest result was a rule instead: 72% of the Report causes on real 
 
 - [`TestPlantedGates`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/planted_test.go); [`TestGoldenPlantedCoversTheSuite`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/golden_test.go); [`planted_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/planted_test.go) (the expectations match the pages, strict fields, the server).
 - [`mutate_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/mutate_test.go), [`label_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/label_test.go), [`labels_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/labels_test.go), [`dataset_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/dataset_test.go), [`sites_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/sites_test.go), [`crawl_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/crawl_test.go).
+- The mutant labels: `TestPositiveCausesInOneShadowTree`, `TestPositiveCausesExcludesTheSameElement` and `TestCleanSetUnmatchedNode` (the clean-diff exclusion by element, [`label_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/label_test.go)); `TestWriteLabelsIneffective` (`"causes": []` when diffed, no key when not); `TestDatasetIneffectiveMutantFromWriter` and `TestDatasetMutantWithOldLabels` (such a mutant is counted and gives no rows, [`dataset_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/dataset_test.go)).
 - Model and feature parity in [`internal/triage`](https://github.com/GerMP21/Omnisnap/tree/main/internal/triage) ([Triage](Triage), tests).
 
 ## Where the code differs from the spec
 
-- **Two stale lines in `SPEC-ground-truth.md` §4.** It says the frequency table "ships empty until the first crawl" (it ships 300 fingerprints) and that `gbdt.txt` is "loaded by `leaves`" (the binary evaluates `gbdt.json` itself; see [Triage](Triage)).
-- **`tools/sites.py`** is named in §3 as an alternative; it does not exist at this commit. The crawl list comes from `omnisnap-lab sites`.
+Nothing found: the commands, the crawl list's source and the shipped frequency table match `SPEC-ground-truth.md`.
 
 ## Spec
 
-[`specs/SPEC-ground-truth.md`](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-ground-truth.md) and [`specs/SPEC-ground-truth-mutant-policy.md`](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-ground-truth-mutant-policy.md).
+[`specs/SPEC-ground-truth.md`](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-ground-truth.md) (the mutant policy, once its own delta spec, is in §2 and Decisions).
 
 ## Source files
 
 - [`cmd/omnisnap-lab/main.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/main.go): the lab binary's commands
 - [`cmd/omnisnap-lab/capture.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/capture.go): the lab's capturer
-- [`cmd/omnisnap-lab/diff.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/diff.go): re-diffing bundles
+- [`cmd/omnisnap-lab/diff.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/diff.go): re-diffing bundles; a lab bundle has no `host.json`, so the thirds' families come from their ids (`discovery.FamilyOf`)
 - [`cmd/omnisnap-lab/fingerprints.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/fingerprints.go): building the novelty table
 - [`cmd/omnisnap-lab/mutate.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/mutate.go): mutation testing
 - [`cmd/omnisnap-lab/webkit_linux.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/webkit_linux.go): the lab's WebKit on Linux

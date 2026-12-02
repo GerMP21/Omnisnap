@@ -98,18 +98,39 @@ func Installed(cache string) []Source {
 		if !e.IsDir() {
 			continue
 		}
-		b, err := os.ReadFile(filepath.Join(cache, "firefox", e.Name(), sourceFile))
-		if err != nil {
-			continue
-		}
-		var s Source
-		if json.Unmarshal(b, &s) != nil || s.Version == "" {
+		s, ok := readSource(filepath.Join(cache, "firefox", e.Name()))
+		if !ok {
 			continue
 		}
 		out = append(out, s)
 	}
 	sort.Slice(out, func(i, j int) bool { return compareVersions(out[i].Version, out[j].Version) > 0 })
 	return out
+}
+
+// readSource reads a version directory's marker; false when it is missing,
+// unparsable or names no version.
+func readSource(dir string) (Source, bool) {
+	b, err := os.ReadFile(filepath.Join(dir, sourceFile))
+	if err != nil {
+		return Source{}, false
+	}
+	var s Source
+	if json.Unmarshal(b, &s) != nil || s.Version == "" {
+		return Source{}, false
+	}
+	return s, true
+}
+
+// installedAt reports whether dir holds a complete install of version: its
+// marker names that version and the browser's executable is there.
+func installedAt(dir, version string) bool {
+	s, ok := readSource(dir)
+	if !ok || s.Version != version {
+		return false
+	}
+	_, err := os.Stat(executablePath(dir))
+	return err == nil
 }
 
 // InstalledExecutable returns the newest cached build's binary.
@@ -125,14 +146,57 @@ func InstalledExecutable(cache string) (Source, string, bool) {
 	return list[0], exe, true
 }
 
-// Uninstall removes every cached Firefox build. It leaves nothing behind
-// (SPEC-install.md, criterion 3).
-func Uninstall(cache string) error {
-	if err := removeAll(filepath.Join(cache, "firefox")); err != nil {
-		return fmt.Errorf("install: uninstall: %w", err)
+// Leftovers lists what an interrupted install left in the cache (B11):
+// version directories under firefox/ without a valid marker, which nothing
+// lists, and install-* temporary directories directly under the cache.
+func Leftovers(cache string) []string {
+	var out []string
+	root := filepath.Join(cache, "firefox")
+	if entries, err := os.ReadDir(root); err == nil {
+		for _, e := range entries {
+			if !e.IsDir() {
+				continue
+			}
+			if _, ok := readSource(filepath.Join(root, e.Name())); !ok {
+				out = append(out, filepath.Join(root, e.Name()))
+			}
+		}
 	}
-	if err := removeAll(downloadsDir(cache)); err != nil {
-		return fmt.Errorf("install: uninstall: %w", err)
+	out = append(out, tempDirs(cache)...)
+	return out
+}
+
+// tempDirs are the install-* directories an install unpacks into.
+func tempDirs(cache string) []string {
+	entries, err := os.ReadDir(cache)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, e := range entries {
+		if e.IsDir() && strings.HasPrefix(e.Name(), "install-") {
+			out = append(out, filepath.Join(cache, e.Name()))
+		}
+	}
+	return out
+}
+
+// HasDownloads reports whether the cache holds a downloads folder, which a
+// failed or interrupted download leaves for the next attempt to resume.
+func HasDownloads(cache string) bool {
+	_, err := os.Stat(downloadsDir(cache))
+	return err == nil
+}
+
+// Uninstall removes every cached Firefox build, with or without its marker,
+// the downloads, and an interrupted install's temporary directories. It
+// leaves nothing behind (SPEC-install.md, criterion 3).
+func Uninstall(cache string) error {
+	dirs := append([]string{filepath.Join(cache, "firefox"), downloadsDir(cache)}, tempDirs(cache)...)
+	for _, d := range dirs {
+		if err := removeAll(d); err != nil {
+			return fmt.Errorf("install: uninstall: %w", err)
+		}
 	}
 	return nil
 }

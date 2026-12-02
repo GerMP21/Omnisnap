@@ -55,7 +55,7 @@ func TestMaxBrowsersFlag(t *testing.T) {
 func launchesAndCloses(m *fakeMachine) string {
 	var out []string
 	for _, l := range m.log {
-		if !strings.HasPrefix(l, "nav ") {
+		if strings.HasPrefix(l, "launch ") || strings.HasPrefix(l, "close ") {
 			out = append(out, l)
 		}
 	}
@@ -215,6 +215,25 @@ func TestResumePerGroup(t *testing.T) {
 	}
 }
 
+// Backlog B22 with engine groups: a failed capture in group 2 is retried, and
+// group 1, which has nothing to retry, captures nothing. (Every group still
+// launches its browsers before its pages are checked, as under --resume.)
+func TestResumeRetryFailedPerGroup(t *testing.T) {
+	m := &fakeMachine{browsers: fiveEngines()}
+	out := t.TempDir()
+	if code, _, stderr := run(t, m, "https://example.com/", "--out", out, "--quiet", "--runs", "1"); code != ExitOK {
+		t.Fatalf("first run: exit %d, %s", code, stderr)
+	}
+	replaceWithError(t, out, "example.com", "edge-a")
+	m.navs = nil
+	if code, _, stderr := run(t, m, "https://example.com/", "--out", out, "--quiet", "--runs", "1", "--resume", "--retry-failed"); code != ExitOK {
+		t.Fatalf("retry-failed: exit %d, %s", code, stderr)
+	}
+	if strings.Join(m.navs, ",") != "edge https://example.com/" {
+		t.Errorf("navigations %v; want only edge's failed capture", m.navs)
+	}
+}
+
 func TestOOMScoreAfterEverySession(t *testing.T) {
 	m := &fakeMachine{browsers: fiveEngines()}
 	if code, _, stderr := run(t, m, "https://example.com/", "--out", t.TempDir(), "--quiet"); code != ExitOK {
@@ -241,14 +260,14 @@ func runCancellable(t *testing.T, m *fakeMachine, args ...string) (int, string) 
 // summary and exit 0 as if those engines were broken.
 func TestInterruptBetweenGroups(t *testing.T) {
 	// chrome is the baseline: an interrupt during its launch is an interrupt
-	// too, not "no usable browsers".
+	// too (130), not "no usable browsers" (2).
 	for _, at := range []string{"launch chrome", "launch edge", "launch brave"} {
 		t.Run(at, func(t *testing.T) {
 			m := &fakeMachine{browsers: fiveEngines(), cancelAt: at}
 			out := t.TempDir()
 			code, stderr := runCancellable(t, m, "https://example.com/", "--out", out, "--quiet", "--runs", "1")
-			if code != ExitInternal || !strings.Contains(stderr, "context canceled") {
-				t.Errorf("exit %d, stderr %q; want %d naming the cancellation", code, stderr, ExitInternal)
+			if code != ExitInterrupted || !strings.Contains(stderr, "interrupted: run the same command with --resume") {
+				t.Errorf("exit %d, stderr %q; want %d saying how to finish the job", code, stderr, ExitInterrupted)
 			}
 			if _, err := os.Stat(filepath.Join(out, "summary.json")); err == nil {
 				t.Error("summary.json written for an interrupted job")

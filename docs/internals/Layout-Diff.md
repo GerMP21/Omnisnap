@@ -66,6 +66,7 @@ The cause kinds: `only-in-<engine>`, `hidden-in-<engine>`, `truncated-in-<engine
 Needs a third engine family. [`IntentViolations`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/intent.go) infers relations between two elements from the renders: shared edges and centres, equal width or height of repeated components (equal height only side by side), equal gaps between consecutive siblings, corresponding parts of repeated components (grid columns for stacked rows, shared lines for side-by-side cards), text columns, and no overlap. Constants in [`intent.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/intent.go):
 
 - a relation is **intended** when at least two families keep it within 1 px;
+- the third opinions are at most one engine per family other than the two compared ([`pickThirds`](https://github.com/GerMP21/Omnisnap/blob/main/internal/pipeline/diff.go)): the engine whose capture matches the baseline's best stands for its family, ties broken by the lower id, so Chrome, Brave and Edge, or Firefox and Firefox ESR, count once. An engine with no known family counts as its own. When every other engine is of the compared engines' families (an all-Blink job), intent is not checked and the result warns `design intent not checked: needs a third engine family`;
 - a **violation** is one engine breaking it by 2 px or more (8% or more for sizes), and at most 800 px (more is a state or matching artifact);
 - pages with a match rate under 95% are skipped, with a warning;
 - at most the first 60 children of a parent are checked; in groups of more than 24, each child is compared with its next 6 siblings only.
@@ -82,7 +83,8 @@ Every cause, instance, intent violation and warning names its element with [`Sel
 
 - `n` is the capture's `nt`: the DOM position among same-tag siblings, counting the `display: none` ones the capture leaves out ([Data contracts](Data-Contracts)). So an element one engine hides does not shift its later siblings, and both sides name the same element alike.
 - Without `nt` (captures from before `0.2.0`, and the goldens) it counts the captured same-tag siblings, as the spike did. In a new capture a missing `nt` means the tag is unique among the DOM children, so the fallback adds no position either.
-- Tags, ids and classes are escaped as `CSS.escape()` does ([`Ident`](https://github.com/GerMP21/Omnisnap/blob/main/internal/selector/selector.go)), so every selector is valid CSS. Anchored, `document.querySelector` returns the element; cut at five segments, the element is among its matches.
+- A class value is split into class names on ASCII whitespace only, as HTML does ([`Classes`](https://github.com/GerMP21/Omnisnap/blob/main/internal/selector/selector.go)), and the capture keeps a non-breaking space inside a class ([Capture pipeline](Capture-Pipeline)), so `class="btn&nbsp;primary"` is one class. Grouping's signature ([Triage](Triage)) and design intent's "same component" test read classes the same way.
+- Tags, ids and classes are escaped as `CSS.escape()` does ([`Ident`](https://github.com/GerMP21/Omnisnap/blob/main/internal/selector/selector.go)), so every selector is valid CSS. Anchored, `document.querySelector` returns the element; cut at five segments, the element is among its matches. The one exception: a non-ASCII space (Unicode whitespace at U+0080 or above, and U+FEFF) is a hex escape, `button.btn\a0 primary`, so a person who copies the selector sees it instead of a space that reads as a combinator.
 - An element inside an open shadow root (below a node the capture marks `sr`) is named by the shadow host of its outermost shadow tree: `document.querySelector` cannot reach into a shadow tree, and the host is the nearest element it can select. Captures from before `sr` name it as if it were a light child.
 
 ## Key files
@@ -90,7 +92,7 @@ Every cause, instance, intent violation and warning names its element with [`Sel
 | File | Holds |
 |---|---|
 | [`match.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/match.go) | tolerances, `Node`, `Tree`, `Prep`, `Selector`, `MatchTrees` |
-| [`selector.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/selector/selector.go) (package `selector`) | the selector builder shared with the DOM audit: `Path`, `Segment`, `Ident` |
+| [`selector.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/selector/selector.go) (package `selector`) | the selector builder shared with the DOM audit: `Path`, `Segment`, `Classes`, `Ident` |
 | [`deltas.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/deltas.go) | `Delta`, `Deltas` |
 | [`analyze.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/analyze.go) | the cause and effect rules |
 | [`tables.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/tables.go) | `columns` |
@@ -101,7 +103,9 @@ Every cause, instance, intent violation and warning names its element with [`Sel
 ## Tests
 
 - Unit tests on hand-built trees ([`align_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/align_test.go)): anchors and leftovers, deltas, width flowing down, the moved-kids rule, only-in and `children-differ`, table columns, the dynamic mask, run pairing, warnings.
-- Selectors ([`selector_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/selector_test.go)): the hidden first card, one rendered `p` of two, an element hidden in one engine only (both sides get one selector), a capture without `nt`, a unique tag. [`internal/selector`](https://github.com/GerMP21/Omnisnap/blob/main/internal/selector/selector_test.go) checks `Ident` against `CSS.escape()` values recorded from Chrome, the cut and anchor rules, and the shadow-host rule (an element inside a shadow root, nested roots, a host's light child).
+- Selectors ([`selector_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/selector_test.go)): the hidden first card, one rendered `p` of two, an element hidden in one engine only (both sides get one selector), a capture without `nt`, a unique tag. [`internal/selector`](https://github.com/GerMP21/Omnisnap/blob/main/internal/selector/selector_test.go) checks `Ident` against `CSS.escape()` values recorded from Chrome and its escape of non-ASCII spaces (`TestIdentEscapesUnicodeSpaces`), the ASCII-whitespace class split (`TestClasses`, `TestSegmentKeepsANonBreakingSpaceInOneClass`), the cut and anchor rules, and the shadow-host rule (an element inside a shadow root, nested roots, a host's light child).
+- Design intent's "same component" signature keeps a class with a non-breaking space as one class ([`TestIntentSigKeepsANonBreakingSpaceInOneClass`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/intent_sig_test.go)).
+- One opinion per family ([`thirds_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/pipeline/thirds_test.go)): the compared families are dropped, the best match stands for a family, an all-Blink pair warns; [`TestIntentCountsEachFamilyOnce`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/intent_families_test.go) runs `28-table-layout` with eight engines cloned from the goldens (25 causes before, 1 after).
 - **Golden parity** ([`TestGoldenAlignParity`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/golden_test.go)): on the spike's captures in [`testdata/golden/planted`](https://github.com/GerMP21/Omnisnap/tree/main/testdata/golden/planted), the Go port finds the same causes as the spike. `TestGoldenRealWarnings` and `TestGoldenRealPairingMasks` run on local real-site goldens when present (they are third-party content and not committed).
 
 ## Where the code differs from the spec
@@ -115,7 +119,7 @@ Nothing found: the tolerances, rules, kinds, table rule, intent thresholds and w
 ## Source files
 
 - [`internal/layoutdiff/match.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/match.go): the tree, `Node`, `Selector` and matching
-- [`internal/selector/selector.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/selector/selector.go): selectors (`Path`, `Segment`, `Ident`), shared with the DOM audit
+- [`internal/selector/selector.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/selector/selector.go): selectors (`Path`, `Segment`, `Classes`, `Ident`), shared with the DOM audit
 - [`internal/layoutdiff/analyze.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/analyze.go): `Analyze`: causes and symptoms
 - [`internal/layoutdiff/deltas.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/deltas.go): per-element deltas
 - [`internal/layoutdiff/pairing.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/pairing.go): `PairRuns`

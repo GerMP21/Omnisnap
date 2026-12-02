@@ -30,9 +30,11 @@ if (check) {
   }
   // audit-*.html (Task 35), appearance-*.html (Tasks 49-51) and
   // selector-*.html (change fix-selector-sibling-index, Task 91) are the Go
-  // port's own fixtures: they have no spike source page by design.
+  // port's own fixtures, and bot-wall.html is e2e-report.yml's stand-in
+  // challenge page (change settle-public-surface-questions): they have no
+  // spike source page by design.
   const extra = (await fs.readdir(OUT).catch(() => [])).filter(
-    (n) => n.endsWith('.html') && !files.has(n) && !/^(audit|appearance|selector)-/.test(n),
+    (n) => n.endsWith('.html') && !files.has(n) && !/^(audit|appearance|selector)-/.test(n) && n !== 'bot-wall.html',
   );
   if (stale.length || extra.length) {
     console.error(`planted fixtures out of date in ${OUT}\n  differ or missing: ${stale.join(', ') || '-'}\n  not in the spike: ${extra.join(', ') || '-'}`);

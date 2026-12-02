@@ -19,7 +19,8 @@ Each element is cropped at **its own box in each engine's screenshot** (piecewis
 
 ### Graphics SSIM (appearance-only causes)
 
-- Elements: `img`, `svg`, `canvas`, `video`, `picture`, `iframe`, and elements with a background image, matched, with equal geometry (no layout cause), not dynamic (masked).
+- Elements: `img`, `svg`, `canvas`, `video`, `picture`, `iframe`, and elements with a background image, matched, with equal geometry (no layout cause), not dynamic (masked). A background image is what the capture marks `bg`: a computed `background-image` with a `url()` image or a gradient function (`linear-`, `radial-`, `conic-gradient()` and their `repeating-` forms; owner, 2026-11-29). Captures without the mark compare the graphics tags only.
+- **Paint-out.** Before a background image's crops are compared, the text over it is painted out in both crops with the crop's background luma (the histogram mode, as for the ink mask): the element's own lines, as strips across its box, and the boxes of its visible descendants that have own text or are graphics compared on their own. The union of both sides' holes is painted in both. Glyphs over an image would otherwise be compared, and every engine rasterizes them differently (round 1).
 - SSIM on the luma of both crops with a ±3 px offset search; report an appearance-only cause when the best SSIM < 0.90 (initial value; the spike's crops were clean on stable pages, threshold to be confirmed on the planted appearance pages).
 - Page-level DSSIM is computed only as a **state alarm** ("engines rendered different page states"), never as a finding.
 
@@ -39,7 +40,7 @@ go test -tags e2e ./test/e2e/... -run Appearance          # planted appearance p
 
 ## Project structure
 
-`internal/appearance/{crop.go, ssim.go, ink.go, floor.go}`; `testdata/appearance/*.png`; new planted pages `testdata/planted/appearance-*.html`.
+`internal/appearance/{graphics.go, ink.go, ssim.go}`, with the noise floor (`NoiseFloor`) in `ink.go`; planted pages `testdata/planted/appearance-*.html` with their answers in `appearance-expectations.json`, among them `appearance-background-swap` (a background image swapped in Firefox) and `appearance-control-background` (a heading over a background image, and a gradient panel).
 
 ## Code style
 
@@ -47,7 +48,7 @@ Per conventions. Image work on `image.Gray` buffers; no per-pixel allocation; cr
 
 ## Testing strategy
 
-- **Unit:** ink agreement of identical, shifted-by-1 px, recoloured and missing crops; background detection on bordered boxes; noise floor on synthetic samples.
+- **Unit:** ink agreement of identical, shifted-by-1 px, recoloured and missing crops; background detection on bordered boxes; noise floor on synthetic samples. Painting out: two crops that differ only inside a painted-out box compare as equal, different background bitmaps do not, and an element with neither a graphics tag nor `bg` is never compared.
 - **Parity:** ink agreement within 0.01 of the spike (`lib/ink.mjs`) on the round-5 planted captures.
 - **Planted appearance pages (new):** an image swapped, an SVG fill changed, a canvas drawn differently, a CSS filter applied, each in Firefox only (`.ff` rule); plus 2 controls with images, SVG and canvas.
 
@@ -67,4 +68,4 @@ Per conventions. Image work on `image.Gray` buffers; no per-pixel allocation; cr
 ## Open questions
 
 - Video and canvas content that animates: always masked as dynamic, or compared after the timer freeze?
-- Background images: include in v1 or limit to replaced elements first?
+- ~~Background images: include in v1 or limit to replaced elements first?~~ Answered 2026-11-29 (owner, align-specs-with-code): included, gradients too, with the text over them painted out. Measured on `appearance-control-background`: the gradient panel scored SSIM 0.9999 Chrome vs Firefox and vs WebKitGTK, the heading over the image 0.9998 and 1.0000.

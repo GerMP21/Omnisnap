@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "omnisnap"
-version = "0.2.0rc5"
+version = "0.3.0rc1"
 description = "Cross-engine layout differences from one command; see exactly which elements render differently in every browser you have installed"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -15,6 +15,16 @@ license = "AGPL-3.0-or-later"
 # LICENSE.txt; test_api.py checks they stay identical).
 license-files = ["LICENSE.txt"]
 dependencies = []
+keywords = ["cross-browser", "visual-testing", "layout", "browser-testing", "webkit", "firefox", "safari", "chrome", "regression", "ci"]
+# No "License ::" classifier: PEP 639 forbids one next to the SPDX `license`.
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Topic :: Software Development :: Testing",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3 :: Only",
+]
 
 # Shown in the PyPI sidebar; the labels are well-known ones:
 # https://packaging.python.org/en/latest/specifications/well-known-project-urls/

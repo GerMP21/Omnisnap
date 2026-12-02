@@ -1,6 +1,6 @@
 {
   "name": "omnisnap",
-  "version": "0.2.0-rc.5",
+  "version": "0.3.0-rc.1",
   "description": "Cross-engine layout differences from one command; see exactly which elements render differently in every browser you have installed",
   "type": "module",
   "main": "index.js",
@@ -12,14 +12,15 @@
   "files": ["index.js", "index.d.ts", "bin/", "README.md", "LICENSE"],
   "engines": { "node": ">=20" },
   "optionalDependencies": {
-    "@omnisnap/linux-x64": "0.2.0-rc.5",
-    "@omnisnap/linux-arm64": "0.2.0-rc.5",
-    "@omnisnap/darwin-x64": "0.2.0-rc.5",
-    "@omnisnap/darwin-arm64": "0.2.0-rc.5",
-    "@omnisnap/win32-x64": "0.2.0-rc.5"
+    "@omnisnap/linux-x64": "0.3.0-rc.1",
+    "@omnisnap/linux-arm64": "0.3.0-rc.1",
+    "@omnisnap/darwin-x64": "0.3.0-rc.1",
+    "@omnisnap/darwin-arm64": "0.3.0-rc.1",
+    "@omnisnap/win32-x64": "0.3.0-rc.1"
   },
   "scripts": { "test": "node --test \"test/*.test.mjs\"" },
   "license": "AGPL-3.0-or-later",
+  "keywords": ["cross-browser", "visual-testing", "layout", "browser-testing", "webkit", "firefox", "safari", "chrome", "regression", "ci"],
   "repository": { "type": "git", "url": "git+https://github.com/GerMP21/Omnisnap.git", "directory": "packages/npm/omnisnap" },
   "homepage": "https://omnisnap.org",
   "bugs": { "url": "https://github.com/GerMP21/Omnisnap/issues" }

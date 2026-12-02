@@ -1,6 +1,7 @@
 // Package schematest validates JSON against Omnisnap's schemas in tests of
-// other packages. Test-only: the shipped binary never imports it (its
-// validator is a test dependency).
+// other packages and in the contributor command internal/schema/cmd/validate.
+// Never shipped: the omnisnap binary does not import it, and a test in
+// internal/cli checks that its validator stays out of the binary.
 package schematest
 
 import (
@@ -66,13 +67,21 @@ func load() {
 	}
 }
 
+// Compile compiles every schema/*.schema.json once, registered under its $id
+// so cross-schema $refs resolve locally, and returns them by name
+// ("capture", "summary", ...).
+func Compile() (map[string]*jsonschema.Schema, error) {
+	once.Do(load)
+	return compiled, loadErr
+}
+
 // Validate fails the test unless data is valid against the named schema
 // ("capture", "summary", ...).
 func Validate(t testing.TB, name string, data []byte) {
 	t.Helper()
-	once.Do(load)
-	if loadErr != nil {
-		t.Fatal(loadErr)
+	compiled, err := Compile()
+	if err != nil {
+		t.Fatal(err)
 	}
 	s, ok := compiled[name]
 	if !ok {

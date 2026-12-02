@@ -6,10 +6,12 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/GerMP21/Omnisnap/internal/capture"
+	"github.com/GerMP21/Omnisnap/internal/discovery"
 	"github.com/GerMP21/Omnisnap/internal/schema"
 	"github.com/GerMP21/Omnisnap/internal/schema/schematest"
 )
@@ -74,6 +76,29 @@ func TestNoBaselineIsExit2(t *testing.T) {
 	code, _, stderr = run(t, m, "https://example.com/", "--out", t.TempDir(), "--baseline", "edge")
 	if code != ExitNoBrowser || !strings.Contains(stderr, "edge") {
 		t.Errorf("requested baseline missing: exit %d, stderr %q", code, stderr)
+	}
+}
+
+// Without --baseline the baseline is chrome when it is installed, else the
+// first Blink browser discovery found (README's --baseline row).
+func TestDefaultBaselineIsChromeElseFirstBlink(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		found []discovery.Browser
+		want  string
+	}{
+		{"chrome installed", []discovery.Browser{gecko("firefox"), blink("edge"), blink("chrome")}, "chrome"},
+		{"no chrome", []discovery.Browser{gecko("firefox"), blink("brave"), blink("edge")}, "brave"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p, err := makePlan(&schema.Job{Output: t.TempDir()}, tc.found, "linux")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if p.baseline.ID != tc.want {
+				t.Errorf("baseline %s; want %s", p.baseline.ID, tc.want)
+			}
+		})
 	}
 }
 
@@ -291,6 +316,144 @@ func TestResumeSkipsUnreachableUnlessRetryFailed(t *testing.T) {
 	}
 }
 
+// replaceWithError turns <slug>/<capture>.json and .png into <capture>.error.txt,
+// as a failed capture leaves them.
+func replaceWithError(t *testing.T, out, slug string, captures ...string) {
+	t.Helper()
+	for _, c := range captures {
+		base := filepath.Join(out, slug, c)
+		for _, ext := range []string{".json", ".png"} {
+			if err := os.Remove(base + ext); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := os.WriteFile(base+".error.txt", []byte("navigation failed"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// modTimes records the modification time of every file in dir.
+func modTimes(t *testing.T, dir string) map[string]int64 {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	times := map[string]int64{}
+	for _, e := range entries {
+		info, err := e.Info()
+		if err != nil {
+			t.Fatal(err)
+		}
+		times[e.Name()] = info.ModTime().UnixNano()
+	}
+	return times
+}
+
+// Backlog B22: --retry-failed retries the failed captures of a reachable page,
+// and only those; --resume alone keeps skipping the page.
+func TestResumeRetriesFailedCaptures(t *testing.T) {
+	m := &fakeMachine{browsers: []discovery.Browser{blink("chromium"), gecko("firefox")}}
+	out := t.TempDir()
+	if code, _, stderr := run(t, m, "https://example.com/", "--out", out, "--quiet"); code != ExitOK {
+		t.Fatalf("first run: exit %d, %s", code, stderr)
+	}
+	slug := "example.com"
+	replaceWithError(t, out, slug, "firefox-b")
+	before := modTimes(t, filepath.Join(out, slug))
+
+	m.navs = nil
+	if code, _, stderr := run(t, m, "https://example.com/", "--out", out, "--quiet", "--resume"); code != ExitOK {
+		t.Fatalf("resume: exit %d, %s", code, stderr)
+	}
+	if len(m.navs) != 0 {
+		t.Errorf("--resume navigations %v; want none (the page is done)", m.navs)
+	}
+
+	m.navs = nil
+	if code, _, stderr := run(t, m, "https://example.com/", "--out", out, "--quiet", "--resume", "--retry-failed"); code != ExitOK {
+		t.Fatalf("retry-failed: exit %d, %s", code, stderr)
+	}
+	if len(m.navs) != 1 || !strings.HasPrefix(m.navs[0], "firefox ") {
+		t.Errorf("--retry-failed navigations %v; want one, firefox's failed run b", m.navs)
+	}
+	dir := filepath.Join(out, slug)
+	if _, err := os.Stat(filepath.Join(dir, "firefox-b.json")); err != nil {
+		t.Errorf("firefox-b.json not written: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "firefox-b.error.txt")); err == nil {
+		t.Error("firefox-b.error.txt still there after the retry")
+	}
+	after := modTimes(t, dir)
+	for _, name := range []string{"chromium-a.json", "chromium-a.png", "chromium-b.json", "chromium-b.png", "firefox-a.json", "firefox-a.png"} {
+		if before[name] == 0 || after[name] != before[name] {
+			t.Errorf("%s was rewritten (or is missing); finished captures must be kept", name)
+		}
+	}
+}
+
+// A failed run a leaves no run b (the policy skips it): --retry-failed takes
+// both runs again.
+func TestResumeRetriesFailedRunA(t *testing.T) {
+	m := &fakeMachine{browsers: []discovery.Browser{blink("chromium"), gecko("firefox")}}
+	out := t.TempDir()
+	if code, _, stderr := run(t, m, "https://example.com/", "--out", out, "--quiet"); code != ExitOK {
+		t.Fatalf("first run: exit %d, %s", code, stderr)
+	}
+	slug := "example.com"
+	replaceWithError(t, out, slug, "firefox-a")
+	for _, ext := range []string{".json", ".png"} {
+		if err := os.Remove(filepath.Join(out, slug, "firefox-b"+ext)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m.navs = nil
+	if code, _, stderr := run(t, m, "https://example.com/", "--out", out, "--quiet", "--resume", "--retry-failed"); code != ExitOK {
+		t.Fatalf("retry-failed: exit %d, %s", code, stderr)
+	}
+	if len(m.navs) != 2 || !strings.HasPrefix(m.navs[0], "firefox ") || !strings.HasPrefix(m.navs[1], "firefox ") {
+		t.Errorf("navigations %v; want firefox's two runs", m.navs)
+	}
+}
+
+// An engine a crash took out of the job leaves error files for its later
+// captures: --retry-failed recaptures only that engine.
+func TestResumeRetriesLostEngine(t *testing.T) {
+	m := &fakeMachine{crash: map[string]bool{"firefox": true}}
+	m.browsers = []discovery.Browser{blink("chromium"), gecko("firefox")}
+	out := t.TempDir()
+	if code, _, stderr := run(t, m, "https://example.com/", "https://example.org/", "--out", out, "--quiet"); code != ExitOK {
+		t.Fatalf("first run: exit %d, %s", code, stderr)
+	}
+	m.crash = nil
+	m.navs = nil
+	if code, _, stderr := run(t, m, "https://example.com/", "https://example.org/", "--out", out, "--quiet", "--resume", "--retry-failed"); code != ExitOK {
+		t.Fatalf("retry-failed: exit %d, %s", code, stderr)
+	}
+	if len(m.navs) == 0 {
+		t.Fatal("no navigations; want firefox's lost captures retried")
+	}
+	pages := map[string]bool{}
+	for _, n := range m.navs {
+		id, url, _ := strings.Cut(n, " ")
+		if id != "firefox" {
+			t.Errorf("navigation %q; want only firefox", n)
+		}
+		pages[url] = true
+	}
+	if len(pages) != 2 {
+		t.Errorf("retried pages %v; want both", pages)
+	}
+	for _, slug := range []string{"example.com", "example.org"} {
+		for _, run := range []string{"a", "b"} {
+			if _, err := os.Stat(filepath.Join(out, slug, "firefox-"+run+".json")); err != nil {
+				t.Errorf("%s firefox-%s.json: %v", slug, run, err)
+			}
+		}
+	}
+}
+
 // check-fonts (Task 28): one browser per family, a table, and a warning naming
 // the fonts that differ.
 func TestCheckFonts(t *testing.T) {
@@ -366,6 +529,38 @@ func TestUninstallRemovesTheCache(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(cache, p)); !os.IsNotExist(err) {
 			t.Errorf("%s survived uninstall", p)
 		}
+	}
+}
+
+// A cache holding only what a killed install left (a version directory
+// without a marker and an install-* directory) is cleaned, and the output
+// says so, instead of "no Firefox installed" (B11).
+func TestUninstallRemovesLeftovers(t *testing.T) {
+	cache := t.TempDir()
+	for _, d := range []string{
+		filepath.Join(cache, "firefox", "999.0", "firefox"),
+		filepath.Join(cache, "install-123", "core"),
+	} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m := &fakeMachine{cacheDir: cache}
+	code, stdout, stderr := run(t, m, "uninstall", "firefox")
+	if code != ExitOK {
+		t.Fatalf("exit %d, %s", code, stderr)
+	}
+	if !strings.Contains(stdout, "leftover") {
+		t.Errorf("stdout %q; want the leftovers named", stdout)
+	}
+	for _, p := range []string{"firefox", "downloads", "install-123"} {
+		if _, err := os.Stat(filepath.Join(cache, p)); !os.IsNotExist(err) {
+			t.Errorf("%s survived uninstall", p)
+		}
+	}
+	// An empty cache still says nothing is installed.
+	if _, stdout, _ := run(t, m, "uninstall", "firefox"); !strings.Contains(stdout, "no Firefox installed by omnisnap") {
+		t.Errorf("empty cache: stdout %q; want \"no Firefox installed by omnisnap\"", stdout)
 	}
 }
 
@@ -452,7 +647,9 @@ func TestMergeCommand(t *testing.T) {
 	}
 }
 
-// --neutral (Task 67): the result records the neutral profile.
+// --neutral (Task 67; implement-neutral-profile task 2.5): the Blink engine
+// records the neutral profile, and Firefox, whose launch neutral mode does
+// not change, records fresh.
 func TestNeutralProfile(t *testing.T) {
 	m := &fakeMachine{browsers: nil}
 	m.browsers = append(m.browsers, blink("chromium"), gecko("firefox"))
@@ -462,14 +659,41 @@ func TestNeutralProfile(t *testing.T) {
 		t.Fatalf("exit %d, %s", code, stderr)
 	}
 	s := readSummary(t, out)
-	if len(s.Results) != 1 || s.Results[0].Engine.Profile != schema.ProfileNeutral {
-		t.Errorf("result profile %+v; want neutral", s.Results[0].Engine.Profile)
+	if len(s.Results) != 1 || s.Results[0].Engine.Profile != schema.ProfileFresh {
+		t.Errorf("result %+v; want firefox fresh", s.Results)
 	}
 	host, err := os.ReadFile(filepath.Join(out, "host.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(host, []byte(`"profile": "neutral"`)) {
-		t.Errorf("host.json does not record the neutral profile: %s", host)
+	if !bytes.Contains(host, []byte(`"profile": "neutral"`)) || !bytes.Contains(host, []byte(`"profile": "fresh"`)) {
+		t.Errorf("host.json does not record chromium neutral and firefox fresh: %s", host)
+	}
+}
+
+// The --neutral flag wins over a job file's "neutral": false, as every flag
+// wins over the job file (implement-neutral-profile task 2.3).
+func TestNeutralFlagOverridesTheJobFile(t *testing.T) {
+	m := brandedMachine()
+	m.templates = map[string]bool{"brave": true}
+	out := t.TempDir()
+	job := filepath.Join(t.TempDir(), "job.json")
+	jobJSON, err := json.Marshal(map[string]any{
+		"pages":   []map[string]string{{"url": "https://example.com/"}},
+		"output":  out,
+		"runs":    1,
+		"neutral": false,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(job, jobJSON, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, stderr := run(t, m, "run", job, "--neutral"); code != ExitOK {
+		t.Fatalf("exit %d, %s", code, stderr)
+	}
+	if len(m.templateLaunches) != 0 || !slices.Contains(m.neutralLaunches, "brave") {
+		t.Errorf("template launches %v, neutral launches %v; want brave neutral", m.templateLaunches, m.neutralLaunches)
 	}
 }

@@ -10,7 +10,17 @@ Turn "every genuine difference" into "the differences a developer wants": explai
 
 ### 1. Knowledge base (expected engine differences)
 
-Versioned entries in `assets/kb/`, each with an id, a detection signature, an explanation template, a fix, the engine versions it was validated on, and its fixture page.
+One JSON file per entry in `assets/kb/<id>.json`, embedded in the binary. An entry is data plus the name of one matching rule; the rules are Go functions in `internal/triage/kbrules.go`, so a threshold or a text changes without touching code, and a new kind of signature adds a rule. Fields:
+
+- `id`, `title`, `expected` (an expected entry demotes the cause to Info unless a consequence is hard).
+- `revision`: a whole number from 1, raised whenever the rule, a param or a text changes.
+- `order`: the evaluation order; the first entry whose rule matches wins.
+- `rule` and `params`: the rule's name and exactly the numbers it takes (for example `pitch-fractional` with `minPitchDelta` and `maxPitchDelta`).
+- `explanation` and `fix`: templates. `{name}` or `{name:verb}` inserts a value the rule provides, formatted with Go's `%verb` (`v`, `d`, `g`, `q`, `.2f`, `+.1f`).
+- `fixture` (optional): the planted page the entry is checked on.
+- `validatedOn` (optional): the engines and versions it was checked against. Informational: it gates nothing.
+
+The loader rejects an unknown field, an unknown rule, a missing or extra param, a placeholder the rule does not provide, and a duplicate `id` or `order`.
 
 | Id | Title | Signature (summary) | Fix |
 |---|---|---|---|
@@ -18,7 +28,7 @@ Versioned entries in `assets/kb/`, each with an id, a detection signature, an ex
 | K2 | `line-height: normal` resolves differently | `lh = normal`, pitch from font metrics | explicit line-height |
 | K4 | Text advance differs | `width` cause, same font, same line count, own-text width ratio in (0.95, 1.05), **and the text's change accounts for the box's change** (≤ Δtext + 2 px); table cells exempt (auto columns follow their widest text) | none, unless it wraps, clips or overflows |
 | K5 | Long token (URL) breaks differently | wrap difference on an unbreakable token | `overflow-wrap: anywhere` or `<wbr>` |
-| K8 | Form-control default size differs | native control, no explicit size | explicit control size and `box-sizing` |
+| K8 | Form control default size differs | native control, no explicit size | explicit control size and `box-sizing` |
 
 K4's box-change bound was found by mutation testing (round 6): without it, a shrunken paragraph was explained away as text advance.
 
@@ -47,14 +57,14 @@ Second rule-based exception (2026-11-19, from the 457-site crawl): a cause whose
 | `mechanism` | probes (`capture`) | which neutralizing probe removes the difference: `lh`, `font`, `controls`, `all`; `layout` if it survives all; `author-font` when the font probe removes it but the page asks for different fonts per engine. Says **why**, and verifies the fix |
 | `perception` | geometry | relation changes the eye notices (alignment broken, overlap created, order flipped, spacing changed) and Weber's law for sizes (≥ 8% and ≥ 2 px) |
 | `calibration` | geometry | the page's own systematic engine model (text advance ratio, line pitch per typography, control sizes; median/MAD) predicts the change |
-| `consensus` | third family | which engine is the odd one (engine, baseline, or all differ) |
+| `consensus` | third family | which engine is the odd one (engine, baseline, or all differ); the third opinions are the ones design intent uses, one engine per other family (`SPEC-layout-diff.md` §6), so several engines of one family vote once |
 | `ink` | `appearance-diff` | visible in the registered crops vs the page's noise floor |
 | `intent` | `layout-diff` | relations kept by the other families, broken here |
 | `novelty` | shipped corpus table (`assets/model/fingerprints.json`, built by `omnisnap-lab fingerprints` over a crawl) | on how many other crawled sites the same cause fingerprint occurs (baseline engine behaviour if ≥ 3). The shipped table holds 300 fingerprints from the 457-site crawl; an empty table (none shipped) means the feature is absent, not that every cause is surprising |
 
 ### 5. Score (tree model)
 
-`score` = P(the cause looks like an injected bug rather than natural engine variation) from the LightGBM model in `assets/model/gbdt.txt`, evaluated in pure Go (`github.com/dmitryikh/leaves`) on the 82-feature vector defined by the spike's `lib/features.mjs` (identical names, order and encoding). Used for **ranking** and shown in the report. The fingerprint frequency table (`assets/model/fingerprints.json`) ships with the model.
+`score` = P(the cause looks like an injected bug rather than natural engine variation) from the LightGBM model's JSON dump `assets/model/gbdt.json`, evaluated by Omnisnap's own evaluator (`internal/triage/model.go`, no dependency; `gbdt.txt` is kept for provenance and not loaded) on the 82-feature vector defined by the spike's `lib/features.mjs` (identical names, order and encoding). Used for **ranking** and shown in the report. The fingerprint frequency table (`assets/model/fingerprints.json`) ships with the model.
 
 The round-4 weak-supervision judge (label model) is **not ported**: as a tier it cost recall, and the trees supersede it as a score. The one thing it was needed for — the Mozilla social icons, 9 999 px of deliberately hidden text — is covered by the deliberate-hiding rule above, which is a rule and not a score.
 
@@ -71,15 +81,16 @@ go test -tags e2e ./test/e2e/... -run Planted              # planted suite gates
 
 ## Project structure
 
-`internal/triage/{kb.go, consequences.go, tier.go, evidence/*.go, features.go, model.go, group.go}`; `assets/kb/*.yaml`; `assets/model/{gbdt.txt, gbdt-meta.json, fingerprints.json}`; `testdata/triage/`.
+`internal/triage/{types.go, kb.go, kbrules.go, consequences.go, tier.go, evidence/*.go, features.go, model.go, novelty.go, group.go}`; `assets/kb/*.json`; `assets/model/{gbdt.json, gbdt.txt, gbdt-meta.json, fingerprints.json}`. The KB's fixtures are planted pages (`testdata/planted/`), named by each entry's `fixture`.
 
 ## Code style
 
-Per conventions. KB entries are data, not code: a signature is a small declarative struct evaluated by one matcher. Feature extraction is one function with a test that compares its names to the model metadata (training/serving skew is a build failure).
+Per conventions. KB entries are data, not code: each names one rule in `kbrules.go` and carries its params and texts; a rule is the only Go a new kind of entry needs. Feature extraction is one function with a test that compares its names to the model metadata (training/serving skew is a build failure).
 
 ## Testing strategy
 
 - **KB fixtures:** `14-kb-line-height` and `15-kb-line-height-normal` in every engine: 0 Report causes, 0 unexplained Info causes.
+- **KB data:** the shipped entries load strictly; the loader rejects each malformed entry; `TestKBDataParity` keeps the entries' results equal to the matcher they replaced (`kb_legacy_test.go`) on every golden cause and on each rule's boundaries.
 - **Feature parity:** Go features equal the spike's `featuresOf` exactly on the golden findings.
 - **Model parity:** Go scores equal LightGBM's predictions within 1e-9 on `parity.csv` (the spike's JS evaluator achieves 3.5e-18).
 - **Planted gates** (`SPEC-ground-truth.md`): recall in the Report tier, 0 Report on controls.
@@ -102,4 +113,4 @@ Per conventions. KB entries are data, not code: a signature is a small declarati
 ## Open questions
 
 - ~~The tree model's value is pending~~ Answered 2026-11-19 (§3): the trees did not beat the rules at equal recall, so the rules set the tier and the score only ranks causes inside it.
-- KB entries need engine-version ranges; Safari 27 may lay out fractional line-heights with subpixel precision (unverified): verify on a macOS runner before K1's text ships.
+- KB entries need engine-version ranges (`validatedOn` records the versions but gates nothing); Safari 27 may lay out fractional line-heights with subpixel precision (unverified): verify on a macOS runner before K1's text ships.

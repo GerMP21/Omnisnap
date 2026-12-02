@@ -112,6 +112,7 @@
       "type": "object",
       "required": ["host", "page", "baseline", "engine", "status", "warnings", "stats", "causes", "intent", "blocked", "dynamic"],
       "properties": {
+        "viewport": { "description": "The viewport of this result's page, when the job has several viewports (its slug ends with the viewport). Absent with one viewport: job.viewport.", "$ref": "https://omnisnap.org/schema/job/1.json#/$defs/viewport" },
         "host": { "$ref": "https://omnisnap.org/schema/host/1.json#/$defs/machine" },
         "page": {
           "type": "object",

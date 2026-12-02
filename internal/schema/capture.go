@@ -125,7 +125,8 @@ type Node struct {
 	D    string      `json:"d"`
 	P    string      `json:"p,omitempty"`
 	Hid  Flag        `json:"hid,omitempty"`
-	O    *[2]float64 `json:"o,omitempty"` // px of content beyond the box
+	Bg   Flag        `json:"bg,omitempty"` // a CSS background image: url() or a gradient
+	O    *[2]float64 `json:"o,omitempty"`  // px of content beyond the box
 	OF   string      `json:"of,omitempty"`
 	K    []Node      `json:"k,omitempty"`
 }

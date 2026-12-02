@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/GerMP21/Omnisnap/internal/discovery"
 	"github.com/GerMP21/Omnisnap/internal/pipeline"
 	"github.com/GerMP21/Omnisnap/internal/schema"
 	"github.com/GerMP21/Omnisnap/internal/triage/evidence"
@@ -105,11 +106,13 @@ func compare(dirA, dirB, slug, baselineID, engine string, a, a2, b, b2 *schema.C
 		if id == baselineID || id == engine || c[0] == nil {
 			continue
 		}
-		thirds = append(thirds, pipeline.ThirdCapture{Engine: id, A: c[0], B: c[1]})
+		// Lab bundles have no host.json: the family comes from the id.
+		thirds = append(thirds, pipeline.ThirdCapture{Engine: id, Family: discovery.FamilyOf(id), A: c[0], B: c[1]})
 	}
 	sort.Slice(thirds, func(i, j int) bool { return thirds[i].Engine < thirds[j].Engine })
 	pair := pipeline.Run(pipeline.Inputs{
 		SlugBase: slug + "@" + engine, BaselineEngine: baselineID, Engine: engine,
+		BaselineFamily: discovery.FamilyOf(baselineID), EngineFamily: discovery.FamilyOf(engine),
 		A: a, A2: a2, B: b, B2: b2, Thirds: thirds,
 		ProbesA: readProbesFile(dirA, baselineID, "a"),
 		ProbesB: readProbesFile(dirB, engine, "a"),

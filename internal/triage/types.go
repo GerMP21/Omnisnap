@@ -78,33 +78,42 @@ type CauseRef struct {
 	// table counts how many pages show it, so the surprise is a cross-corpus
 	// number rather than a per-page guess.
 	Fingerprint string
+	// Perception and Ink are the cause's evidence for findings.json (backlog
+	// B7 row 2): its perceptual events and score when the match was there to
+	// compute them, and the ink comparison of its element when both
+	// screenshots had it. nil otherwise.
+	Perception *evidence.Perception
+	Ink        *InkFeature
 }
 
 // Finding is one cause after triage, before grouping.
 type Finding struct {
-	Key           string // grouping key: "kb:<id>" or a structural signature
-	ID            string
-	Kinds         []string
-	Sel           string
-	Side          string // "A" or "B"
-	Node          int    // uid of the cause's element in that side's capture
-	Tag           string
-	ElID          string
-	Text          string
-	A             *[4]float64 // baseline box (nil on the side it is missing from)
-	B             *[4]float64
-	D             layoutdiff.Delta
-	Y             float64
-	Mechanism     *evidence.Verdict
-	Consensus     string
-	Perception    *float64
-	Ink           *InkFeature
-	BlockedBy     []string
-	Calibration   *evidence.Explained
-	Severity      int
-	Events        []string
-	IntentVerdict string
-	Score         *float64
+	Key        string // grouping key: "kb:<id>" or a structural signature
+	ID         string
+	Kinds      []string
+	Sel        string
+	Side       string // "A" or "B"
+	Node       int    // uid of the cause's element in that side's capture
+	Tag        string
+	ElID       string
+	Text       string
+	A          *[4]float64 // baseline box (nil on the side it is missing from)
+	B          *[4]float64
+	D          layoutdiff.Delta
+	Y          float64
+	Mechanism  *evidence.Verdict
+	Consensus  string
+	Perception *float64
+	// PerceptionEvidence is the whole perception (events and score) that
+	// Perception is the score of; nil without a match.
+	PerceptionEvidence *evidence.Perception
+	Ink                *InkFeature
+	BlockedBy          []string
+	Calibration        *evidence.Explained
+	Severity           int
+	Events             []string
+	IntentVerdict      string
+	Score              *float64
 	// Fingerprint is the cause's class across pages (novelty).
 	Fingerprint string
 	Assessment

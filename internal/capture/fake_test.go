@@ -22,8 +22,9 @@ type fakeSession struct {
 	caps     drivers.Capabilities
 	viewport drivers.Viewport
 	docW     int
-	nodes    int   // element count extract.js reports (policy: bot wall below 50)
-	docH     []int // docH per extract call; the last repeats
+	nodes    int    // element count extract.js reports (policy: bot wall below 50)
+	title    string // the page's title extract.js reports (policy: a challenge title)
+	docH     []int  // docH per extract call; the last repeats
 	extracts int
 	failed   []drivers.FailedRequest
 	navErr   error
@@ -42,6 +43,7 @@ func newFake() *fakeSession {
 		viewport: drivers.Viewport{Width: 1280, Height: 800, DPR: 1},
 		docW:     1280,
 		nodes:    3,
+		title:    "p",
 		docH:     []int{957},
 	}
 }
@@ -75,9 +77,9 @@ func (f *fakeSession) Evaluate(_ context.Context, expr string) (string, error) {
 		h := f.docH[min(f.extracts, len(f.docH)-1)]
 		f.extracts++
 		if f.textBoxes > 0 {
-			return extractTextJSON(f.viewport, f.docW, h, f.nodes, f.textBoxes), nil
+			return extractTextJSON(f.viewport, f.docW, h, f.nodes, f.textBoxes, f.title), nil
 		}
-		return extractJSON(f.viewport, f.docW, h, f.nodes), nil
+		return extractJSON(f.viewport, f.docW, h, f.nodes, f.title), nil
 	}
 	if strings.HasPrefix(expr, "window.__omnisnapProbe.apply(") {
 		f.record("probe apply")
@@ -154,10 +156,10 @@ func (f *fakeSession) Capabilities() drivers.Capabilities      { return f.caps }
 func (f *fakeSession) Close(context.Context) error             { return nil }
 
 // extractJSON is what extract.js returns: meta without the pipeline's fields.
-func extractJSON(vp drivers.Viewport, docW, docH, nodes int) string {
+func extractJSON(vp drivers.Viewport, docW, docH, nodes int, title string) string {
 	b, _ := json.Marshal(map[string]any{
 		"meta": map[string]any{
-			"url": "http://127.0.0.1/p.html", "title": "p", "ua": "UA", "vw": vp.Width, "vh": vp.Height, "cw": vp.Width,
+			"url": "http://127.0.0.1/p.html", "title": title, "ua": "UA", "vw": vp.Width, "vh": vp.Height, "cw": vp.Width,
 			"dpr": vp.DPR, "docW": docW, "docH": docH, "nodes": nodes, "truncated": false,
 			"fonts": map[string]any{"loaded": []string{}, "failed": []string{}},
 		},
@@ -169,7 +171,7 @@ func extractJSON(vp drivers.Viewport, docW, docH, nodes int) string {
 
 // extractTextJSON is extractJSON with n visible text elements in the body,
 // 200x20 px each, 30 px apart.
-func extractTextJSON(vp drivers.Viewport, docW, docH, nodes, n int) string {
+func extractTextJSON(vp drivers.Viewport, docW, docH, nodes, n int, title string) string {
 	var kids []any
 	for i := range n {
 		kids = append(kids, map[string]any{"t": "p", "d": "block", "b": []float64{10, float64(10 + 30*i), 200, 20},
@@ -177,7 +179,7 @@ func extractTextJSON(vp drivers.Viewport, docW, docH, nodes, n int) string {
 			"lh": "normal", "fs": 16, "ff": "serif", "fw": "400"})
 	}
 	var c map[string]any
-	_ = json.Unmarshal([]byte(extractJSON(vp, docW, docH, nodes)), &c)
+	_ = json.Unmarshal([]byte(extractJSON(vp, docW, docH, nodes, title)), &c)
 	body := c["root"].(map[string]any)["k"].([]any)[0].(map[string]any)
 	body["k"] = kids
 	b, _ := json.Marshal(c)

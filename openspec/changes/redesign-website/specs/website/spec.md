@@ -59,12 +59,16 @@ The site SHALL serve each JSON Schema at the path its `$id` names (`/schema/<nam
 
 ## ADDED Requirements
 
-### Requirement: Nothing is loaded from third parties
-Every page the site builds SHALL load its styles, fonts, scripts and images from `omnisnap.org` only. The site SHALL NOT request any other origin, including font services, CDNs and analytics.
+### Requirement: The site's own pages load nothing from third parties
+Every page the site builds SHALL load its styles, fonts, scripts and images from `omnisnap.org` only: no file the build writes, other than `/demo/`, SHALL reference another origin, including font services, CDNs and analytics. The one other origin a visitor's browser contacts is Cloudflare Web Analytics' beacon, which the hosting account injects into HTML responses at the edge; it is not in any file the build writes, and adding any other third-party script or asset needs the owner's approval.
 
-#### Scenario: A page loads only first-party files
+#### Scenario: The built pages reference only first-party files
+- **WHEN** the build writes the site
+- **THEN** no page other than `/demo/` has a `src`, stylesheet, preload or icon `href`, `@import` or `url()` on another origin
+
+#### Scenario: The live site adds only the analytics beacon
 - **WHEN** a browser loads any page under `https://omnisnap.org/` other than `/demo/`
-- **THEN** every subresource it requests is on `https://omnisnap.org/`
+- **THEN** every subresource it requests is on `https://omnisnap.org/`, except Cloudflare Web Analytics' beacon from `static.cloudflareinsights.com`
 
 ### Requirement: Pages work without JavaScript
 Every page the site builds SHALL show all of its content and links with JavaScript disabled. Script SHALL only add conveniences: copying code, switching install tabs, highlighting the current section and switching the theme.

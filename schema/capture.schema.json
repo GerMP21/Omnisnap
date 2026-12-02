@@ -41,6 +41,7 @@
         "ia": { "description": "interactive", "$ref": "#/$defs/flag" },
         "tr": { "description": "text visibly truncated (ellipsis or line clamp)", "$ref": "#/$defs/flag" },
         "hid": { "description": "invisible (visibility or opacity 0)", "$ref": "#/$defs/flag" },
+        "bg": { "description": "has a CSS background image: a url() image or a gradient (the appearance check compares it)", "$ref": "#/$defs/flag" },
         "mut": { "description": "mutation-testing target (lab tooling only)", "$ref": "#/$defs/flag" },
         "mutp": { "description": "parent of the mutation-testing target (lab tooling only)", "$ref": "#/$defs/flag" },
         "b": {

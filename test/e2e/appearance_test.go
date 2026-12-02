@@ -4,10 +4,12 @@ package e2e
 
 import (
 	"encoding/json"
+	"fmt"
 	"image"
 	_ "image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -15,6 +17,7 @@ import (
 	"github.com/GerMP21/Omnisnap/internal/groundtruth"
 	"github.com/GerMP21/Omnisnap/internal/layoutdiff"
 	"github.com/GerMP21/Omnisnap/internal/pipeline"
+	"github.com/GerMP21/Omnisnap/internal/schema"
 )
 
 // Task 50/51: appearance-only causes on the golden pairs. The spike did not
@@ -121,7 +124,7 @@ func TestPlantedAppearanceBugs(t *testing.T) {
 		t.Fatal(err)
 	}
 	base := plantedBase(t)
-	var chrome, firefox *engine
+	var chrome, firefox, webkit *engine
 	es := engines(t)
 	for i := range es {
 		switch es[i].golden {
@@ -129,6 +132,8 @@ func TestPlantedAppearanceBugs(t *testing.T) {
 			chrome = &es[i]
 		case "firefox":
 			firefox = &es[i]
+		case "webkit":
+			webkit = &es[i]
 		}
 	}
 	if chrome == nil || firefox == nil {
@@ -137,33 +142,77 @@ func TestPlantedAppearanceBugs(t *testing.T) {
 	out := t.TempDir()
 	for _, page := range doc.Pages {
 		page := page
-		t.Run(page.Slug, func(t *testing.T) {
+		t.Run(page.Slug+"#"+page.ID, func(t *testing.T) {
 			ca := capturePage(t, *chrome, out, page.Slug, base+"/"+page.Slug, "a")
-			cb := capturePage(t, *firefox, out, page.Slug, base+"/"+page.Slug, "a")
-			imgA, okA := loadPNG(filepath.Join(out, page.Slug, "chrome-a.png"))
-			imgB, okB := loadPNG(filepath.Join(out, page.Slug, "firefox-a.png"))
-			if !okA || !okB {
-				t.Fatal("screenshots missing")
+			imgA, ok := loadPNG(filepath.Join(out, page.Slug, "chrome-a.png"))
+			if !ok {
+				t.Fatal("chrome screenshot missing")
 			}
-			_ = okA
-			_ = okB
-			pair := pipeline.Run(pipeline.Inputs{
-				SlugBase: page.Slug + "@firefox", BaselineEngine: "chrome", Engine: "firefox",
-				A: ca, B: cb, ImagesA: imgA, ImagesB: imgB,
-			})
-			var got []string
-			for _, c := range pair.Causes {
-				if strings.Contains(c.Selector, "#"+page.ID) {
+			// The bugs are Firefox-only CSS; a control must be silent in
+			// every engine, so it is also compared with WebKitGTK when
+			// present (align-specs-with-code task 4.3).
+			others := []*engine{firefox}
+			if page.Check == nil && webkit != nil {
+				others = append(others, webkit)
+			}
+			for _, other := range others {
+				cb := capturePage(t, *other, out, page.Slug, base+"/"+page.Slug, "a")
+				imgB, ok := loadPNG(filepath.Join(out, page.Slug, other.id+"-a.png"))
+				if !ok {
+					t.Fatalf("%s screenshot missing", other.id)
+				}
+				pair := pipeline.Run(pipeline.Inputs{
+					SlugBase: page.Slug + "@" + other.golden, BaselineEngine: "chrome", Engine: other.golden,
+					A: ca, B: cb, ImagesA: imgA, ImagesB: imgB,
+				})
+				var got []string
+				for _, c := range pair.Causes {
+					if !strings.Contains(c.Selector, "#"+page.ID) {
+						continue
+					}
+					// A control is about appearance: a layout cause on the
+					// text over a background (glyph advances) is not its
+					// business.
+					if page.Check == nil && !slices.Contains(c.Kinds, "appearance") {
+						continue
+					}
 					got = append(got, string(c.Tier)+":"+strings.Join(c.Kinds, "+"))
 				}
-			}
-			if page.Check != nil {
-				if len(got) != 1 || got[0] != "report:appearance" {
-					t.Errorf("%s causes at #%s = %v; want one report appearance cause", page.Slug, page.ID, got)
+				t.Logf("%s vs chrome: #%s SSIM %s", other.golden, page.ID, targetSSIM(ca, cb, imgA, imgB, page.ID))
+				if page.Check != nil {
+					if len(got) != 1 || got[0] != "report:appearance" {
+						t.Errorf("%s causes at #%s = %v; want one report appearance cause", page.Slug, page.ID, got)
+					}
+				} else if len(got) != 0 {
+					t.Errorf("%s control fired in %s: %v", page.Slug, other.golden, got)
 				}
-			} else if len(got) != 0 {
-				t.Errorf("%s control fired %v", page.Slug, got)
 			}
 		})
 	}
+}
+
+// targetSSIM is the appearance check's similarity of the element with the
+// given id, as Detect computes it (for the record: task 4.4 measures the
+// gradient panel this way).
+func targetSSIM(ca, cb *schema.Capture, imgA, imgB image.Image, id string) string {
+	A, B := layoutdiff.Prep(ca, "a"), layoutdiff.Prep(cb, "b")
+	m := layoutdiff.MatchTrees(A, B)
+	for _, a := range A.All {
+		if a.N.ID != id {
+			continue
+		}
+		b := m.PairOf[a.UID]
+		if b == nil {
+			return "unmatched"
+		}
+		s, ok := appearance.SimilarityWithHoles(imgA, imgB, a.N.B, b.N.B, appearance.Holes(a), appearance.Holes(b))
+		if appearance.Graphics[a.N.T] {
+			s, ok = appearance.Similarity(imgA, imgB, a.N.B, b.N.B)
+		}
+		if !ok {
+			return "n/a"
+		}
+		return fmt.Sprintf("%.4f", s)
+	}
+	return "no element"
 }

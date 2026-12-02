@@ -56,7 +56,7 @@ go test -tags browsers ./internal/drivers/...        # conformance suite against
 
 ## Project structure
 
-`internal/drivers/{driver.go, errors.go, stitch.go}`, `internal/drivers/cdp/`, `internal/drivers/bidi/`, `internal/drivers/classic/`; `testdata/drivers/transcripts/` recorded protocol exchanges; `testdata/drivers/pages/` conformance pages.
+`internal/drivers/{driver.go, errors.go, scale.go, stitch.go}` (`scale.go` scales a device-pixel screenshot to CSS px), `internal/drivers/cdp/`, `internal/drivers/bidi/`, `internal/drivers/classic/`, `internal/drivers/wsrpc/` (the websocket transport CDP and BiDi share), `internal/drivers/replaytest/` (test-only: replays a transcript as a fake websocket endpoint); `testdata/drivers/transcripts/` recorded protocol exchanges. The conformance pages are served by `conformanceServer` in `conformance_test.go`, so there is no `testdata/drivers/pages/`.
 
 ## Code style
 
@@ -69,7 +69,7 @@ Per conventions. One goroutine owns each websocket's reads; requests are matched
   - `Evaluate` returns identical JSON for the same expression (an `extract.js` run on a fixed page gives the same tree in all three families);
   - a full-page screenshot of a 5,000 px page has exactly `docW × docH` pixels and matches a reference within 1% pixel difference per engine;
   - failed requests include a blocked request in Brave with a warmed profile (`ERR_BLOCKED_BY_CLIENT`);
-  - viewport is exactly 1280×800 CSS px after `SetViewport` in every engine (WebKit via the correction loop inside a private display; WPE via `--size` at launch, since its driver reports `setWindowRect: false`);
+  - viewport is exactly 1280×800 CSS px after `SetViewport` in every engine (WebKit via the correction loop inside a private display; WPE via `--size` at launch, since its driver reports `setWindowRect: false`). WebKitGTK without a private display may get a smaller window: the capture records the size it got and a `shotNote`, and it is still compared (`SPEC-capture.md` §1; backlog B19, won't do, 2026-11-29);
   - Classic engines report `NavigationErrors: false` (the driver accepts the URL and renders its own error page) and CDP/BiDi `true`; the conformance suite branches on it;
   - each typed error surfaces from a page built to trigger it.
 
@@ -83,11 +83,11 @@ Per conventions. One goroutine owns each websocket's reads; requests are matched
 
 1. The conformance suite passes on: Chrome, Edge, Firefox (all OSes), WebKitGTK (Linux), Safari (macOS runner).
 2. WebKit full-page capture of a 10,000 px page completes in ≤ 2× the Chrome time on the same machine (spike: about 2.5× slower with JS stitching).
-3. Zero goroutine leaks after `Close` (checked with `goleak` in tests; ask first: test-only dependency).
+3. Zero goroutine leaks after `Close`, checked in house by counting goroutines before and after `Close`: `TestNoGoroutineLeak` in `cdp/session_test.go` and `bidi/session_test.go`, and `TestConformance` in `conformance_test.go`, once every engine it ran is closed. `goleak` was never approved; using it would be a new dependency, asked first (CONVENTIONS, "Dependencies").
 4. The planted suite captured through these drivers yields the same geometry as the spike's captures (golden comparison, ≤ 0.1 px per box).
 
 ## Open questions
 
 - BiDi screenshot `origin: document` support in the Firefox ESR in use: confirm; fallback is scroll-and-stitch as for Classic.
-- **Safari on a hosted macOS runner (2026-11-19): it works.** The smoke test ran green in 1 min 10 s on `macos-latest` (macOS 26.7.2 build 25G332, image macos-26-arm64 20261102.0473.1): `safaridriver --enable` needs no password on the runner, and the timings were newSession 11 893 ms, navigate 2 722 ms, execute 421 ms, screenshot 1 135 ms, driverReady 833 ms, deleteSession 11 ms, total 17 021 ms. What it proves is that Safari runs unattended with a passwordless safaridriver and that a session, a navigation, an evaluation and a screenshot all work; it does not prove our driver's conformance on Safari, which is the open item (the driver for safaridriver is not written yet).
+- **Safari on a hosted macOS runner (2026-11-19): it works.** The smoke test ran green in 1 min 10 s on `macos-latest` (macOS 26.7.2 build 25G332, image macos-26-arm64 20261102.0473.1): `safaridriver --enable` needs no password on the runner, and the timings were newSession 11 893 ms, navigate 2 722 ms, execute 421 ms, screenshot 1 135 ms, driverReady 833 ms, deleteSession 11 ms, total 17 021 ms. What it proves is that Safari runs unattended with a passwordless safaridriver and that a session, a navigation, an evaluation and a screenshot all work; it did not prove our driver's conformance on Safari. That is closed too: `internal/drivers/classic` drives safaridriver, and `conformance_webkit_darwin_test.go` runs on `macos-latest` in `ci.yml` (`OMNISNAP_EXPECT_ENGINES=blink,gecko,safari`).
 - Should Blink use BiDi too (via its CDP-backed BiDi), to reduce protocols to two? Proposed: no; CDP is richer and stable.

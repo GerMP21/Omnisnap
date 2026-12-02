@@ -153,3 +153,86 @@ func TestCheckPackageVersions(t *testing.T) {
 		t.Errorf("a stale bump was not reported with its files: %v", err)
 	}
 }
+
+// pinTree writes a minimal repository where every versioned file says tag
+// (npm 0.3.0-rc.1, PyPI 0.3.0rc1 for v0.3.0-rc.1).
+func pinTree(t *testing.T, tag, npm, pypi string) string {
+	t.Helper()
+	root := t.TempDir()
+	put := func(rel, content string) {
+		t.Helper()
+		p := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, p := range []string{"darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64", "win32-x64"} {
+		put("packages/npm/platforms/"+p+"/package.json", `{"version": "`+npm+`"}`)
+	}
+	put("packages/npm/omnisnap/package.json", `{"version": "`+npm+`", "optionalDependencies": {"@omnisnap/linux-x64": "`+npm+`"}}`)
+	put("packages/pypi/pyproject.toml", "[project]\nversion = \""+pypi+"\"\n")
+	put("packages/pypi/omnisnap/__init__.py", "__version__ = \""+pypi+"\"\n")
+	put("action/action.yml", "name: Omnisnap\ninputs:\n  version:\n    description: Release tag\n    default: "+tag+"\n  pages:\n    required: true\n")
+	put(".github/workflows/report.yml", "on:\n  workflow_call:\n    inputs:\n      runs:\n        default: \"2\"\n      version:\n        type: string\n        default: "+tag+"\n")
+	put(".github/workflow-templates/omnisnap-fork-comment.yml", "jobs:\n  comment:\n    uses: GerMP21/Omnisnap/.github/workflows/report-comment.yml@"+tag+"\n")
+	return root
+}
+
+// Backlog B25: --stage refuses a tag the Action's three pins were not bumped
+// for, naming the file, the stale value and the tag.
+func TestCheckActionPins(t *testing.T) {
+	const tag, npm, pypi = "v0.3.0-rc.1", "0.3.0-rc.1", "0.3.0rc1"
+	if err := checkPackageVersions(pinTree(t, tag, npm, pypi), tag); err != nil {
+		t.Fatalf("every file at %s: %v", tag, err)
+	}
+	edit := func(root, rel, old, new string) {
+		t.Helper()
+		p := filepath.Join(root, filepath.FromSlash(rel))
+		b, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(b), old) {
+			t.Fatalf("%s has no %q", rel, old)
+		}
+		if err := os.WriteFile(p, []byte(strings.Replace(string(b), old, new, 1)), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tc := range []struct {
+		name string
+		file string
+		old  string
+		new  string
+		want []string
+	}{
+		{"stale action default", "action/action.yml", "default: " + tag, "default: v0.2.0", []string{"action.yml", `"v0.2.0"`, tag}},
+		{"stale fork template pin", ".github/workflow-templates/omnisnap-fork-comment.yml", "@" + tag, "@v0.2.0", []string{"omnisnap-fork-comment.yml", `"v0.2.0"`, tag}},
+		{"report.yml without a version input", ".github/workflows/report.yml", "      version:\n        type: string\n        default: " + tag + "\n", "", []string{"report.yml", "no version default found"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := pinTree(t, tag, npm, pypi)
+			edit(root, tc.file, tc.old, tc.new)
+			err := checkPackageVersions(root, tag)
+			if err == nil {
+				t.Fatal("no error")
+			}
+			for _, w := range tc.want {
+				if !strings.Contains(err.Error(), w) {
+					t.Errorf("error %q does not name %q", err, w)
+				}
+			}
+		})
+	}
+	// A stale npm version and a stale Action default are listed in one error.
+	root := pinTree(t, tag, npm, pypi)
+	edit(root, "packages/npm/platforms/linux-x64/package.json", npm, "0.2.0")
+	edit(root, "action/action.yml", "default: "+tag, "default: v0.2.0")
+	err := checkPackageVersions(root, tag)
+	if err == nil || !strings.Contains(err.Error(), "linux-x64") || !strings.Contains(err.Error(), "action.yml") {
+		t.Errorf("want both problems in one error: %v", err)
+	}
+}

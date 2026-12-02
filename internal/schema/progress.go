@@ -20,6 +20,8 @@ const (
 	EventDiff      EventType = "diff"
 	EventDone      EventType = "done"
 	EventError     EventType = "error"
+	EventWarm      EventType = "warm"
+	EventWarning   EventType = "warning"
 )
 
 // ErrUnknownEvent is returned by DecodeEvent for a type this version does not
@@ -38,6 +40,7 @@ type JobEvent struct {
 	Pages   int      `json:"pages"`
 	Engines []string `json:"engines"`
 	Output  string   `json:"output"`
+	Config  string   `json:"config,omitempty"` // the config file the run read, as given
 }
 
 // EngineStatus is what happened to an engine.
@@ -117,11 +120,46 @@ type ErrorEvent struct {
 	Message string `json:"message"`
 }
 
+// WarmStatus is what happened to a branded browser's warm.
+type WarmStatus string
+
+// Warm statuses.
+const (
+	WarmStarted WarmStatus = "started"
+	WarmDone    WarmStatus = "done"
+	WarmFailed  WarmStatus = "failed"
+)
+
+// WarmEvent is sent when a run builds a branded browser's template before
+// its captures (SPEC-branded.md): started (with the pages it visits), then
+// done or failed (Error set). A new type rather than an engine status, so
+// consumers that validate older schemas skip it instead of rejecting it.
+type WarmEvent struct {
+	Header
+	Engine  string     `json:"engine"`
+	Status  WarmStatus `json:"status"`
+	Version string     `json:"version,omitempty"`
+	Pages   []string   `json:"pages,omitempty"`
+	Error   string     `json:"error,omitempty"`
+}
+
+// WarningEvent carries a message the human output prints as a warning, hint
+// or skip note (backlog B7 row 1, change settle-public-surface-questions):
+// Engine when it is about one engine, Page (the slug) when it is about one
+// page. The run goes on.
+type WarningEvent struct {
+	Header
+	Message string `json:"message"`
+	Engine  string `json:"engine,omitempty"`
+	Page    string `json:"page,omitempty"`
+}
+
 func header(ts time.Time, t EventType) Header { return Header{TS: ts.UTC(), Type: t} }
 
-// NewJobEvent returns a job event.
-func NewJobEvent(ts time.Time, pages int, engines []string, output string) JobEvent {
-	return JobEvent{header(ts, EventJob), pages, engines, output}
+// NewJobEvent returns a job event; config is the config file the run read,
+// "" for none.
+func NewJobEvent(ts time.Time, pages int, engines []string, output, config string) JobEvent {
+	return JobEvent{header(ts, EventJob), pages, engines, output, config}
 }
 
 // NewEngineEvent returns an engine event; errMsg is required for EngineFailed.
@@ -160,6 +198,16 @@ func NewErrorEvent(ts time.Time, message string) ErrorEvent {
 	return ErrorEvent{header(ts, EventError), message}
 }
 
+// NewWarmEvent returns a warm event; errMsg is required for WarmFailed.
+func NewWarmEvent(ts time.Time, engine string, status WarmStatus, version string, pages []string, errMsg string) WarmEvent {
+	return WarmEvent{header(ts, EventWarm), engine, status, version, pages, errMsg}
+}
+
+// NewWarningEvent returns a warning event; engine and page may be empty.
+func NewWarningEvent(ts time.Time, message, engine, page string) WarningEvent {
+	return WarningEvent{header(ts, EventWarning), message, engine, page}
+}
+
 // DecodeEvent decodes one NDJSON line into its typed event, as a value
 // (e.g. CaptureEvent). It returns ErrUnknownEvent for a type it does not know.
 func DecodeEvent(line []byte) (any, error) {
@@ -184,6 +232,10 @@ func DecodeEvent(line []byte) (any, error) {
 		return decodeAs[DoneEvent](line)
 	case EventError:
 		return decodeAs[ErrorEvent](line)
+	case EventWarm:
+		return decodeAs[WarmEvent](line)
+	case EventWarning:
+		return decodeAs[WarningEvent](line)
 	default:
 		return nil, fmt.Errorf("%w: %q", ErrUnknownEvent, h.Type)
 	}

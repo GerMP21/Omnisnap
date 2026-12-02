@@ -36,7 +36,7 @@ The stable `v0.2.0` is the release people will be sent to. The owner wants the s
   - a footer in columns.
 - **Docs pages get navigation.** A sidebar lists the three guides, and a table of contents is built from each guide's own `h2`/`h3` headings, which `tools/site/build.py` already processes. Tables and code blocks get the site's styling.
 - **The schema list becomes cards**, each with the schema's `title`, its URL and the first sentence of its `description`.
-- **Release path:** the redesign ships as the candidate `v0.2.0-rc.5`, so the new site build is proven by a real release run and deploy before the stable. `v0.2.0` is then rc.5 plus the version bump, after the owner's final review. CONVENTIONS allows no site changes between a candidate and its stable (only version strings, release notes and docs), so a fix found in that review needs an `rc.6`.
+- **Release path:** the redesign ships as the candidate `v0.2.0-rc.5`, so the new site build is proven by a real release run and deploy before the stable. `v0.2.0` is then rc.5 plus the version bump, after the owner's final review. CONVENTIONS allows no site changes between a candidate and its stable (only version strings, release notes and docs), so a fix found in that review needs a `v0.3.0-rc.1`.
 
 ## Capabilities
 
@@ -59,12 +59,13 @@ None.
   - `site/site.css` (rewritten);
   - new `site/site.js`, `site/fonts/` (Plex woff2 files and `OFL.txt`) and `site/img/` (the report screenshot);
   - `tools/site/build.py`: the page template, the docs layout with sidebar and table of contents, the schema cards, the 404 page, and copying the new assets;
-  - `tools/site/test_build.py`.
-- **Size:** about 120 KB of fonts and one screenshot (target under 150 KB), all cached; `site.js` under about 3 KB.
+  - `tools/site/test_build.py`;
+  - `THIRD-PARTY-NOTICES.md`: the IBM Plex fonts' SIL Open Font License notice (`release-v0-3-0` task 5.5; added to this list 2026-12-02).
+- **Size** (corrected 2026-12-02, `update-records-and-user-docs` 1.5; measured with `du -cb site/fonts/*.woff2 site/img/*`): 84.7 KB of fonts and the 123.0 KB `report.webp`, 207.7 KB together (213.3 KB with the 5.6 KB `site.js`), against the design goal and task 5.4's "under about 300 KB" for fonts, script and screenshot on first load, all cached. This line first said "about 120 KB of fonts and one screenshot (target under 150 KB)", and `site.js` "under about 3 KB", which contradicted the design and the files.
 - **Dependencies:** no new build dependency (still the Python standard library) and no new runtime service. The worker and `wrangler.json` serve the new static files unchanged.
 - **Docs:**
   - `specs/SPEC-website.md` ("Code style", the page table, "Testing strategy");
   - the wiki pages `docs/internals/Website.md` and `docs/internals/Repository-Layout.md`;
-  - the OpenSpec change `release-v0-2-0`: a new task for `v0.2.0-rc.5`, and task 4.2's checks move from rc.4 to rc.5.
+  - the OpenSpec change `release-v0-3-0`: a new task for `v0.2.0-rc.5`, and task 4.2's checks move from rc.4 to rc.5.
 - **Release:** `v0.2.0` waits for `v0.2.0-rc.5`. Every version string moves from rc.4 to rc.5 (Release-Process step 1).
 - **Unchanged:** the CLI, the viewer and `/demo/`, the Action, the schemas and their URLs, the deploy triggers.

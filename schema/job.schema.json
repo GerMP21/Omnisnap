@@ -25,7 +25,17 @@
       "$ref": "#/$defs/engineId",
       "default": "chrome"
     },
-    "viewport": { "$ref": "#/$defs/viewport" },
+    "viewport": {
+      "description": "The viewport every page is captured at. Absent: 1280x800 at scale 1. A job file or config file gives viewport or viewports, not both; summary.json's job carries both when there are several viewports, viewport being the first.",
+      "$ref": "#/$defs/viewport"
+    },
+    "viewports": {
+      "description": "Several viewports: every page is captured at each, under the slug <slug>--<width>x<height> (plus -<scale>x when the scale is not 1). 1 to 8, each different. Written in summary.json's job only when there is more than one.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": { "$ref": "#/$defs/viewport" }
+    },
     "runs": {
       "description": "Captures per engine and page; 2 lets run b mask dynamic content.",
       "type": "integer",
@@ -44,7 +54,11 @@
         "scriptMs": { "type": "integer", "minimum": 1, "default": 60000 }
       }
     },
-    "output": { "type": "string", "minLength": 1, "default": "./omnisnap-out" }
+    "output": { "type": "string", "minLength": 1, "default": "./omnisnap-out" },
+    "hostId": {
+      "description": "A label for the machine, written as host.json's machine.id and every result's host.id; merge names the host by it instead of <os>-<arch>. Absent: no machine.id.",
+      "$ref": "#/$defs/hostId"
+    }
   },
   "$defs": {
     "page": {
@@ -61,8 +75,13 @@
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$"
     },
+    "hostId": {
+      "description": "A machine label: 1 to 40 lowercase letters, digits, '.', '_' and '-', starting with a letter or digit.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,39}$"
+    },
     "engineId": {
-      "description": "A browser id from discovery: chrome, firefox, firefox-esr, webkit, safari, edge, brave, ...",
+      "description": "A browser id from discovery (chrome, firefox, firefox-esr, webkitgtk, wpe, safari, edge, brave, …), or webkit for this platform's WebKit",
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]{0,39}$"
     },

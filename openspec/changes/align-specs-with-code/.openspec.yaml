@@ -1,0 +1,5 @@
+schema: spec-driven
+created: 2026-11-29
+goal: "Every spec in specs/ matches the code: the owner's seven code changes
+  ship in v0.3.0-rc.1, every other mismatch is corrected in the spec, and B19 closes as
+  won't do"

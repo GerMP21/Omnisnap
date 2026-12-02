@@ -35,11 +35,11 @@ go test -tags e2e ./test/e2e/... -run Audit     # planted audit pages through th
 
 ## Project structure
 
-`internal/domaudit/{audit.go, checks.go}`; `testdata/domaudit/` captures; new planted pages `testdata/planted/audit-*.html` (one per check, plus controls).
+`internal/domaudit/{audit.go, checks.go}`. There is no `testdata/domaudit/`: the unit tests build their captures in code (`capture(...)` in `audit_test.go`), and the browser tests capture the planted pages `testdata/planted/audit-*.html` (one per check, plus controls; `test/e2e/audit_test.go`).
 
 ## Code style
 
-Per conventions. Each check is a `func(c *schema.Capture) []Finding`, registered in a table with its id; thresholds are named constants.
+Per conventions. Each check is a `func(*walker) []Finding` (`checks.go`; the `walker`, in `audit.go`, holds the capture flattened once into boxes and their children), registered in a table with its id; thresholds are named constants.
 
 ## Testing strategy
 

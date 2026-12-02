@@ -1,5 +1,6 @@
-// Generated from schema/*.schema.json by packages/types/generate.mjs; a drift
-// check in CI regenerates and diffs. Do not edit by hand.
+// Written by hand. The fields of Summary, Result and Cause are checked against
+// schema/summary.schema.json by test/api.test.mjs ("declarations match the
+// schema field names"): change them in the same change as the schema.
 export type Tier = 'report' | 'info';
 export type PageStatus = 'ok' | 'diverged' | 'failed' | 'unreachable';
 
@@ -24,17 +25,22 @@ export interface Cause {
   delta: Delta;
   kb: string | null;
   kbDetail?: { id: string; title: string; explanation: string; fix: string };
+  /** Hosts whose requests the engine blocked and that this element uses. */
+  blockedBy?: string[];
   evidence: Evidence;
   score: number | null;
   count: number;
   instances: string[];
 }
+export interface Viewport { width: number; height: number; deviceScaleFactor?: number }
 export interface Result {
   host: { os: string; arch: string; id: string };
   page: { slug: string; url: string };
   baseline: { engine: string; version: string };
   engine: { engine: string; family: string; version: string; profile: string };
   status: PageStatus;
+  /** Present when the job had several viewports: the one this result was captured at. */
+  viewport?: Viewport;
   warnings: string[];
   stats: { matchRate: number; report: number; info: number; ms: number };
   shots?: { baseline: { src: string; w: number; h: number }; engine: { src: string; w: number; h: number } };
@@ -61,15 +67,32 @@ export interface RunOptions {
   baseline?: string;
   runs?: number;
   out?: string;
-  viewport?: { width: number; height: number; deviceScaleFactor?: number };
+  viewport?: Viewport;
+  /** The job's `viewports` field: 1 to 8 viewports, each capturing every page under its own slug (`<slug>--390x844`). Not together with `viewport`. */
+  viewports?: Viewport[];
   timeouts?: { navigationMs?: number; scriptMs?: number };
   probes?: boolean;
   fontParity?: boolean;
-  /** Do not treat a page under 50 elements as a bot wall (planted and test pages). */
+  /** No bot-wall rule for small pages and no small-page warning (planted and test pages). */
   allowSmallPages?: boolean;
+  /** Browsers alive at once (`--max-browsers`, default 3); more engines run in groups. The binary validates it. */
+  maxBrowsers?: number;
+  /** The job's `neutral` field: fresh profiles, branded blocking disabled where possible. */
+  neutral?: boolean;
+  /** The job's `hostId` field: names this machine in `host.json`, each result's `host.id` and merge (default `<os>-<arch>`). */
+  hostId?: string;
+  /** The config file (`--config`, resolved against the caller's working directory), or `false` for none (`--no-config`). Default: the binary reads `omnisnap.config.json` from the directory it starts in (`cwd`) when it exists; the job's own fields win over it. */
+  config?: string | false;
+  /** The directory the binary starts in. `out` is resolved against the caller's working directory, not this one. */
   cwd?: string;
   onProgress?: (event: unknown) => void;
 }
+/**
+ * The `warning` progress event (progress/1.json): a warning, hint or skip note
+ * the human output prints, with the engine or page (slug) it is about.
+ * onProgress receives it with the other events.
+ */
+export interface WarningEvent { ts: string; type: 'warning'; message: string; engine?: string; page?: string; }
 export class OmnisnapError extends Error { code: number | null; stderr: string; args: string[]; }
 export function run(options: RunOptions): Promise<Summary>;
 export function browsers(): Promise<Array<{ id: string; name: string; family: string; protocol: string; executable: string; version: string; source: string; notes?: string[] }>>;

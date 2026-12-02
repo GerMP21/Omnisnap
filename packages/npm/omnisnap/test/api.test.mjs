@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire, syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { browsers, merge, report, resolveBinary, run, runBinary, OmnisnapError } from '../index.js';
 
@@ -51,7 +51,9 @@ test('run() writes a job, streams progress in order and returns the summary', as
     onProgress: (e) => types.push(e.type),
   });
   assert.equal(summary.tool.name, 'omnisnap');
-  assert.deepEqual(types, ['job', 'pageStart', 'capture', 'pageDone', 'done']);
+  // A warning event (settle-public-surface-questions) reaches onProgress
+  // like the others.
+  assert.deepEqual(types, ['job', 'warning', 'pageStart', 'capture', 'pageDone', 'done']);
   const job = JSON.parse(readFileSync(join(out, 'omnisnap-job.json'), 'utf8'));
   assert.deepEqual(job.pages, [{ url: 'http://localhost:3000/' }]);
   assert.deepEqual(job.engines, ['chrome']);
@@ -90,6 +92,78 @@ test('resolveBinary() finds the platform package binary under bin/', (t) => {
   }
 });
 
+test('maxBrowsers passes --max-browsers, and only when set', async () => {
+  for (const [maxBrowsers, want] of [[2, ['--max-browsers', '2']], [8, ['--max-browsers', '8']], [undefined, null]]) {
+    const out = mkdtempSync(join(tmpdir(), 'omnisnap-out-'));
+    await run({ pages: ['http://localhost:3000/'], out, maxBrowsers });
+    const args = JSON.parse(readFileSync(join(out, 'stub-args.json'), 'utf8'));
+    const i = args.indexOf('--max-browsers');
+    if (want === null) assert.equal(i, -1, `maxBrowsers unset: ${args}`);
+    else assert.deepEqual(args.slice(i, i + 2), want, `maxBrowsers=${maxBrowsers}: ${args}`);
+  }
+});
+
+test('config passes --config with an absolute path, false passes --no-config', async () => {
+  for (const [config, want] of [['ci.config.json', ['--config', resolve('ci.config.json')]], [false, ['--no-config']], [undefined, null]]) {
+    const out = mkdtempSync(join(tmpdir(), 'omnisnap-out-'));
+    await run({ pages: ['http://localhost:3000/'], out, config });
+    const args = JSON.parse(readFileSync(join(out, 'stub-args.json'), 'utf8'));
+    const i = args.findIndex((a) => a === '--config' || a === '--no-config');
+    if (want === null) assert.equal(i, -1, `config unset: ${args}`);
+    else assert.deepEqual(args.slice(i, i + want.length), want, `config=${config}: ${args}`);
+  }
+});
+
+test('neutral writes the job field, and only when set', async () => {
+  for (const neutral of [true, false, undefined]) {
+    const out = mkdtempSync(join(tmpdir(), 'omnisnap-out-'));
+    await run({ pages: ['http://localhost:3000/'], out, neutral });
+    const job = JSON.parse(readFileSync(join(out, 'omnisnap-job.json'), 'utf8'));
+    assert.equal(job.neutral, neutral, `neutral=${neutral}: ${JSON.stringify(job)}`);
+    assert.equal('neutral' in job, neutral !== undefined);
+    const args = JSON.parse(readFileSync(join(out, 'stub-args.json'), 'utf8'));
+    assert.ok(!args.includes('--neutral'), `neutral goes in the job, not the flags: ${args}`);
+  }
+});
+
+test('hostId writes the job field, and only when set', async () => {
+  for (const hostId of ['laptop', undefined]) {
+    const out = mkdtempSync(join(tmpdir(), 'omnisnap-out-'));
+    await run({ pages: ['http://localhost:3000/'], out, hostId });
+    const job = JSON.parse(readFileSync(join(out, 'omnisnap-job.json'), 'utf8'));
+    assert.equal(job.hostId, hostId, `hostId=${hostId}: ${JSON.stringify(job)}`);
+    assert.equal('hostId' in job, hostId !== undefined);
+  }
+});
+
+test('viewports writes the job field, and only when set', async () => {
+  const two = [{ width: 1280, height: 800 }, { width: 390, height: 844 }];
+  for (const viewports of [two, undefined]) {
+    const out = mkdtempSync(join(tmpdir(), 'omnisnap-out-'));
+    await run({ pages: ['http://localhost:3000/'], out, viewports });
+    const job = JSON.parse(readFileSync(join(out, 'omnisnap-job.json'), 'utf8'));
+    assert.deepEqual(job.viewports, viewports, JSON.stringify(job));
+    assert.equal('viewports' in job, viewports !== undefined);
+  }
+});
+
+test('a call without the new options gives the same arguments and job as before', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'omnisnap-out-'));
+  await run({ pages: ['http://localhost:3000/'], engines: ['chrome'], out });
+  const args = JSON.parse(readFileSync(join(out, 'stub-args.json'), 'utf8'));
+  assert.deepEqual(args, ['run', join(out, 'omnisnap-job.json'), '--json', '--out', out]);
+  const job = JSON.parse(readFileSync(join(out, 'omnisnap-job.json'), 'utf8'));
+  assert.deepEqual(job, { pages: [{ url: 'http://localhost:3000/' }], engines: ['chrome'] });
+});
+
+test('an invalid cap reaches the binary, whose usage error is typed', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'omnisnap-out-'));
+  await assert.rejects(
+    run({ pages: ['http://localhost:3000/'], out, maxBrowsers: 0 }),
+    (err) => err instanceof OmnisnapError && err.code === 1 && /max-browsers/.test(err.stderr),
+  );
+});
+
 test('a non-zero exit is a typed error with its stderr', async () => {
   const out = mkdtempSync(join(tmpdir(), 'omnisnap-out-'));
   const old = process.env.STUB_FAIL;
@@ -126,24 +200,39 @@ test('unknown NDJSON is ignored, partial lines are buffered', async () => {
   assert.equal(seen, 0); // browsers writes JSON, not events
 });
 
-// Type drift (Task 83): every field the schema requires appears in the
-// generated declarations.
-test('declarations cover the schema required fields', () => {
+// The declarations are written by hand (backlog B27). Summary, Result and Cause
+// must have exactly the schema's fields: none missing, none extra.
+test('declarations match the schema field names', () => {
   const root = fileURLToPath(new URL('../../../../', import.meta.url));
   const schema = JSON.parse(readFileSync(join(root, 'schema/summary.schema.json'), 'utf8'));
   const dts = readFileSync(join(here, '..', 'index.d.ts'), 'utf8');
-  const section = (name) => {
-    const i = dts.indexOf(`export interface ${name} {`);
-    assert.ok(i >= 0, `no interface ${name}`);
-    const j = dts.indexOf('\n}', i);
-    return dts.slice(i, j);
+  // The members of `export interface <name> {` at nesting depth one: inline
+  // object types (`{ os: string; ... }`) do not count.
+  const members = (name) => {
+    const start = dts.indexOf(`export interface ${name} {`);
+    assert.ok(start >= 0, `no interface ${name}`);
+    const names = new Set();
+    let depth = 0;
+    for (const line of dts.slice(start).split('\n')) {
+      if (depth === 1) {
+        const m = line.match(/^\s*(\$?[A-Za-z_][\w]*)\??\s*:/);
+        if (m) names.add(m[1]);
+      }
+      for (const ch of line) {
+        if (ch === '{') depth++;
+        else if (ch === '}') depth--;
+      }
+      if (depth === 0) break; // the interface's closing brace
+    }
+    return names;
   };
-  const summary = section('Summary');
-  for (const f of schema.required) assert.ok(summary.includes(f), `Summary.${f}`);
-  const result = section('Result');
-  for (const f of schema.$defs.result.required) assert.ok(result.includes(f), `Result.${f}`);
-  const cause = section('Cause');
-  for (const f of schema.$defs.cause.required) assert.ok(cause.includes(f), `Cause.${f}`);
+  const problems = [];
+  for (const [type, props] of [['Summary', schema.properties], ['Result', schema.$defs.result.properties], ['Cause', schema.$defs.cause.properties]]) {
+    const have = members(type);
+    for (const f of Object.keys(props)) if (!have.has(f)) problems.push(`${type}.${f} is in the schema but not in index.d.ts`);
+    for (const f of have) if (!(f in props)) problems.push(`${type}.${f} is in index.d.ts but not in the schema`);
+  }
+  assert.deepEqual(problems, []);
 });
 
 // Every package ships LICENSE ("files"); each must be the repository's

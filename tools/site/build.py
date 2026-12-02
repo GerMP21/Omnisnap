@@ -171,7 +171,7 @@ def page(title: str, body: str, version: str = "", active: str = "", main_class:
         '<nav aria-label="Project"><h2>Project</h2><ul>'
         f'<li><a href="{GITHUB}">GitHub</a></li>'
         f'<li><a href="{GITHUB}/releases">Releases</a></li>'
-        f'<li><a href="{GITHUB}/blob/main/LICENSE.txt">License: AGPL-3.0</a></li></ul></nav>\n'
+        f'<li><a href="{GITHUB}/blob/main/LICENSE.txt">License: AGPL-3.0-or-later</a></li></ul></nav>\n'
         "</div></footer>\n"
         "</body>\n</html>\n"
     )
@@ -449,9 +449,11 @@ def build_schemas(out: pathlib.Path, version: str, root: pathlib.Path = ROOT) ->
     )
     body = (
         '<header class="page-head"><h1>JSON Schemas</h1>\n'
-        "<p>The contracts of Omnisnap's job file and bundle. Every document Omnisnap writes names "
-        "its schema in <code>$schema</code>, and each schema is published at the URL its "
-        "<code>$id</code> names. Changes are additive within a major version.</p></header>\n"
+        "<p>The contracts of Omnisnap's job file, config file and bundle. <code>host.json</code>, "
+        "<code>summary.json</code>, <code>findings.json</code> and the job file Omnisnap writes "
+        "name their schema in <code>$schema</code>; captures and progress events do not. Each "
+        "schema is published at the URL its <code>$id</code> names. Changes are additive within "
+        "a major version.</p></header>\n"
         f'<ul class="card-grid schema-cards">\n{cards}\n</ul>\n'
         f'<p class="page-note">Specification: <a href="{GITHUB}/blob/main/specs/SPEC-bundle-schema.md">SPEC-bundle-schema.md</a>.</p>'
     )

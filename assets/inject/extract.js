@@ -28,6 +28,9 @@
   const sy = window.scrollY;
   const r1 = (v) => Math.round(v * 10) / 10;
   const norm = (s) => (s || '').replace(/\s+/g, ' ').trim();
+  // Class names are split as HTML splits them, on ASCII whitespace only: a
+  // non-breaking space inside a class is part of its name (B12).
+  const normClass = (s) => (s || '').replace(/[\t\n\f\r ]+/g, ' ').trim();
   let count = 0;
   let truncated = false;
 
@@ -146,7 +149,7 @@
     if (tid) node.tid = tid;
     const role = attr(el, 'role');
     if (role) node.role = role;
-    const cls = norm(attr(el, 'class'));
+    const cls = normClass(attr(el, 'class'));
     if (cls) node.c = cls.split(' ').slice(0, 6).join(' ');
     const name = attr(el, 'aria-label') || attr(el, 'alt') || attr(el, 'title') || attr(el, 'name');
     if (name) node.n = norm(name).slice(0, 60);
@@ -185,6 +188,9 @@
     node.d = cs.display;
     if (cs.position !== 'static') node.p = cs.position;
     if (cs.visibility !== 'visible' || cs.opacity === '0') node.hid = 1;
+    // A CSS background image (url() or a gradient) is a graphic the appearance
+    // check compares, with the text over it painted out (align-specs-with-code).
+    if (/url\(|gradient\(/.test(cs.backgroundImage)) node.bg = 1;
 
     if (cw > 0 || ch > 0) {
       const ox = sw - cw;

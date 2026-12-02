@@ -1,8 +1,9 @@
 # Deploy omnisnap.org (specs/SPEC-website.md) from one release tag.
 #
-# Started by release.yml once a release's assets are verified, or by hand
-# (Actions -> Deploy the website -> Run workflow), from the newest published
-# release or a given tag. A push to main does not deploy: everything on the
+# Started by release.yml once a release's assets are verified (for a
+# candidate, only while no stable release exists), or by hand (Actions ->
+# Deploy the website -> Run workflow), from the newest stable release (the
+# newest candidate while there is none) or a given tag. A push to main does not deploy: everything on the
 # site must describe a version people can install.
 #
 # Not `on: release`: release.yml creates releases with the workflow token, and
@@ -34,7 +35,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "the release tag to deploy (empty: the newest published release)"
+        description: "the release tag to deploy (empty: the newest stable release, or the newest candidate while there is none)"
         type: string
         default: ""
 
@@ -75,11 +76,11 @@ jobs:
           set -euo pipefail
           tag=$INPUT
           if [ -z "$tag" ]; then
-            # The newest release whose assets are up, as e2e-report.yml picks
-            # it: every release so far is a prerelease, which the "latest
-            # release" endpoint leaves out.
+            # The newest stable release whose assets are up, or the newest
+            # candidate when no stable release has them (backlog B23). Drafts
+            # never count. A tag given by hand is deployed as given.
             tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" \
-              --jq '[.[] | select(any(.assets[]; .name == "SHA256SUMS"))][0].tag_name')
+              --jq '[.[] | select(.draft | not) | select(any(.assets[]; .name == "SHA256SUMS"))] | (map(select(.prerelease | not)) + .)[0].tag_name')
           fi
           if [ -z "$tag" ] || [ "$tag" = null ]; then
             echo "::error::no published release to deploy"

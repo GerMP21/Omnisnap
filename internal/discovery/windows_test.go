@@ -203,3 +203,54 @@ func TestWindowsPathSource(t *testing.T) {
 		}
 	}
 }
+
+// A browser on a network share listed in PATH is read from the share, not
+// from \server\share on the current drive (B14): the tree holds it under
+// its UNC: name, and a decoy msedge.exe where the old code wrongly looked.
+func TestWindowsPathReadsUNC(t *testing.T) {
+	fsys := winTree(`UNC:\server\share\bin\chrome.exe`, `C:\Portable\firefox.exe`, `server\share\bin\msedge.exe`)
+	got := findWindows(t, &fsys, Options{
+		Getenv:      func(k string) string { return map[string]string{"PATH": `\\server\share\bin;C:\Portable`}[k] },
+		FileVersion: func(string) string { return "157.0" },
+		Registry:    func(string) (string, bool) { return "", false },
+	})
+	if b, ok := got["chrome"]; !ok || b.Executable != `\\server\share\bin\chrome.exe` || b.Source != SourcePath {
+		t.Errorf("chrome = %+v, %v; want it from \\\\server\\share\\bin\\chrome.exe on PATH", b, ok)
+	}
+	if b := got["firefox"]; b.Executable != `C:\Portable\firefox.exe` {
+		t.Errorf("firefox = %+v; want C:\\Portable\\firefox.exe", b)
+	}
+	if b, ok := got["edge"]; ok {
+		t.Errorf("edge listed from %s: the UNC entry was read from the current drive", b.Executable)
+	}
+}
+
+func TestWinName(t *testing.T) {
+	for in, want := range map[string]string{
+		`C:\Program Files\x.exe`:        "C:/Program Files/x.exe",
+		`\\server\share\bin\chrome.exe`: "UNC:/server/share/bin/chrome.exe",
+		`//server/share/bin`:            "UNC:/server/share/bin",
+		`\\server\share`:                "UNC:/server/share",
+		`\\?\C:\x\y.exe`:                "C:/x/y.exe",
+		`\\?\UNC\server\share\x`:        "UNC:/server/share/x",
+		`\\.\pipe\x`:                    "",
+		`\\server`:                      "",
+		`\\server\`:                     "",
+		`/dir/x`:                        "/dir/x",
+		`dir\x`:                         "dir/x",
+	} {
+		if got := winName(in); got != want {
+			t.Errorf("winName(%q) = %q; want %q", in, got, want)
+		}
+	}
+}
+
+func TestIsAbsWindows(t *testing.T) {
+	for in, want := range map[string]bool{
+		`C:\x`: true, `\\server\share`: true, `//server/share`: true, `/dir`: true, `dir`: false,
+	} {
+		if got := isAbsWindows(in); got != want {
+			t.Errorf("isAbsWindows(%q) = %v; want %v", in, got, want)
+		}
+	}
+}

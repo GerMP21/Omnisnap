@@ -1,9 +1,13 @@
 package triage
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"math"
 	"os"
+	"strings"
 	"testing"
 
 	modelassets "github.com/GerMP21/Omnisnap/assets/model"
@@ -118,5 +122,23 @@ func TestModelScoreNeedsAFullVector(t *testing.T) {
 	p, err := m.Predict(x)
 	if err != nil || p < 0 || p > 1 {
 		t.Errorf("predict = %v, %v", p, err)
+	}
+}
+
+func TestModelVersion(t *testing.T) {
+	var meta struct {
+		Trained  string   `json:"trained"`
+		Features []string `json:"features"`
+	}
+	if err := json.Unmarshal(modelassets.Meta, &meta); err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(modelassets.GBDT)
+	want := fmt.Sprintf("trained %s, %d features, gbdt.json sha256 %s", meta.Trained, len(meta.Features), hex.EncodeToString(sum[:])[:12])
+	if got := ModelVersion(); got != want {
+		t.Errorf("ModelVersion() = %q; want %q", got, want)
+	}
+	if !strings.HasPrefix(ModelVersion(), "trained 2026-11-19, 82 features, gbdt.json sha256 ") {
+		t.Errorf("ModelVersion() = %q; the shipped model is trained 2026-11-19 with 82 features", ModelVersion())
 	}
 }

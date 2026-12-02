@@ -10,11 +10,22 @@
 # (the `pick` job below says which). Every release run calls it (release.yml,
 # job e2e-report) with the tag, after the release's assets are up, and npm and
 # PyPI wait for it. It used to listen for `release` events, which never fire
-# for a release created with the workflow's own token. report.yml has no allow-small-pages input, so the
-# 50-element bot-wall rule applies: 03-overflow (82 elements) is captured and
-# its planted finding `table#target` must reach the comment; 01-card-width
-# (47 elements) is rejected on every host, which keeps the comment's "Not
-# checked" path covered too. e2e-action.yml still runs the full planted assertions.
+# for a release created with the workflow's own token.
+#
+# report.yml has no allow-small-pages input, so the bot-wall rule applies:
+# under 50 elements with an empty or challenge title (SPEC-capture.md).
+# bot-wall.html (about 20 elements, titled "Just a moment...") is rejected on
+# every host, which keeps the comment's "Not checked" path covered; since
+# v0.3.0-rc.1, 01-card-width (47 elements, titled "01-card-width") is compared
+# with a small-page warning, where earlier releases rejected it. A pull
+# request's run uses the newest published binary, which may still have the
+# old rule, so nothing below asserts 01-card-width either way. 03-overflow
+# (82 elements) is compared everywhere. So the assert job requires, for each
+# of Linux, Windows and macOS, a successful capture of 03-overflow (backlog B8:
+# e2e-action.yml serves no pages on Windows on purpose, so without this a
+# release asset that captures nothing on one OS passed both self-tests), and
+# its planted finding `table#target` in the comment, and bot-wall.html in Not
+# checked. e2e-action.yml still runs the full planted assertions.
 name: Report workflow self-test
 
 on:
@@ -91,6 +102,7 @@ jobs:
       pages: |
         http://127.0.0.1:8099/01-card-width.html
         http://127.0.0.1:8099/03-overflow.html
+        http://127.0.0.1:8099/bot-wall.html
       runs: "1"
       # Not the default `omnisnap`: the release run also holds the website
       # demo's report.yml artifacts, and names are unique per run.
@@ -131,3 +143,49 @@ jobs:
           hosts=$(python3 -c 'import json; print(len(json.load(open("merged/summary.json"))["hosts"]))')
           echo "hosts in the merged report: $hosts"
           [ "$hosts" -eq 3 ]
+      # Backlog B8: a host reaches the merge even when every capture in it
+      # failed, and table#target needs only one host. So each OS must have
+      # compared 03-overflow itself: `ok` or `diverged` means both captures
+      # exist (summary.schema.json, result.status).
+      - name: Every OS captured 03-overflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - merged/summary.json <<'PY'
+          import json, sys
+          results = json.load(open(sys.argv[1]))["results"]
+          bad = 0
+          for os_ in ("linux", "windows", "darwin"):
+              statuses = [r["status"] for r in results
+                          if r["host"]["os"] == os_ and r["page"]["url"].endswith("/03-overflow.html")]
+              if any(s in ("ok", "diverged") for s in statuses):
+                  print(f"{os_}: 03-overflow.html captured ({', '.join(statuses)})")
+                  continue
+              print(f"::error::{os_} has no successful capture of 03-overflow.html "
+                    f"(results: {', '.join(statuses) or 'none'})")
+              bad += 1
+          sys.exit(1 if bad else 0)
+          PY
+      # Settle-public-surface-questions, task 7.3: the bot-wall rule rejects
+      # the challenge page on every host, and the comment lists it in Not
+      # checked. Its results say `failed` ("capture failed") until backlog B29
+      # makes them `unreachable`, so either is accepted; compared is not.
+      - name: Every OS rejected bot-wall.html, and the comment says so
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -E '^\| [^|]+ \| 127\.0\.0\.1-8099-bot-wall\.html \| (capture failed|page could not be loaded)' merged/comment.md
+          python3 - merged/summary.json <<'PY'
+          import json, sys
+          results = json.load(open(sys.argv[1]))["results"]
+          bad = 0
+          for os_ in ("linux", "windows", "darwin"):
+              statuses = sorted({r["status"] for r in results
+                                 if r["host"]["os"] == os_ and r["page"]["url"].endswith("/bot-wall.html")})
+              if statuses and set(statuses) <= {"failed", "unreachable"}:
+                  print(f"{os_}: bot-wall.html not compared ({', '.join(statuses)})")
+                  continue
+              print(f"::error::{os_}: bot-wall.html is {', '.join(statuses) or 'missing'}; want it rejected as a bot wall")
+              bad += 1
+          sys.exit(1 if bad else 0)
+          PY

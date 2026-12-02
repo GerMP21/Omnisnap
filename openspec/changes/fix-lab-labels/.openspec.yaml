@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-11-29
+goal: "Backlog B15 and B20: lab labels key shadow-tree causes correctly and
+  ineffective mutants are counted, not exported with the uniform label"

@@ -29,19 +29,31 @@ be verified and fixed.
 ## Before you start
 
 - Search existing issues, pull requests and Discussions to avoid duplicates.
-- Check the planned work. What you have in mind may already be there:
-  - [`tasks/plan.md`](tasks/plan.md) records the architecture decisions and the
-    phase/risk order; [`tasks/todo.md`](tasks/todo.md) is the task list, with
-    acceptance criteria and verification steps per task.
-  - [`specs/`](specs/CAPABILITY-MAP.md) holds the 18 module specs and the shared
+- Check the known problems and the planned work. What you have in mind may
+  already be there:
+  - [`tasks/backlog.md`](tasks/backlog.md) lists the problems nobody has
+    planned yet, each with its evidence and success criteria. An item's
+    **Status** line says whether it was picked up and by which change.
+  - [`openspec/changes/`](openspec/changes/) holds the planned work: one
+    OpenSpec change per piece of work, with its proposal, design and task
+    list. Finished changes move to `openspec/changes/archive/`.
+  - [`specs/`](specs/CAPABILITY-MAP.md) holds the 18 module specs
+    (`SPEC-<id>.md`), the capability map that lists them, and the shared
     [conventions](specs/CONVENTIONS.md). Anything that contradicts a spec needs
     that spec changed in the same contribution.
-  - [`docs/status-2026-11-19.md`](docs/status-2026-11-19.md) says what is
-    verified, what still needs a runner, a crawl or a registry, and which
-    known limitations are deliberate.
+  - The **Status** note at the top of the [README](README.md) says what is
+    verified now and where the open items are.
+  - [`tasks/plan.md`](tasks/plan.md) (the original plan, written as v1, whose
+    M2 ships as 0.3.0; with the 2026-11-08 one-pager) and
+    [`tasks/todo.md`](tasks/todo.md) (its closed task record) are history:
+    they explain why things are the way they are, but new work is not added
+    to them.
+  - [`docs/status-2026-11-19.md`](docs/status-2026-11-19.md) is a dated
+    implementation report, frozen as written on 2026-11-19. It is not updated;
+    for what is verified today, use the README's Status note.
 
   If it's already covered, there's no need to post. If it's related but not
-  fully covered, mention the task or spec by name.
+  fully covered, mention the backlog item, change or spec by name.
 - [`docs/quickstart.md`](docs/quickstart.md) covers building, running against a
   local site, and the job file. Some surprises are documented behaviour.
 - For any change that isn't small, start a discussion first, so your effort
@@ -73,8 +85,9 @@ Pull requests that don't meet them may be sent back for changes or closed.
    why in the pull request.
 6. **Documentation is updated.** Update the README when users see the change,
    `docs/quickstart.md` when the commands or the job file change, the module
-   spec when the design changes, and `docs/status-2026-11-19.md` when what is
-   verified changes. All in the same pull request.
+   spec when the design changes, and the README's Status note when what is
+   verified changes. All in the same pull request. `docs/status-2026-11-19.md`
+   is a frozen, dated report: don't edit it.
 7. **The developer wiki follows the code.** The pages in
    [`docs/internals/`](docs/internals/Home.md) explain how every part works.
    A change updates, in the same pull request, every page that describes what
@@ -93,41 +106,36 @@ Pull requests that don't meet them may be sent back for changes or closed.
 
 ## Rules the codebase lives by
 
-- **Standard library first.** Allowed without asking: `golang.org/x/sys`
-  (Windows Job Objects, registry), `github.com/coder/websocket` (CDP/BiDi
-  transport) and `github.com/dmitryikh/leaves` (tree model). Anything else is a
-  discussion before it is a dependency, and it needs a license compatible with
-  the AGPL v3: Apache-2.0, MIT, BSD and ISC are; GPL-2.0-only is not.
-- **The injected JavaScript is pinned.** `assets/inject/stabilize.js`,
-  `extract.js` and `probes.js` are byte-identical to the spike's copies, and a
-  test compares their hashes against a manifest. Change them only through a
-  reviewed change that updates the spike too; `mutate.js` is lab-only and must
-  never be reachable from `cmd/omnisnap`.
-- **The schema is the contract.** The JSON Schemas in `schema/` are the source
-  of truth, Go types are checked against them, and their `$id`s are published at
-  `https://omnisnap.org/schema/`. Changes are additive; a breaking change needs
-  a new major version, not an edit to `1.json`.
-- **Every threshold has evidence.** Numbers that came from the spike (tolerances,
-  limits, costs) are named constants with a comment pointing at the measurement.
-  Don't tune a threshold to make one page pass: say which pages it was checked
-  against and what the false-positive and false-negative effect is.
-- **Report, don't block.** The GitHub Action is report-only: it must not fail a
-  build (see `specs/SPEC-ci-action.md`). A pass/fail mode is deferred until
-  report mode has produced noise data on real projects; a contribution doesn't
-  enable it.
-- **Nothing leaves the machine.** Captures, bundles and reports stay in the
-  output directory and the OS temp directory. Never use a user's real browser
-  profile, never download an engine or model without an explicit command, and
-  never commit third-party page content outside `testdata/` fixtures the
-  project owns.
-- **Clean up.** Every process and temporary profile a test starts must be gone
-  when it finishes; `go test -race ./...` is required before committing
-  anything that touches concurrency.
-- **The vendored skills are tooling, not code.** `.agents/skills/` and
-  `.claude/skills/` are third-party development aids pinned in
-  `skills-lock.json`; their licenses are in
-  [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Don't edit them by hand, and
-  don't let them override the rules above.
+The engineering rules are written once, in
+[`specs/CONVENTIONS.md`](specs/CONVENTIONS.md), and every module spec inherits
+them. In short:
+
+- **Standard library first.** Three modules are allowed without asking;
+  anything else is a discussion first and needs an AGPL-compatible license
+  ([Dependencies](specs/CONVENTIONS.md#dependencies)).
+- **The injected JavaScript is pinned** to the spike's copies by hash
+  ([Ground rules](specs/CONVENTIONS.md#ground-rules)).
+- **The schema is the contract**, and changes to it are additive
+  ([Ground rules](specs/CONVENTIONS.md#ground-rules),
+  [Versioning](specs/CONVENTIONS.md#versioning)).
+- **Every threshold has evidence**: a named constant pointing at the
+  measurement ([Ground rules](specs/CONVENTIONS.md#ground-rules)).
+- **Report, don't block.** The GitHub Action never fails a build
+  ([Ground rules](specs/CONVENTIONS.md#ground-rules)).
+- **Nothing leaves the machine**: no real profiles, no unasked downloads, no
+  third-party content outside owned fixtures
+  ([Ground rules](specs/CONVENTIONS.md#ground-rules),
+  [Boundaries](specs/CONVENTIONS.md#boundaries)).
+- **Clean up** every process and temporary profile; run the race detector on
+  concurrency changes ([Ground rules](specs/CONVENTIONS.md#ground-rules)).
+- **The vendored skills are tooling, not code.** The agent skills are
+  third-party development aids, kept once in `.agents/skills/`; each entry in
+  `.claude/skills/` is a symlink to its copy there. `skills-lock.json` pins
+  the addyosmani/agent-skills set (source commit and hash); the `openspec-*`
+  skills are installed by the OpenSpec CLI. Their licenses are in
+  [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Don't edit them by hand,
+  and don't let them override the rules above. The rules agents follow in this
+  repository are in [`AGENTS.md`](AGENTS.md); `CLAUDE.md` imports it.
 
 ## Build and test
 
@@ -145,13 +153,13 @@ You need:
 |---|---|
 | Build | `go build -o bin/omnisnap ./cmd/omnisnap` |
 | Unit tests (no browsers, no network) | `go test ./...` |
-| Race detector | `go test -race ./...` |
-| Lint | `golangci-lint run ./...` |
+| Race detector (before every commit that touches concurrency) | `go test -race ./...` |
+| Lint (`.golangci.yml`: errcheck, govet, ineffassign, staticcheck, unused, revive; gofmt and goimports) | `golangci-lint run ./...` |
 | Planted fixtures match the spike | `node spikes/layout-diff/tools/export-planted.mjs --check` |
 | Driver conformance (one suite, every installed engine family) | `go test -tags browsers ./internal/drivers/... -run Conformance -count=1` |
 | Integration (real engines) | `go test -tags browsers ./internal/...` |
 | End-to-end (the planted suite through the binary) | `go test -tags e2e ./test/e2e/...` |
-| Ground-truth tooling | `go run ./cmd/omnisnap-lab` (`serve`, `sites`, `crawl`, `mutate`, `diff`, `dataset`) |
+| Ground-truth tooling | `go run ./cmd/omnisnap-lab` (`version`, `serve`, `sites`, `crawl`, `fingerprints`, which writes the shipped `assets/model/fingerprints.json`, `mutate`, `diff`, `dataset`) |
 | Lane costs and wall time | `OMNISNAP_COST=1` on the capture tests that measure them |
 
 Notes on the environment-specific lanes:
@@ -160,12 +168,15 @@ Notes on the environment-specific lanes:
   (`webkitgtk-webdriver` + `libwebkitgtk-6.0-4`, previously
   `webkit2gtk-driver`), and the conformance lane runs them under a private
   Weston display. The WPE port (`OMNISNAP_WEBKIT=wpe`) is the cheaper headless
-  alternative. See `specs/SPEC-capture-webkit-viewport.md`.
+  alternative. Without a private display WebKitGTK may get a smaller window;
+  it is captured at that size with a note and still compared (item B19 in
+  [`tasks/backlog.md`](tasks/backlog.md), closed as won't do on 2026-11-29).
 - **`OMNISNAP_NO_SANDBOX=1`** exists because Ubuntu 24.04+ denies unprivileged
   user namespaces. Chrome's sandbox crashes before DevTools opens, and
   WebKitGTK's bubblewrap sandbox fails with `bwrap: Creating new namespace
   failed`, which the driver reports only as a session that ended without a
-  reply. The switch drops Chrome's `--no-sandbox` and sets
+  reply. The switch adds `--no-sandbox` and `--disable-dev-shm-usage` to every
+Blink browser's flags and sets
   `WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1` for the WebKit lanes. CI sets it
   on Linux; the product never sets it.
 - **Golden geometry** for Blink and Gecko is asserted to 0.1 px for boxes and
@@ -176,46 +187,88 @@ Notes on the environment-specific lanes:
   `bin/omnisnap check-fonts` reports what the machine has before you conclude
   that a diff is an engine difference.
 
-CI runs, on every pull request and on `main`:
+CI (`ci.yml`) runs on every pull request and on pushes to `main`:
 
 | Job | Runners | What |
 |---|---|---|
-| `test` | Ubuntu, Windows | build, `omnisnap version`, `go test ./...`, planted-fixture check (Linux), lint |
-| `driver conformance` | Ubuntu, Windows | `go test -tags browsers ./internal/drivers/... -run Conformance`, and the viewer render on Linux |
-| `packages` | Ubuntu, Windows | the npm and PyPI wrappers in a fresh project, tarball and wheel size |
+| `test` | Ubuntu, Windows, macOS | build, `omnisnap version`, `go test ./...`, planted-fixture check (Linux), website build tests (`python3 -m unittest discover tools/site`, Linux), lint (golangci-lint v2.15.0) |
+| `planted gates` | Ubuntu | `go test -tags e2e ./test/e2e/... -run Planted`: the ground-truth gates through Chrome and Firefox |
+| `driver conformance` | Ubuntu, Windows, macOS | discovery on the runner, then `go test -tags browsers ./internal/drivers/... -run Conformance` (Blink, Gecko and WebKitGTK on Linux; Blink and Gecko on Windows; Blink, Gecko and Safari on macOS); the viewer render and the out-of-memory score on Linux; process cleanup (Job Objects), install fixtures and Edge's tracker blocking on Windows |
+| `packages` | Ubuntu, Windows, macOS | the npm and PyPI wrappers in a fresh project, tarball and wheel size (under 15 MB), and each wrapper as published running the planted suite |
 
-macOS is not in the matrix: hosted macOS runners are billed at roughly ten
-times the Linux rate. Safari is covered by the manual `safari-smoke.yml`
-workflow. A pull request from a fork may wait for the maintainer's approval
-before CI starts, and the schema deploy (`deploy.yml`) only runs on `main`, so
-it may be skipped on your pull request.
+Other workflows that can run on a pull request:
+
+| Workflow | Runners | When |
+|---|---|---|
+| `walkthrough.yml` | Ubuntu, Windows, macOS | every pull request and push to `main`, or by hand: the README's commands from a fresh build to a report |
+| `install.yml` (Install (network)) | Ubuntu, Windows | pull requests that touch `internal/install/`, `internal/discovery/` or the workflow, Mondays at 04:17 UTC, or by hand: downloads Mozilla's real Firefox ESR |
+| `e2e-report.yml` | Ubuntu, Windows, macOS (through `report.yml`) | pull requests that touch `report.yml`, `e2e-report.yml` or `action/`; it uses a published release's binary |
+
+The rest run on a tag, on `main`, or by hand. `release.yml` runs on a `v*`
+tag: it calls `e2e-action.yml` (the composite action on Ubuntu, Windows and
+macOS) and `e2e-report.yml`, and npm and PyPI publish only after both pass; it
+also calls `deploy.yml` (omnisnap.org and the schemas), which the packages do
+not wait for. `safari-smoke.yml` is manual only, on macOS. `wiki.yml`
+publishes `docs/internals/` when it changes on `main`. `report.yml` and
+`report-comment.yml` are reusable workflows for projects that use Omnisnap;
+they run only when another workflow calls them (`deploy.yml` and
+`e2e-report.yml` call `report.yml`).
+
+macOS has been in the CI matrix since 2026-11-19, when the account got the
+runners. Before that it was left out because hosted macOS runners are billed at
+roughly ten times the Linux rate, and Safari was covered only by the manual
+`safari-smoke.yml`. `install.yml` still runs on Linux and Windows only. A pull
+request from a fork may wait for the maintainer's approval before CI starts.
+The website and schema deploy (`deploy.yml`) never runs on a pull request or a
+push to `main`: only a release run or a manual run deploys.
 
 ## Planning significant changes
 
 Omnisnap is built spec-first: the design comes before the code, and the
 specification is a reviewed artifact, not a comment in a pull request.
 
+Planned work lives in one place: its OpenSpec change under
+[`openspec/changes/`](openspec/changes/). A problem that nobody has planned yet
+is an item in [`tasks/backlog.md`](tasks/backlog.md). `tasks/plan.md` and
+`tasks/todo.md` are the record of the original plan (written as v1; its M2
+ships as 0.3.0) and don't take new work.
+
 1. **Discuss first.** Describe the problem, who it affects, what already exists
    in the codebase, and the alternatives you considered. A feature proposal can
    follow once the idea has a shape.
-2. **Amend the design of record.** Update the module spec in
-   `specs/SPEC-<id>.md` (or add one and register it in
-   [`specs/CAPABILITY-MAP.md`](specs/CAPABILITY-MAP.md)), and add the work to
-   [`tasks/todo.md`](tasks/todo.md) with acceptance criteria and a verification
-   step per criterion. Decisions that change the architecture or the risk order
-   go in [`tasks/plan.md`](tasks/plan.md).
-3. **Get feedback on the plan before implementing it**, as a draft pull request
+2. **Record the problem.** If it isn't planned yet, it becomes a backlog item:
+   the problem, its evidence and the success criteria it has to meet, not a
+   design.
+3. **Propose a change.** Create `openspec/changes/<change-id>/` with the
+   `openspec-propose` skill or the `openspec` CLI (`openspec new change
+   <change-id>`, then `openspec validate <change-id>`). It holds
+   `proposal.md` (why, and what changes), `design.md` (the decisions, the
+   alternatives and their consequences) and `tasks.md` (the tasks, each with
+   acceptance criteria and a verification step). The change also amends the
+   design of record: the module spec in `specs/SPEC-<id>.md` (or a new one,
+   registered in [`specs/CAPABILITY-MAP.md`](specs/CAPABILITY-MAP.md)). When it
+   starts from a backlog item, that item's **Status** line points at the
+   change.
+4. **Get feedback on the plan before implementing it**, as a draft pull request
    that contains only the planning artifacts. Reviewing a plan takes minutes;
    discovering after weeks of work that an implementation went in the wrong
    direction costs everyone far more.
-4. **Implement against the approved plan.** Tick a task's boxes only when they
-   are verified, record the before and after numbers where the task asks for
+5. **Implement against the approved plan**, with the `openspec-apply-change`
+   skill or by hand. Tick a task in the change's `tasks.md` only when it is
+   verified, record the before and after numbers where the task asks for
    them, and note in the spec wherever the implementation differs from the
    design.
+6. **Archive the change** when every task is done (`openspec-archive-change`
+   skill, or `openspec archive <change-id>`). It moves to
+   `openspec/changes/archive/<date>-<change-id>/`, and the backlog item's
+   Status line says it is done.
+
+A design decision, including one that changes the architecture or the risk
+order, is written in the change's `design.md`, and the maintainer records it as
+a decision in the project's work journal (History).
 
 Small fixes, such as typos, documentation tweaks or contained bug fixes, don't
-need a planning artifact. The `openspec/` directory is initialized but unused;
-the planning artifacts above are the ones that count.
+need a planning artifact.
 
 ## Submitting a pull request
 
@@ -245,9 +298,11 @@ git rebase upstream/main
 
 Write the subject line in the imperative mood ("Add", "Fix", not "Added" or
 "Fixes"), in sentence case, without a trailing period, and under 72
-characters. If the commit implements a task, add its number:
+characters. If the commit implements a task, name it: an OpenSpec task by its
+change and number, a task of the original plan in `tasks/todo.md` by its number:
 
 ```
+release-v0-2-0 3.9: record PR #26's CI result
 Fix the ink crop on clipped overflow boxes (Task 49)
 Warm Brave and Edge profiles before capture (Task 65)
 ```
@@ -293,12 +348,10 @@ person can make.
 
 ### Code style
 
-`gofmt` and `goimports` (CI checks both), lowercase package names matching the
-module id without dashes, `context.Context` first on anything that does I/O,
-errors wrapped with `%w` and naming the module, JSON field names from the
-schema and never ad hoc. Follow the existing style of the code you're
-changing, and don't reformat code unrelated to your change: it hides the real
-change in the diff and makes review slower.
+`gofmt` and `goimports`, errors wrapped with `%w` and naming the module, JSON
+field names from the schema, and no reformatting of code your change doesn't
+touch. The full rules, with an example, are in
+[`specs/CONVENTIONS.md`, "Code style"](specs/CONVENTIONS.md#code-style).
 
 ### Dependencies
 
@@ -311,9 +364,10 @@ Add new dependencies only when they're genuinely needed. For each one:
   name. AI tools sometimes suggest packages that don't exist, and malicious
   packages are sometimes published under those names.
 - Confirm that its license is compatible with the GNU Affero General Public
-  License v3 (Apache-2.0, MIT, BSD and ISC are; GPL-2.0-only is not), and add it
-  to [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) if it is vendored or
-  shipped.
+  License v3 (Apache-2.0, MIT, BSD and ISC are; GPL-2.0-only is not; see
+  [`specs/CONVENTIONS.md`, "Dependencies"](specs/CONVENTIONS.md#dependencies)),
+  and add it to [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) if it is
+  vendored or shipped.
 - Commit the lockfile changes along with it (`go.sum`; if you add a JavaScript
   dependency to a wrapper, commit its `package-lock.json` too).
 
@@ -322,8 +376,9 @@ Add new dependencies only when they're genuinely needed. For each one:
 The schemas, the CLI flags and the job file are contracts. If your change
 breaks any of them, or changes an existing report's meaning:
 
-- Discuss it before implementing it, and read the versioning rule in
-  `specs/SPEC-bundle-schema.md`.
+- Discuss it before implementing it, and read the versioning rules in
+  `specs/SPEC-bundle-schema.md` and
+  [`specs/CONVENTIONS.md`, "Versioning"](specs/CONVENTIONS.md#versioning).
 - Bump the schema major version rather than editing a published `1.json`.
 - Say so explicitly in the commit body and in the pull request, explaining who
   is affected and how to migrate.
@@ -415,7 +470,8 @@ without review.
 Omnisnap is released under the
 [GNU Affero General Public License v3](LICENSE.txt), or (at your option) any
 later version. By contributing, you agree that your contributions will be
-licensed under the same terms. The vendored agent skills keep their own licenses, listed in
+licensed under the same terms. The Go modules linked into the binary, the
+website's fonts and the vendored agent skills keep their own licenses, listed in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 Running Omnisnap, auditing a site with it, or using the GitHub Action does not

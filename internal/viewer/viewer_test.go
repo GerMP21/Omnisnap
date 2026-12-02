@@ -271,3 +271,17 @@ func largeSummary(n int) schema.Summary {
 	}
 	return s
 }
+
+// settle-public-surface-questions group 9: a result's viewport reaches the
+// report's data, and the app shows it next to the URL (in Chrome:
+// TestRenderInChrome).
+func TestViewportReachesTheReport(t *testing.T) {
+	s := fixture(t)
+	s.Results[0].Viewport = &schema.Viewport{Width: 390, Height: 844, DeviceScaleFactor: 3}
+	html := render(t, s)
+	for _, want := range []string{`"viewport":{"width":390,"height":844,"deviceScaleFactor":3}`, "viewportText(r.viewport)"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("report missing %q", want)
+		}
+	}
+}

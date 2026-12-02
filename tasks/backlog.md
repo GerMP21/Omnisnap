@@ -2,11 +2,17 @@
 
 Improvements that are worth doing but are not planned yet. An item here is a
 problem with its evidence and the success criteria it would have to meet, not
-a design. When an item is picked up, it gets a task in [todo.md](todo.md)
-(with acceptance criteria and verification), and a spec change if it changes a
-contract.
+a design. When an item is picked up, it gets an OpenSpec change under
+[openspec/changes/](../openspec/changes/), whose tasks carry the acceptance
+criteria, the verification and the record. The item's **Status** line then
+gives the current state and points at that change and task instead of
+repeating them. Planned work is tracked only in its change;
+[todo.md](todo.md) is the closed record of the v1 plan (owner's call, History
+ZANZIBAR-88, 2026-11-28). Items B1 to B6 were picked up before that rule, and
+B1's record is still todo.md's Task 90. Item numbers are never reused or
+changed.
 
-Plan: [plan.md](plan.md) · Tasks: [todo.md](todo.md) · Specs: [specs/](../specs/CAPABILITY-MAP.md)
+Plan: [plan.md](plan.md) · Changes: [openspec/changes/](../openspec/changes/) · Tasks (closed record): [todo.md](todo.md) · Specs: [specs/](../specs/CAPABILITY-MAP.md)
 
 ---
 
@@ -126,7 +132,7 @@ can become their own items:
 
 ## B2: Selectors count only captured siblings, so they can name the wrong element
 
-**Status:** done (2026-11-26), OpenSpec change `fix-selector-sibling-index` and Task 91 in [todo.md](todo.md); ships in `v0.2.0`. Release review (2026-11-26): elements inside an open shadow root are now named by their shadow host (capture field `sr`), since a selector through a shadow child selected the host's light child; it passes on every CI engine, Safari included (run 45921898862). The capture records each element's DOM position (`nt`, on every child of a shadow host too), selectors are escaped CSS, and the DOM audit uses the same builder. Verified on every CI engine, Safari included (runs 45851219534, 45860966006), by every planted cause's selector resolving in the browser, and on synaptech-site's live `/work`: its first visible card is `div.project-card:nth-of-type(2)`.
+**Status:** done in code (2026-11-26), OpenSpec change [`fix-selector-sibling-index`](../openspec/changes/archive/2026-11-29-fix-selector-sibling-index/tasks.md) (the record: tasks 2.3, 2.5, 5.1 and 5.2); closes with the `v0.3.0` tag (`release-v0-3-0` task 4.5).
 
 ### Problem
 
@@ -189,153 +195,39 @@ project), and the comment reported:
 
 ---
 
-## B3: Leave the release candidates with `v0.2.0`, not `v0.1.0` or `v1`
+## B3: Leave the release candidates with `v0.3.0`, not `v0.1.0`, `v0.2.0` or `v1`
 
-**Status:** in progress, OpenSpec change `openspec/changes/release-v0-2-0` (2026-11-25). The owner's call that day: the release that leaves the candidates is the stable **`v0.2.0`**, cut through one candidate, `v0.2.0-rc.1` (Task 95 in [todo.md](todo.md)). It is not `v0.1.0` (B2 and B6 change what the `0.1.0` candidates previewed) and not `v1`, whose criteria are undecided (Open questions). The 0.x promise is written in `specs/CONVENTIONS.md`, "Versioning".
+**Status:** in progress, OpenSpec change [`release-v0-3-0`](../openspec/changes/release-v0-3-0/tasks.md) (since 2026-11-25). The owner's call that day: the release that leaves the candidates is the stable `v0.2.0`, not `v0.1.0` and not `v1`. It was planned through one candidate, `v0.2.0-rc.1`; it took five, and `v0.2.0-rc.5` was released on 2026-11-28 (change tasks 3.3 to 3.9). The owner's call on 2026-11-30: **no `v0.2.0` stable**; the documentation audit's changes go into `v0.3.0-rc.1`, and the stable is **`v0.3.0`**, cut from that candidate (or from `v0.3.0-rc.2` if rc.1 needs a fix). The change was renamed from `release-v0-2-0`. Left: the candidate (tasks 3.10 and 3.11) and the stable (tasks 4.1 to 4.5). B2, B4, B5 and B6 close with the `v0.3.0` tag.
 
 ### Problem
 
-Every release so far is a candidate (`v0.1.0-rc.1` to `v0.1.0-rc.7`). A
-candidate costs users something on each channel:
+Every release until then was a candidate (`v0.1.0-rc.1` to `v0.1.0-rc.7`),
+and a candidate costs users something on each channel: `pip install
+omnisnap` skips pre-releases, so the README and the PyPI README have to say
+`--pre`; `npm i omnisnap` saves the exact pre-release range, and a stale
+`next` dist-tag pointed at `0.1.0-rc.6`; consumers pin
+`report.yml@v0.1.0-rc.7`, a tag the project has said it will supersede.
 
-- PyPI: `pip install omnisnap` skips pre-releases, so the README and the
-  PyPI README have to say `pip install --pre omnisnap`
-  (`packages/pypi/README.md`).
-- npm: an rc on `latest` installs, but `npm i omnisnap` saves the exact
-  pre-release range, and a stale `next` dist-tag still points at
-  `0.1.0-rc.6` from the old manual flow (2026-11-25: every one of the six
-  packages has `latest: 0.1.0-rc.7`, `next: 0.1.0-rc.6`).
-- The Action: consumers pin `report.yml@v0.1.0-rc.7`, a tag the project has
-  said it will supersede.
+### Where the rest is
 
-The reasons the first release was a candidate (the Safari lane, the crawl and
-the model's role, `specs/SPEC-ci-action.md` 2026-11-18) are all settled:
-Safari runs unattended on `macos-latest` and passes driver conformance
-(Tasks 2 and 23); the crawl ran on 457 pages; the model ranks and the rules
-set the tier (Task 76). Every checkpoint in [todo.md](todo.md) up to
-Checkpoint I is ticked, and main's CI, Walkthrough and Release are green
-(2026-11-25). What still stands in the way is listed under "Before
-`v0.2.0-rc.1`".
-
-### Why `v0.2.0`, and why not `v1`
-
-A `0.x` version is a final release that still promises little. Under SemVer
-and Go's module rules a `v0` major makes no compatibility promise, and npm's
-caret treats the minor as the breaking digit below `1.0.0`: `^0.2.0` takes
-`0.2.x` patches and never `0.3.0`. So a user who installs `0.2.0` is protected
-from the next breaking change, and the project can still make one, in
-`0.3.0`.
-
-The jump from the `0.1.0` candidates to `0.2.0` says that this is not the
-`0.1.0` they previewed: B2 changes the selector text in every report and
-comment, and B6 adds a public flag. Nothing is ever published as `0.1.0`; the
-`v0.1.0-rc.*` tags and the `go.mod` retractions stay as they are.
-
-The promise (README status block, `specs/CONVENTIONS.md` "Versioning"):
-
-- `0.2.x` patches fix bugs and never change the CLI's flags or exit codes,
-  the bundle schemas, the `--json` progress events, the Action and
-  `report.yml` inputs, or the npm and PyPI APIs.
-- A minor (`0.3.0`) may change any of them, and its release notes say what
-  changed and how to move (`docs/release-notes/<tag>.md`, which `release.yml`
-  puts ahead of the generated notes).
-- The schema URLs (`/schema/<name>/<major>.json`) keep their own major: a
-  breaking schema change is a new `<major>`, not an edit of the old file.
-
-### Before `v0.2.0-rc.1` (blocking)
-
-The four changes merged on `main`:
-
-1. **B4** (`fix-windows-firefox-install`): `omnisnap install firefox` fails on
-   Windows. A final release must not ship a documented command that does not
-   work on one of its three systems.
-2. **B5** (`run-self-tests-on-release`): the release self-tests never ran on a
-   release. `v0.2.0` is the release most people will pin, and nothing tested
-   `report.yml@<tag>` with the tag's own binary before consumers did.
-3. **B2** (`fix-selector-sibling-index`): selectors that can name the wrong
-   element. It changes the selector text, so it goes in before the promise.
-4. **B6** (`cap-live-browsers`): every browser stays open for the whole job.
-   It adds `--max-browsers`.
-
-Then `v0.2.0-rc.1`, to see the Windows install and the release self-tests
-green on the runners, and `v0.2.0` from the same code plus the version bump.
-A red candidate is fixed on `main` and becomes `-rc.2`; its tag is never
-moved.
-
-### At `v0.2.0` (the release itself)
-
-The tooling already handles a tag without a dash (checked 2026-11-25):
-`release.yml` passes `--prerelease` only for a dashed tag;
-`tools/release`'s `packageVersions` and `tools/site/build.py`'s `versions`
-turn `v0.2.0` into `0.2.0` for both npm and PyPI; the packages job publishes
-with `--tag latest`; `deploy.yml` and `e2e-report.yml` pick the newest release
-with `SHA256SUMS`, prereleases or not. What changes is the wording:
-
-- Bump every version file to `0.2.0` (Release-Process step 1; the `--stage`
-  check refuses the tag otherwise).
-- `README.md`: the status block becomes the `0.x` promise above; drop `--pre`
-  from the pip line and the "pip skips release candidates" sentence; the
-  milestone table's "**M2 = v1**" row and "`v1` waits for the weekly network
-  job and a stable public surface" no longer hold (M2 shipped as `0.2.0`).
-- `packages/pypi/README.md`: drop `--pre` and its sentence.
-- `specs/SPEC-ci-action.md` decision log: record the decision (stable
-  `0.2.0`, not `0.1.0`, not `v1`) and the reasons.
-- `docs/release-notes/v0.2.0.md`: the move from `0.1.0-rc.*` (the selector
-  change, the browser cap, the Windows install fix).
-- `docs/status-2026-11-19.md` is a dated report and stays as it is.
-
-### Housekeeping (any time before `v0.2.0`)
-
-- Remove the stale `next` dist-tag on the six npm packages, by hand with the
-  owner's login (the trusted publisher has no dist-tag permission by
-  design):
-  `for p in omnisnap @omnisnap/linux-x64 @omnisnap/linux-arm64 @omnisnap/darwin-x64 @omnisnap/darwin-arm64 @omnisnap/win32-x64; do npm dist-tag rm "$p" next; done`.
-- Archive the OpenSpec changes `add-developer-wiki` and `add-omnisnap-website`
-  (done 2026-11-25).
-
-### After `v0.2.0`, in `0.3.0` (not blocking)
-
-- **B7**, the spec questions that would change a public schema or flag.
-
-### Success criteria (proposed)
-
-- `pip install omnisnap` (no `--pre`) and `npm i omnisnap` install `0.2.0` on
-  Linux, Windows and macOS, and `omnisnap version` prints `v0.2.0`.
-- The GitHub release `v0.2.0` is not marked as a prerelease and is GitHub's
-  "Latest".
-- `npm view omnisnap dist-tags` shows only `latest: '0.2.0'`.
-- `omnisnap.org` names `v0.2.0` (deployed by the release).
-- The release run, the release self-tests (B5) and "Install (network)" on
-  Linux and Windows (B4) are green for the candidate, and the release run for
-  the stable tag.
-- The README states the `0.x` promise, and no user-facing doc says `--pre`.
-
-### Boundaries
-
-- **Always:** cut the stable from code that already passed as a candidate;
-  keep the `go.mod` retractions.
-- **Ask first:** calling anything `v1`; changing a public surface in a
-  `0.2.x` patch.
-- **Never:** move or reuse a tag (the Go module proxy caches them); publish
-  `0.2.0` to npm or PyPI by hand outside the release workflow.
-
-### Open questions
-
-- What makes `v1`? Candidates to choose from, not decided: a stretch of
-  `0.x` minors without a breaking change; real consumers beyond the owner's
-  own sites; B7's questions answered; specific features (iframes, more than
-  one viewport, a resizable WebKitGTK, see the specs' open questions). When
-  it is decided, it goes into [todo.md](todo.md) as a checkpoint with
-  criteria, so `v1` is not decided by feel.
-- Should `report.yml` consumers be told to pin `@v0.2` (a moving tag) or keep
-  pinning exact tags? A moving tag means moving tags, which this project has
-  avoided so far.
+- Why `v0.3.0` and not `v0.1.0`, `v0.2.0` or `v1`, what blocked the first
+  candidate (B2, B4, B5, B6) and why, what goes into `v0.3.0-rc.1`, the wording at the stable release, the
+  housekeeping, the boundaries and the open questions (what earns `v1`, a
+  moving `@v0.3` tag): the change's
+  [proposal](../openspec/changes/release-v0-3-0/proposal.md) and
+  [design](../openspec/changes/release-v0-3-0/design.md).
+- The success criteria: the change's
+  [spec](../openspec/changes/release-v0-3-0/specs/release-versioning/spec.md),
+  checked by its tasks 4.3 and 4.4.
+- The 0.x promise: [`specs/CONVENTIONS.md`, "Versioning"](../specs/CONVENTIONS.md#versioning).
+- B7, the spec questions that would change a public surface, is answered in
+  `v0.3.0-rc.1` (change `settle-public-surface-questions`).
 
 ---
 
 ## B4: `omnisnap install firefox` fails on Windows
 
-**Status:** done 2026-11-26, OpenSpec change `fix-windows-firefox-install` and Task 92 in [todo.md](todo.md), merged to `main` in PR #20; ships in `v0.2.0-rc.1` (B3). The network job's registry check is green on `windows-latest`: the install leaves the Mozilla and Uninstall keys unchanged (run 45874593211). PR #20 (2026-11-26): Firefox now unpacks on `windows-latest` (86 MB to 341 MB). The network job then failed at discovery on two more Windows-only bugs, both fixed: the cache source required an execute bit, which Windows files never have, and discovery's file system (`os.DirFS`) could not read drive-letter paths at all, so the install cache and `PATH` sources had never worked on a real Windows machine. The network job is green on Linux and Windows since (run 45860965902). The registry check replaced the by-hand install without admin rights (owner, 2026-11-26). `tar.exe` and 7-Zip both unpack the archive on `windows-latest` (run 45868538448).
+**Status:** done in code (2026-11-26), OpenSpec change [`fix-windows-firefox-install`](../openspec/changes/archive/2026-11-29-fix-windows-firefox-install/tasks.md) (the record: tasks 3.5, 6.1 and 6.2); green on the `v0.2.0-rc.2` tag (`release-v0-3-0` task 3.4); closes with the `v0.3.0` tag (task 4.5).
 
 ### Problem
 
@@ -444,7 +336,7 @@ present?").
 
 ## B5: The release self-tests never run on a release
 
-**Status:** in progress, OpenSpec change `run-self-tests-on-release` and Task 93 in [todo.md](todo.md) (2026-11-25). Blocks `v0.2.0` (B3). Owner's call: npm and PyPI wait for the self-tests, the deploy does not. Both self-tests green when dispatched by hand, and on their first real tag, `v0.2.0-rc.1` (run 46005759495, 2026-11-27), with npm and PyPI after them. A re-run of the whole release run, `v0.2.0-rc.2`'s 46015577224 (attempt 2), uploaded its artifacts with no name clash (change task 5.4, 2026-11-27). Left: archive the change.
+**Status:** in progress, OpenSpec change [`run-self-tests-on-release`](../openspec/changes/archive/2026-11-29-run-self-tests-on-release/tasks.md): every task done (5.3 and 5.4 on the rc.1 and rc.2 release runs); archived 2026-11-29. Closes with the `v0.3.0` tag (`release-v0-3-0` task 4.5).
 
 ### Problem
 
@@ -520,17 +412,7 @@ not promise something that never happens.
 
 ## B6: Every browser stays open for the whole job, and the memory adds up
 
-**Status:** in progress, OpenSpec change `openspec/changes/cap-live-browsers`
-and Task 94 in [todo.md](todo.md) (2026-11-25), in `v0.2.0` (through
-`v0.2.0-rc.1`). It adds `--max-browsers` (default 3) and the Linux
-out-of-memory score. Measured: eight engines peak at 1,816 MB with at most 3
-live browsers. The review (2026-11-26) fixed a Ctrl-C between groups that
-exited 0 with a summary. The OOM test passes on the Linux CI driver job (34
-processes, run 45868538448), and the Action self-test ran one group on Linux
-(run 45872276142). The release review (2026-11-26) made the Action pass `--max-browsers 4`, so `macos-latest` captures in one group, and an interrupt while the baseline launches exit 4; the Action's macOS job launched all four browsers together (run 45921919290). Deferred to after it: the
-optional out-of-memory test on a 4 GB VM (task 2.5), and the planted gates with
-all eight engines live at once (deferred by the owner, 2026-11-26: the
-owner's machine has no memory headroom for it).
+**Status:** in progress, OpenSpec change [`cap-live-browsers`](../openspec/changes/archive/2026-11-29-cap-live-browsers/tasks.md): done in code (`--max-browsers`, default 3, and the Linux out-of-memory score; the record is in tasks 1.1 to 4.3); closes with the `v0.3.0` tag (`release-v0-3-0` task 4.5). Two checks were deferred to after the stable by the owner (2026-11-26; then `v0.2.0`, now `v0.3.0`) and are tracked in OpenSpec change [`harden-release-self-tests`](../openspec/changes/harden-release-self-tests/tasks.md), tasks 2.2 and 2.3: the out-of-memory test on a 4 GB VM (was `cap-live-browsers` task 2.5), dropped by the owner on 2026-12-02 (no such VM will be set up), and the planted gates with all eight engines live at once (was the second run of its task 3.7), which the owner runs on their 8 GB PC once `v0.3.0-rc.1` is published. B6 stays open until 2.3 is recorded or dropped (that change's task 2.4).
 
 ### Problem
 
@@ -592,12 +474,11 @@ implemented.
 
 ## B7: Spec questions that would change a public surface
 
-**Status:** proposed (2026-11-25). Retargeted to `0.3.0` the same day (B3):
-each answer either lands in `0.3.0` or is recorded as "additive, later".
+**Status:** done (2026-12-01), OpenSpec change [`settle-public-surface-questions`](../openspec/changes/settle-public-surface-questions/tasks.md); ships in `v0.3.0-rc.1` (owner, 2026-11-29). Every row below is answered (owner, 2026-11-30); its CI run is still to be recorded (that change's task 10.3). (Before: proposed 2026-11-25, retargeted to `0.3.0` the same day, B3.)
 
 ### Problem
 
-After `v0.2.0`, a `0.2.x` patch must not change the CLI, the schemas, the
+After `v0.3.0` (since 2026-11-30; `v0.2.0` before), a `0.3.x` patch must not change the CLI, the schemas, the
 progress events, the Action's inputs or the wrappers' APIs (B3's promise).
 Several open questions in the specs would change one of them, so each one
 answered late costs a breaking minor. Collected 2026-11-25 from the specs'
@@ -605,19 +486,19 @@ Open questions and `docs/status-2026-11-19.md`:
 
 | Question | Where | Surface it changes |
 |---|---|---|
-| Warnings as a first-class progress event, so `--json` consumers see them | status report | progress schema |
-| `findings.json` gains the full evidence (perception events, ink) | status report | findings schema |
-| Host ids on merge: runner OS name, or `--host-id` | `SPEC-merge.md` | CLI flag, summary hosts |
-| Merge deduplicates the same finding across hosts in the PR comment | `SPEC-merge.md` | comment format |
-| A config file (`omnisnap.json`) or job files only | `SPEC-cli.md` | CLI |
-| With only Blink browsers, suggest `omnisnap install firefox` with exit code 2 | `SPEC-cli.md` | exit codes |
-| Pages under 50 elements count as bot walls, or only with blocked requests or a challenge title | status report, `SPEC-capture.md` | which pages are compared; the comment's Not checked table |
-| Discovery lists browsers it cannot drive (Safari without `--enable`) with a note | `SPEC-discovery.md` | `browsers --json` output |
-| Viewports beyond 1280×800 | `SPEC-capture.md` | job schema, summary |
-| WebKitGTK as a "same-engine only" engine, or a CLI change | `SPEC-capture-webkit-viewport.md` | CLI, summary |
+| ~~Warnings as a first-class progress event, so `--json` consumers see them~~ answered: now, a `warning` event (progress/1.json), [`settle-public-surface-questions`](../openspec/changes/settle-public-surface-questions/tasks.md) group 4 | status report | progress schema |
+| ~~`findings.json` gains the full evidence (perception events, ink)~~ answered: now, perception and ink per cause, with a published `findings/1.json` schema, group 6 | status report | findings schema |
+| ~~Host ids on merge: runner OS name, or `--host-id`~~ answered: now, `--host-id` and the job field `hostId`, group 5 | `SPEC-merge.md` | CLI flag, summary hosts |
+| ~~Merge deduplicates the same finding across hosts in the PR comment~~ answered: yes, in code since 1ea9ef4 (2026-11-24): each Report cause once per page, with every browser and host | `SPEC-merge.md` | comment format |
+| ~~A config file (`omnisnap.json`) or job files only~~ answered: now, `omnisnap.config.json` in the working directory, with `--config` and `--no-config` and schema `config/1.json` (**breaking**: it is read), group 8 | `SPEC-cli.md` | CLI |
+| ~~With only Blink browsers, suggest `omnisnap install firefox` with exit code 2~~ answered: the hint, with exit code 0; exit 2 means no usable baseline (align-specs-with-code task 9.1, 2026-11-29) | `SPEC-cli.md` | exit codes |
+| ~~Pages under 50 elements count as bot walls, or only with blocked requests or a challenge title~~ answered: now, by title: under 50 elements and an empty or challenge title; any other small page is compared with a `small page` warning (**breaking**), group 7 | status report, `SPEC-capture.md` | which pages are compared; the comment's Not checked table |
+| ~~Discovery lists browsers it cannot drive (Safari without `--enable`) with a note~~ answered: in code: listed with a note where discovery can tell; a Safari without its driver enabled is listed without one and its launch fails as a skipped engine | `SPEC-discovery.md` | `browsers --json` output |
+| ~~Viewports beyond 1280×800~~ answered: now, several per job (`viewports`, `--viewport` repeated), a slug per (page, viewport), group 9 | `SPEC-capture.md` | job schema, summary |
+| ~~WebKitGTK as a "same-engine only" engine, or a CLI change~~ answered: no, it is compared, with the viewport note (B19, won't do, 2026-11-29) | B19 (was `SPEC-capture-webkit-viewport.md`) | CLI, summary |
 | ~~Selectors that count hidden siblings (B2)~~ answered: in `0.2.0` (B2) | backlog B2 | capture schema or selector text |
-| An interrupt (Ctrl-C) exits 4, the code for "a bug, please report it": give interrupts their own code (130, as shells do)? Found 2026-11-26 | `SPEC-cli.md` | exit codes |
-| `labels.json` carries cause ids | `SPEC-ground-truth-mutant-policy.md` | lab output (not public: can wait) |
+| ~~An interrupt (Ctrl-C) exits 4, the code for "a bug, please report it": give interrupts their own code (130, as shells do)? Found 2026-11-26~~ answered: now, 130 (**breaking**), group 3 | `SPEC-cli.md` | exit codes |
+| ~~`labels.json` carries cause ids~~ answered: it writes `causes` (finding ids) since 545f049 (2026-11-18) | `SPEC-ground-truth.md`, Open questions (was `SPEC-ground-truth-mutant-policy.md`) | lab output (not public: can wait) |
 
 ### What to do
 
@@ -642,7 +523,7 @@ integrations): they can be answered any time, additively.
 
 ## B8: The report self-test passes when Windows captures nothing
 
-**Status:** proposed (2026-11-26, from the pre-release review of PR #20). Not blocking `v0.2.0`.
+**Status:** done in code (2026-11-30), OpenSpec change [`harden-release-self-tests`](../openspec/changes/harden-release-self-tests/tasks.md), tasks 1.1 to 1.4 (the self-test's per-OS check, green on PR #27's run 46523821459); ships in `v0.3.0-rc.1` (owner, 2026-11-29) and closes with the `v0.3.0` tag. Proposed 2026-11-26, from the pre-release review of PR #20.
 
 ### Problem
 
@@ -663,7 +544,7 @@ PyPI publish it (B5 made them wait for exactly these gates).
 
 ## B9: Windows Defender can make the Firefox install's last rename fail
 
-**Status:** proposed (2026-11-26, from the pre-release review of PR #20). Not blocking `v0.2.0`; check during `fix-windows-firefox-install` task 6.2.
+**Status:** done in code (2026-12-02), OpenSpec change [`harden-install`](../openspec/changes/harden-install/tasks.md) (tasks 1.1 and 1.2): `finalize` retries the rename while a file is held. Its Windows tests passed on `windows-latest`, named in CI 46888053326 (`TestFinalizeWaitsForAHeldFile`, whose own guard shows the plain rename fails, and `TestFinalizeGivesUpOnAFileStillHeld`). Ships in `v0.3.0-rc.1` and closes with the `v0.3.0` tag. It was to be checked during `fix-windows-firefox-install` task 6.2, but that task was replaced by CI checks on a hosted runner with no real-time scanning (run 45874593211, 2026-11-26), and nothing recorded it being checked.
 
 ### Problem
 
@@ -684,7 +565,7 @@ install and has to run the command again.
 
 ## B10: The install's free-space check is skipped on a first install
 
-**Status:** proposed (2026-11-26, from the pre-release review of PR #20). Existed before `v0.2.0`; not blocking it.
+**Status:** done in code (2026-11-30), OpenSpec change [`harden-install`](../openspec/changes/harden-install/tasks.md) (tasks 2.1 and 2.2); ships in `v0.3.0-rc.1` and closes with the `v0.3.0` tag.
 
 ### Problem
 
@@ -705,7 +586,7 @@ so it does not see this.
 
 ## B11: A kill between unpacking and the marker leaves an install nothing can see or remove
 
-**Status:** proposed (2026-11-26, from the pre-release review of PR #20). Existed before `v0.2.0`; not blocking it.
+**Status:** done in code (2026-11-30), OpenSpec change [`harden-install`](../openspec/changes/harden-install/tasks.md) (tasks 3.1 to 3.4); ships in `v0.3.0-rc.1` and closes with the `v0.3.0` tag.
 
 ### Problem
 
@@ -731,7 +612,7 @@ only `firefox/` and `downloads/`. The window is short.
 
 ## B12: A class value with a non-breaking space becomes two classes in the selector
 
-**Status:** proposed (2026-11-26, from the pre-release review of PR #20). Existed before `v0.2.0`; rare; not blocking it.
+**Status:** done in code (2026-11-29), OpenSpec change [`fix-selector-and-triage-noise`](../openspec/changes/fix-selector-and-triage-noise/tasks.md) group 1 (planned since 2026-11-29), for `v0.3.0-rc.1`. Closes with the `v0.3.0-rc.1` tag.
 
 ### Problem
 
@@ -750,7 +631,7 @@ the selector says `.btn.primary`, which matches nothing.
 
 ## B13: With many engines, the design-intent check floods a planted page with Report causes
 
-**Status:** proposed (2026-11-26). Found while measuring B6; not caused by the cap, and not blocking `v0.2.0`.
+**Status:** done in code (2026-11-29), OpenSpec change [`fix-selector-and-triage-noise`](../openspec/changes/fix-selector-and-triage-noise/tasks.md) group 2 (planned since 2026-11-29), for `v0.3.0-rc.1`. Closes with the `v0.3.0-rc.1` tag. The open questions below are answered by the change's design Decision 3.
 
 ### Problem
 
@@ -780,12 +661,16 @@ Evidence: change `cap-live-browsers`, task 3.7's first run.
 ### Open questions
 
 - Should the intent check use one capture per third family (the first, or a
-  consensus) instead of all of them?
+  consensus) instead of all of them? **Answered (design Decision 3):** one per
+  family, the engine whose capture matches the baseline's best, ties broken by
+  the lower id; not the first, which could let a broken capture speak for the
+  family, and not a family consensus, which has no answer for a tie of two.
 - Should several engines of the same family count once in the consensus?
+  **Answered:** yes. Consensus uses the same picked thirds as design intent.
 
 ## B14: A UNC path on PATH is read from the current drive on Windows
 
-**Status:** proposed (2026-11-26). Found in the release review before `v0.2.0-rc.1`; it predates the release (the old `os.DirFS("/")` did the same), so it does not block `v0.2.0`.
+**Status:** done in code (2026-11-30), OpenSpec change [`harden-install`](../openspec/changes/harden-install/tasks.md) (tasks 4.1 to 4.3): discovery reads a UNC path from its share, within a time budget (the owner chose support, open question below). Its real-share test, `TestFindReadsUNCPaths`, passed on `windows-latest` in CI 46888053326. Ships in `v0.3.0-rc.1` and closes with the `v0.3.0` tag.
 
 ### Problem
 
@@ -805,10 +690,14 @@ browser on a network share listed in `PATH` is never found.
 
 - Should discovery look at network shares at all? Reading `PATH` entries on an
   unreachable share can block for the SMB timeout.
+  **Answered (owner, 2026-11-30): yes, support them.** Discovery reads a UNC
+  path from its share, with a time budget on share lookups so a dead share
+  cannot block it (OpenSpec change `harden-install`, task 4.1 and design
+  decision 4).
 
 ## B15: Lab labels key shadow-tree causes by their host's selector
 
-**Status:** proposed (2026-11-26). Found in the release review before `v0.2.0-rc.1`; lab tooling only, it does not block `v0.2.0`.
+**Status:** planned, OpenSpec change [`fix-lab-labels`](../openspec/changes/fix-lab-labels/tasks.md) for `v0.3.0-rc.1` (owner, 2026-11-29). Found in the release review before `v0.2.0-rc.1`. The change covers the lab half (success criterion 1); criterion 2, deduplicating the shipped output inside one shadow tree, is not in it (the change's design, Open Questions).
 
 ### Problem
 
@@ -832,7 +721,7 @@ component into one row.
 
 ## B16: The Windows install test is flaky: another Firefox's registry keys, and an uninstall right after the browser closes
 
-**Status:** done (2026-11-27): "Install (network)" is green on Windows on PR #23 (run 46011265903) and on the `v0.2.0-rc.2` tag (run 46019957093, registry check: no change by the install; uninstall passed). Fixed for `v0.2.0-rc.2`. Found on `v0.2.0-rc.1`'s "Install (network)" run 46008712513. CONVENTIONS freezes Go between a candidate and its stable release, so the owner chose a new candidate over re-running until green (ZANZIBAR-47; change `release-v0-2-0`, task 3.6). Done when "Install (network)" is green on Windows on the PR and on the rc.2 tag.
+**Status:** done (2026-11-27), fixed in `v0.2.0-rc.2` under OpenSpec change [`release-v0-3-0`](../openspec/changes/release-v0-3-0/tasks.md): found on rc.1 (task 3.4), fixed and green on PR #23 and on the rc.2 tag (tasks 3.6 and 3.4).
 
 ### Problem
 
@@ -889,7 +778,7 @@ start time as a reused id (`internal/process/terminate_windows_test.go`).
 
 ## B17: A browser that paints nothing is compared as if it had captured the page
 
-**Status:** done (2026-11-28). The painted check shipped in `v0.2.0-rc.3` (ZANZIBAR-58), whose release run then found Safari blank on every macOS runner (ZANZIBAR-63). The retake through element screenshots shipped in `v0.2.0-rc.4` (ZANZIBAR-67; change `release-v0-2-0`, task 3.8): its release run 46175620749 met the blank window again, retook every Safari capture, and went green; omnisnap.org shows the Safari pages.
+**Status:** done (2026-11-28), OpenSpec change [`release-v0-3-0`](../openspec/changes/release-v0-3-0/tasks.md): the painted check in `v0.2.0-rc.3` (task 3.7), the retake through element screenshots in `v0.2.0-rc.4` (task 3.8).
 
 ### Problem
 
@@ -971,3 +860,693 @@ dynamic regions, or a cause without a box on that side) into the text
 no engine was skipped. Present since the M0 viewer (80d4c03); seen on
 omnisnap.org's demo. Both now go through the `h` helper, which skips nulls;
 `TestRenderInChrome` and `TestCauseClickScrollsPanes` fail on the old code.
+
+## B19: A WebKitGTK lane that cannot be sized is still compared with the other engines
+
+**Status:** won't do (owner, 2026-11-29): a lane that cannot be sized keeps being compared, with its viewport note; recorded in OpenSpec change [`align-specs-with-code`](../openspec/changes/align-specs-with-code/tasks.md) task 8.2. (Before: proposed, on hold, not approved 2026-11-18, option C in code; moved here on 2026-11-28 from the delta spec `specs/SPEC-capture-webkit-viewport.md`, now deleted, and merged with B7's row "WebKitGTK as a 'same-engine only' engine, or a CLI change".)
+
+### Problem
+
+`SPEC-capture.md` §1 "Normalize" and its success criterion 2 ask that every
+engine report exactly 1280×800 CSS px, and `SPEC-drivers.md` says the same
+("viewport is exactly 1280×800 … (WebKit via the correction loop)"). A
+WebKitGTK lane without a private display cannot be resized, so its captures
+come out at another viewport and are still compared with the other engines'
+as if they were the same width. The item is to stop that, and to decide what
+to do about a driver that cannot be resized.
+
+### Evidence (2026-11-18)
+
+Measured on the machine the delta was written on, WebKitGTK MiniBrowser
+2.54.2 "with its private headless Weston" (the delta's words; weston was not
+installed there, see below):
+
+- `POST /session/{id}/window/rect` is accepted and ignored. A session reports
+  `innerWidth×innerHeight` of **671×680** (outer 1024×768), and the
+  measure-and-correct loop in `classic.SetViewport` cannot converge.
+- MiniBrowser has no window-size option at launch: `--help` lists
+  `-g, --geometry=GEOMETRY` as *"Unused. Kept for backwards-compatibility
+  only"* and has no `--window-size`.
+- Passing `--window-size=1280,800` (or `--width=1280 --height=800`) prevents
+  the browser from starting, so `POST /session` times out. Passing
+  `--geometry=1280x800` is accepted and has no effect.
+- `POST /window/rect` resizes the window's outer geometry (it reports
+  1200x700) but the web view stays at 671x680. `POST /window/maximize` does
+  move it: 1366x696 on that 1366x768 desktop. So the window manager's
+  maximize is honoured while a client-side resize is not, and the desktop is
+  too short for a 1280x800 viewport anyway (768 minus window chrome).
+- A private display was not available on that machine: weston was not
+  installed, Xvfb was not installed, and sudo needed a password. The headless
+  display that `SPEC-process.md` assumes for WebKitGTK was absent, and the
+  lane ran visible on the session's desktop.
+- The CLI therefore wrote `meta.vw = 671` for WebKitGTK while Chromium and
+  Firefox captured at 1280, and the cross-engine diff compared the two
+  layouts as if they were the same width.
+- The compositor route could not be tested there: with no weston and no Xvfb,
+  `StartWebKit` falls back to the session desktop, so a private 1280x800
+  output never existed and `--full-screen` was never passed. The driver-side
+  result is the one above: rect is cosmetic, maximize is honoured. A machine
+  with weston was named as the next place to measure.
+
+Option B from the review ("pass a window-size argument at launch") is
+therefore not possible on this build. Option C (drop WebKitGTK from the
+gate) is what the code did.
+
+### Current behavior (checked against the code, 2026-11-28)
+
+Superseded: the delta said that the WebKit subtests of `TestConformance` and
+`TestViewportAcrossEngines` are gated behind `OMNISNAP_WEBKIT_CONFORMANCE=1` /
+`OMNISNAP_WEBKIT_VIEWPORT=1`. The code today:
+
+- With weston on `PATH`, WebKitGTK runs on a private Weston headless display
+  (`internal/process/webkit.go`, a 1920×1200 output), and the correction loop
+  reaches 1280×800 (Task 24: Chrome, Firefox and WebKitGTK report `vw=1280`,
+  `vh=800` on the planted suite; "WebKit needs the private display"). Both
+  tests then take WebKitGTK:
+  `internal/drivers/conformance_webkit_linux_test.go:24-25` and
+  `internal/capture/viewport_browsers_test.go:93` run it whenever weston is
+  on `PATH`, and skip it only with `OMNISNAP_WEBKIT_CONFORMANCE=0` or
+  `OMNISNAP_WEBKIT_VIEWPORT=0`. CI installs weston and runs WebKitGTK
+  conformance on Linux (`ci.yml`, "Conformance"); the Action installs Weston
+  with WebKitGTK (B1).
+- Without weston, the lane runs visible on the desktop and the viewport
+  cannot be set (`SPEC-process.md`). The capture keeps the size it got in
+  `meta.vw`/`meta.vh` and adds the note "viewport could only be sized to
+  WxH" to `shotNote` (`internal/capture/evidence.go:56-60`), and layout-diff
+  warns "layout viewport differs" when the layout widths differ
+  (`internal/layoutdiff/warnings.go`). The engine is still compared for
+  cross-engine causes: nothing skips it.
+
+So the problem now remains only on a machine without weston.
+
+### Proposed behavior (from the delta, not approved)
+
+1. **The capture records the mismatch and refuses the comparison.** When
+   `SetViewport` returns a viewport other than the requested one, the capture
+   carries `meta.viewportMismatch: true` plus a warning, and the engine is
+   skipped for cross-engine causes in that job: the summary lists it as
+   skipped with the reason ("viewport 671×680, requested 1280×800"). No two
+   engines are compared at different widths without that note.
+2. **WebKitGTK is outside the 1280×800 guarantee** until a mechanism exists.
+   The two env gates stay and cite this item (superseded since: they now run
+   by default when weston is installed, above). Mutation capture and
+   same-engine diffs are unaffected: they compare one engine with itself, at
+   whatever size it renders.
+3. Until a machine with weston is measured, option C (WebKitGTK outside the
+   viewport guarantee, tests gated) is the state of the code. (Resolved since:
+   with weston the viewport is 1280×800, Task 24 and CI's conformance job.)
+
+### Success criteria (proposed)
+
+1. A WebKitGTK capture at 671×680 through the CLI produces
+   `meta.viewportMismatch: true`, a capture warning naming both sizes, and an
+   engine entry in `summary.json` marked skipped with that reason.
+2. A Chromium-only or Chromium+Firefox job is unchanged: no new warnings, no
+   skipped engines, `GoldenGeometry` parity as today.
+3. `go test -tags browsers ./internal/capture/` and `./internal/drivers/` stay
+   green with WebKitGTK installed; the gated runs reproduce the defect above
+   with the env var set. (Superseded since: the env vars now only turn the
+   runs off, `=0`; with weston on `PATH` the viewport is 1280x800, so the
+   defect reproduces only on a machine without weston.)
+4. `go test -tags e2e ./test/e2e/` still passes (WebKit is not used there).
+
+### Boundaries
+
+- **Always:** report the viewport actually obtained in `meta.vw`/`meta.vh`.
+- **Ask first:** changing the default viewport, the correction loop's
+  attempts, or Weston's launch arguments (they change what is measured).
+- **Never:** compare two engines at different viewport widths without a
+  warning and a skipped-engine note.
+
+### Not in this item
+
+- Making `/window/rect` work (it is the driver's or the compositor's bug; it
+  cannot be patched in WebKitGTK from here).
+- Safari on macOS, which already honors `SetWindowRect`.
+- Replacing the gated tests with a screenshot-based width check.
+
+### Open questions
+
+- Should a viewport mismatch fail the *engine's* captures instead of skipping
+  it? Report-only is the plan's rule, so the delta proposed warning + skip;
+  confirm.
+- Accept WebKitGTK as a "same-engine only" engine for v1, or make the CLI
+  report it as skipped on every cross-engine job (the delta's rule, still not
+  approved)? This is B7's row: either answer changes the CLI and the summary,
+  so it lands in `0.3.0` or is recorded as "additive, later".
+
+## B20: A mutant with no positive cause is exported with the uniform label
+
+**Status:** planned, OpenSpec change [`fix-lab-labels`](../openspec/changes/fix-lab-labels/tasks.md) for `v0.3.0-rc.1` (owner, 2026-11-29). Found while merging `SPEC-ground-truth-mutant-policy.md` into `SPEC-ground-truth.md`.
+
+`SPEC-ground-truth.md` § 2 says a mutant that moves nothing gives the dataset
+no rows and is counted (`mutants` minus `effective`). The exporter does that
+only when the mutant's `labels.json` has a `causes` key:
+`RowsFromBundleWithStats` (`internal/groundtruth/dataset.go`) checks
+`lab.Causes != nil`. `WriteLabels` (`internal/groundtruth/labels.go`) builds
+`Causes` with `append` on a nil slice and the field is `omitempty`, so a
+mutant with no positive cause (every ineffective mutant, and an effective one
+whose diff marks nothing) writes no `causes` key. The exporter then treats it
+like a bundle the lab could not diff: the mutant is not counted, and every
+cause in its `findings.json` is exported with the uniform `--label` (1 with
+`--group mut --label 1`), so its causes become false positives.
+`TestDatasetIneffectiveMutant` passes because it writes `"causes": []` by
+hand, which the real writer never produces.
+
+### Approaches
+
+1. Write `causes: []` whenever the lab diffed the mutant (initialize the slice,
+   or drop `omitempty`), and keep "no key" for "not diffed".
+2. Have the exporter read `effective: false` as "no rows, counted" whatever
+   `causes` holds.
+
+### Success criteria (proposed)
+
+1. A test that writes `labels.json` through `WriteLabels` for an ineffective
+   mutant and exports it gets no rows, `mutants` 1 and `effective` 0.
+2. A bundle with no `causes` key because it was never diffed keeps today's
+   behaviour.
+3. Existing mutant bundles are re-labeled or re-exported, and the dataset
+   counts are compared before and after.
+
+---
+
+## B21: `--neutral` only changes the label, not the launch
+
+**Status:** planned for `v0.3.0-rc.1`, OpenSpec change [`implement-neutral-profile`](../openspec/changes/implement-neutral-profile/tasks.md) (owner, 2026-11-29; the candidate since the 2026-11-30 replan); the `warm` label moved to `align-specs-with-code`. Raised by the documentation audit, 2026-11-29 (History ZANZIBAR-93).
+
+Criterion 2's `warm` half shipped in `align-specs-with-code` (task 3.4, 2026-11-29): an engine that ran from a copied template records `warm`, with its components, also under `--neutral`; the others record `neutral` under `--neutral`, else `fresh`. The neutral launch (criteria 1 and 3) is still open.
+
+### Problem
+
+`SPEC-branded.md` ("`--neutral`"), `README.md:173` and `:239`, and
+`omnisnap --help` promise a fresh profile with Brave's Shields and Edge's
+tracking prevention turned off. The only code that reads the job's
+`neutral` field is `writeBundle` (`internal/cli/bundle.go:39-40`), which
+sets each engine's `profile` in `host.json` to `neutral`. The launch ignores
+it: `startBlink` (`internal/cli/env.go:89-96`) still copies a fresh warmed
+template for a branded browser when one exists, and nothing changes a Brave
+or Edge pref or switch. `internal/branded/neutral.go`, which the spec lists,
+does not exist. So a warmed Brave is labelled `neutral`.
+
+The other side of the same label: `host.json` says `fresh` for every engine
+without `--neutral`, even when a warmed template was used. `ProfileWarm`
+(`internal/schema/host.go:19`) is never set.
+
+### Success criteria (proposed)
+
+1. With `--neutral`, branded browsers start from a fresh profile, never a
+   warmed template, with Brave's Shields and Edge's tracking prevention off
+   (switches or prefs, as `SPEC-branded.md` says).
+2. `host.json` records the profile each engine actually ran with: `warm`
+   when a template was copied, `neutral` under `--neutral`, `fresh`
+   otherwise.
+3. A browsers-tagged test on the branded test page (`testdata/branded/`)
+   shows the blocked hosts load under `--neutral` and stay blocked when warm.
+4. The owner decides whether this ships in a `0.2.x` patch (the documented
+   meaning, implemented) or in `0.3.0` (the v0.2.0 docs say "label only").
+   Answered: `0.3.0` (owner, 2026-11-29); with no `0.2.0` stable since the
+   2026-11-30 replan, that is `v0.3.0-rc.1`.
+
+---
+
+## B22: `--resume --retry-failed` does not retry failed captures of a reachable page
+
+**Status:** planned, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) for `v0.3.0-rc.1` (owner, 2026-11-29), tasks 2.1 to 2.4. Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
+
+### Problem
+
+`SPEC-capture.md:33` and the wiki's Capture-Pipeline page say
+`--retry-failed` takes failed captures again, and `capture.Plan.done`
+(`internal/capture/lanes.go:215-228`) is written for that: under
+`RetryFailed` an error file no longer counts as done. It is never reached for
+a page that loaded. `ResumeState` (`internal/capture/resume.go`) marks a page
+`Done` when every engine has a capture or an error file, and the page loop
+(`internal/cli/run.go:195`) skips a page when
+`st.Done && (!st.Unreachable || !o.retryFailed)`, which is true for any
+reachable page with failed captures. So the flag only retries pages marked
+unreachable, as its `--help` line says, and failed captures stay failed.
+
+### Success criteria (proposed)
+
+1. With `--resume --retry-failed`, a page whose bundle holds
+   `<engine>-<run>.error.txt` is captured again for those engines. Its
+   finished captures are kept.
+2. Without `--retry-failed`, `--resume` still skips it.
+3. A unit test with a fake session covers both cases, and the `--help` line,
+   the README row and the spec say the same thing.
+
+---
+
+## B23: After a stable release, a candidate's release run redeploys omnisnap.org
+
+**Status:** planned, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) for `v0.3.0-rc.1` (owner, 2026-11-29), tasks 3.1 to 3.4. `v0.3.0-rc.1` is a new candidate, so the workflow logic may change in it. Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
+
+### Problem
+
+`release.yml`'s `deploy` job calls `deploy.yml` for every tag it releases, with
+no prerelease condition, and the site's install commands come from the tag
+(`site/index.html` uses `{{version}}`, `{{npm_version}}` and
+`{{pypi_version}}`). Once a stable such as `v0.3.0` is out, the next candidate, for example
+`v0.3.1-rc.1`, would switch omnisnap.org to that candidate's install commands,
+which plain `npm i omnisnap` and `pip install omnisnap` don't install. A
+manual dispatch of `deploy.yml` with no tag does the same: it picks the newest
+release with a `SHA256SUMS` asset, prereleases included (its comment says so
+because every release so far was one).
+
+### Success criteria (proposed)
+
+1. A candidate's release run does not deploy the site once a stable release
+   exists. Before any stable release it still does, as now.
+2. `deploy.yml` dispatched without a tag deploys the newest stable release,
+   or the newest candidate when there is no stable release.
+3. `docs/internals/Release-Process.md`, `Website.md` and `SPEC-website.md` say
+   so.
+
+---
+
+## B24: `omnisnap <command> --help` fails with an unrelated error
+
+**Status:** planned, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) for `v0.3.0-rc.1` (owner, 2026-11-29), tasks 4.1 to 4.4. Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
+
+### Problem
+
+Only the top-level `omnisnap --help` prints usage and exits 0. On the
+`v0.2.0-rc.5` code, each subcommand answers `--help` with an error:
+
+| Command | Output | Exit |
+|---|---|---|
+| `run --help` | `flag: help requested` | 1 |
+| `merge --help` | `merge needs bundle directories and -o <merged-dir>` | 1 |
+| `comment --help` | Go's default flag usage | 1 |
+| `browsers --help` | `unexpected argument "--help"` | 1 |
+| `install --help` | `install takes one browser: firefox` | 1 |
+| `uninstall --help` | `uninstall takes one browser: firefox` | 1 |
+| `warm --help` | `--help is not installed` (reads `--help` as a browser) | 2 |
+
+The top-level usage also leaves out `comment --limit`.
+
+### Success criteria (proposed)
+
+1. `omnisnap <command> --help` and `-h` print that command's usage and exit 0,
+   for every command.
+2. A table test in `internal/cli` runs each command with `--help`.
+3. The usage lists every flag, `comment --limit` included.
+
+---
+
+## B25: The release tool does not check the Action's version defaults
+
+**Status:** planned, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) for `v0.3.0-rc.1` (owner, 2026-11-29), tasks 5.1 to 5.3. Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
+
+### Problem
+
+`docs/internals/Release-Process.md:16` says `tools/release --stage` refuses a
+tag the package files were not bumped for, so that rc.6's mistake (rc.5's
+versions in the packages and the Action default) fails the build.
+`checkPackageVersions` (`tools/release/main.go:268`) reads only the six npm
+`package.json` files and the two PyPI version files. The `version` default in
+`action/action.yml`, the default in `.github/workflows/report.yml` and the
+fork template's pin are not checked. Only the grep in the bump checklist
+catches them.
+
+### Success criteria (proposed)
+
+1. `--stage` also fails when `action/action.yml`'s `version` default,
+   `report.yml`'s `version` default or the fork template's
+   `report-comment.yml@` pin is not the tag.
+2. A test in `tools/release` covers a stale Action default.
+3. `Release-Process.md` lists what the check covers.
+
+---
+
+## B26: The npm and PyPI wrappers cannot set the browser cap or neutral mode
+
+**Status:** planned, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) for `v0.3.0-rc.1` (owner, 2026-11-29), tasks 6.1 to 6.3. Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
+
+### Problem
+
+v0.2.0 adds `--max-browsers` (default 3), and the job file has `neutral`.
+Neither `run()` in `packages/npm/omnisnap/index.js` nor `run()` in
+`packages/pypi/omnisnap/_run.py` can pass them, so a test suite that calls
+the wrapper always runs with three live browsers and a normal profile. npm's
+`cwd` option exists but is not in its README.
+
+### Success criteria (proposed)
+
+1. Both wrappers accept `maxBrowsers` / `max_browsers` and `neutral`, pass
+   them to the CLI, and document them, with `cwd`.
+2. The wrapper tests assert the arguments each option produces.
+3. A patch release may add these options (CONVENTIONS "Versioning": a patch
+   may add optional inputs).
+
+---
+
+## B27: The wrapper types say they are generated, and nothing generates them
+
+**Status:** planned, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) for `v0.3.0-rc.1` (owner, 2026-11-29), tasks 6.4 and 6.5. The owner chose hand-written types checked by a field-name test against `summary.schema.json`, and no generator. Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
+
+### Problem
+
+`packages/npm/omnisnap/index.d.ts:1-2` and
+`packages/pypi/omnisnap/types.py:1-3` say they are "generated from
+schema/*.schema.json by packages/types/generate.*" with "a drift check in CI".
+`packages/types/` has never existed (`git log --all -- packages/types` is
+empty), no workflow runs a drift check, and `SPEC-wrappers.md` (lines 45, 63
+and 73, and success criterion 3) describes both. The types are hand-written,
+so a schema field added in a patch can be missing from them without anything
+failing.
+
+### Success criteria (proposed)
+
+1. Either a generator under `packages/types/` writes both files from the
+   schemas and CI fails when they drift, or the headers and `SPEC-wrappers.md`
+   say the types are hand-written and a test compares their field names with
+   `summary.schema.json`.
+2. The owner picks which.
+
+---
+
+## B28: A live run demotes a real image swap to Info
+
+**Status:** proposed (2026-11-29, found by `align-specs-with-code` task 4.6's live planted run; History ZANZIBAR-121).
+
+### Problem
+
+On a live `omnisnap run`, the four planted appearance bugs on media elements
+(`appearance-image-swap`, `appearance-svg-fill`, `appearance-canvas`,
+`appearance-filter`) each give one `appearance` cause at `#target`, in the
+**Info** tier. The media-strut exception (`SPEC-triage.md` §3,
+`lineHeightOnMedia` in `internal/triage/tier.go`) demotes a cause whose only
+kind and consequence are `appearance`, on a media tag, when the `lh` probe
+removes it. A pure appearance cause has no geometry difference, so the first
+probe already shows none and the mechanism is `lh` even when the pixels
+changed for another reason. HEAD (`4684d57`) does the same: the swap page
+gives `img#target` Info with mechanism `lh`.
+
+`TestPlantedAppearanceBugs` does not catch it: it calls `pipeline.Run`
+without probes, so no mechanism is set and the cause stays in Report. The
+planted gates count only the layout bugs (24/24), not the appearance pages.
+The new `appearance-background-swap` (a `div`, not a media tag) is Report.
+
+### Success criteria (proposed)
+
+1. The `lh` mechanism is only given to a cause the line-height probe changes,
+   so a cause with no geometry difference does not get it. Or the media-strut
+   exception asks for a geometry kind next to `appearance`.
+2. A live planted run reports the four swaps in the Report tier, and the
+   crawl's media-strut causes stay Info (the 457-site numbers in §3).
+3. The e2e appearance test runs with probes, as a live run does.
+
+---
+
+## B29: An unreachable page is reported as `failed`, never `unreachable`
+
+**Status:** proposed (2026-11-29, first seen while planning `settle-public-surface-questions` row 7, confirmed against the code at `0a2d67b`; History ZANZIBAR-122).
+
+### Problem
+
+When the baseline's run a hits a bot wall (fewer than 50 elements), a timeout
+or a navigation error, the capture marks the page unreachable and writes
+`<slug>/failed.json` (`internal/capture/policy.go`, `unreachable`). The bundle
+never reads that file. `writeBundle` (`internal/cli/bundle.go`, the
+`baseErr != nil` case) gives every result of the page status `failed` and the
+warning "baseline capture missing: not captured". The progress `page_done`
+event does the same (`pageStatus`, `internal/cli/run.go`). Nothing in the code
+sets `schema.StatusUnreachable`.
+
+The specs and schema promise `unreachable` for this case:
+`summary.schema.json` ("unreachable: the baseline failed or a bot wall"),
+`SPEC-bundle-schema.md` (`status` and `failed.json`), and `SPEC-capture.md`'s
+failure policy. The v0.2.0-rc.5 release run's merged report (run
+46197887129, `01-card-width.html` on all three hosts) shows `failed` with
+"capture missing: not captured". The PR comment's "page could not be loaded
+(unreachable, or a bot check)" line (`internal/cli/comment.go`) never shows on
+a real run, and the reader loses the reason `failed.json` holds.
+
+`--resume` does read `failed.json` (`capture.ResumeState`), so the resume
+behaviour itself is right.
+
+### Success criteria (proposed)
+
+1. A page with `failed.json` gets status `unreachable` in every result and in
+   its `page_done` event, with the `failed.json` reason as the warning.
+2. A missing capture of a reachable page stays `failed`.
+3. A fake-machine test covers a bot wall and a baseline timeout, and its
+   `summary.json` validates against the schema.
+4. The status is part of the `0.2.x` public surface, so the fix is either in
+   `v0.2.0` or the schema's description is changed to match the code. The
+   owner picks which.
+
+---
+
+## B30: A Firefox content process sometimes keeps `oom_score_adj` 0 after the re-apply
+
+**Status:** proposed (2026-12-02, first seen in CI on `e30ca3d`; owner asked for this item).
+
+### Problem
+
+`TestOOMScoreOnRealBrowsers` (`internal/process/oom_browsers_test.go`, the
+"Out-of-memory score (Linux)" step of `ci.yml`'s driver conformance job)
+opens Chrome, Firefox and WebKitGTK, calls `ApplyOOMScore`, then reads
+`oom_score_adj` on every process of every launched tree. On `e30ca3d`
+(CI run 46799737348, `ubuntu-latest`) it failed once:
+
+```
+oom_browsers_test.go:125: Web Content (pid 8961, tree of firefox): oom_score_adj 0; want 1000
+oom_browsers_test.go:130: chrome, firefox, webkitgtk open: 36 processes checked
+```
+
+The same step passed before and after with no change to `internal/process`
+or the drivers: on `78c3616` and on `2adff95` (CI 46888053326). So it is
+intermittent, and the rate is unknown.
+
+A child inherits its parent's `oom_score_adj`, and Firefox's parent process
+gets 1000 right after start (`afterStart`, `internal/process/launch_linux.go`).
+A content process at 0 therefore means either:
+
+- something lowered its score after the parent was set. Firefox may do this
+  itself, as Chrome does for its renderers.
+- or it was forked from a process that was never set.
+
+`applyOOMScore` scans `/proc` once and writes only to processes that read
+less than 1000 at that moment. A process that appears or is lowered after the
+scan keeps its score until the next session opens, which is when the CLI
+calls `ApplyOOMScore` again. SPEC-process.md's "Resources" bullet promises
+1000 on "every descendant", re-applied at each session. If Firefox lowers its
+content processes' scores during a page, then during a real run a Firefox
+content process can sit at 0 while memory runs short. The kernel would then
+pick it after the user's own processes, not before them.
+
+### Success criteria (proposed)
+
+1. The cause is known and recorded: Firefox writes the score itself, or a late
+   fork, or something else. To find it, log `oom_score_adj` and the parent of
+   each Firefox process over time on a Linux machine, or run the test 50 times
+   on `ubuntu-latest` and record the failures.
+2. If Firefox lowers the score during a page, Omnisnap re-applies the score
+   where it matters, for example before each capture or on a timer while a
+   browser is live. The other option is to have Firefox stop lowering it,
+   through a pref. Either way, SPEC-process.md's bullet says what is promised.
+3. The test reads the score in a way that cannot race a fork that is legitimately
+   late. It still fails when a process stays below 1000 after the re-apply the
+   product relies on.
+4. The step passes 20 runs in a row on `ubuntu-latest`. Record the run IDs.
+
+---
+
+## B31: Retrain the ranking model on the corrected lab labels
+
+**Status:** proposed (2026-12-02). The owner decided to retrain (`fix-lab-labels` task 3.2, design Open Question 2). Not in `v0.3.0-rc.1`.
+
+### Problem
+
+`fix-lab-labels` fixed two bugs in the lab's labels (B15's lab half, and
+mutants with no `causes` key). The shipped model (`assets/model/gbdt.json`)
+was trained on the old labels. On the training set (the 500 site directories
+of `crawl/crawl-out/`, `dataset --group mut --label 1 --pair firefox`), the
+fix changed the counts as follows:
+
+| | before | after |
+|---|---|---|
+| `mutants` | 109 | 199 |
+| `effective` | 109 | 164 |
+| `pos` | 4693 | 232 |
+| `neg` | 0 | 0 |
+
+`skippedDiverged` was 68 both times. 73 mutants lost all their rows. Most of the
+old positives were noise, and 232 positives is below SPEC-ground-truth's success
+criterion 5, which asks for at least 300. The 68 effective mutants with no
+positive cause were labelled with the old selector exclusion, so a fresh
+`omnisnap-lab mutate` run with B15's fix may give some of them positives.
+
+### Success criteria (proposed)
+
+1. Fresh mutant bundles are labelled with the fixed exporter. Record the
+   counts, including whether the positives reach 300.
+2. A model trained on them with `tools/train.py` keeps planted recall ≥ 90%
+   with 0 control reports. It is compared with the shipped model on the same
+   held-out sites, cross-validated by site.
+3. Shipping it is "ask first" (SPEC-ground-truth). The owner decides from the
+   numbers whether the new model replaces `gbdt.json`, and in which release.
+   `omnisnap version`'s model line then changes.
+
+## B32: `omnisnap merge` takes the tool and the job from its first input, so the result depends on input order
+
+**Status:** proposed (2026-12-02, found by `update-wiki-from-code` task 2.4).
+
+### Problem
+
+`Merge` (`internal/merge/merge.go:93-98`) builds the merged summary's
+`schema`, `tool` and `job` from `bundles[0]`. The job comparison
+(`canonicalJob`, `:231-232`) leaves out `engines` and `output`, because those
+may differ between hosts, so the merged job's engine list and output are
+simply the first input's. The tool version can differ too. Merging the same
+bundles in a different order can therefore give a different `summary.json`,
+while SPEC-merge and the wiki promised a deterministic result.
+`TestMergeOrderIndependent` (`merge_test.go:97-114`) misses it: its fixture
+gives every bundle the same job with no `engines` or `output`, and the same
+`generated` time.
+
+### Success criteria (proposed)
+
+1. Merging the same bundles in any order gives a byte-identical
+   `summary.json`, including when the inputs list different engines, outputs
+   and tool versions. `TestMergeOrderIndependent` covers that case.
+2. SPEC-merge says what the merged job's `engines` and the merged `tool` are
+   (for example, the union of engines in a fixed order, and the tool of the
+   newest input), and the wiki's Merge page says the same.
+
+---
+
+## B33: `--rename-hosts` can give two hosts the same id
+
+**Status:** proposed (2026-12-02, found by `update-wiki-from-code` task 2.4).
+
+### Problem
+
+With `--rename-hosts`, `Merge` (`internal/merge/merge.go:85-86`) names a
+repeated host `<id>-2`, `<id>-3` and so on, but never records the new id in
+`used`. Inputs whose host ids are `a`, `a` and `a-2` therefore give two hosts
+named `a-2`. Both copy their page directories to `<out>/a-2/…`, and `Apply`'s
+fallback copy (`os.Create`, `:187-192`, `:206`) silently overwrites one with
+the other. The merged report then points two hosts at the same files.
+
+### Success criteria (proposed)
+
+1. A renamed id is checked against every id already used, and gets the next
+   free suffix. A test with `a`, `a`, `a-2` gives three distinct hosts.
+2. `Apply` refuses to write a file that another copy in the same plan already
+   wrote, instead of overwriting it.
+
+---
+
+## B34: The `structural` consequence counts inline elements, which SPEC-triage excludes
+
+**Status:** decided, not planned (owner, 2026-12-02; History decision ZANZIBAR-161).
+- The code changes to match the spec: the element's own check skips `display: inline`.
+- SPEC-triage gains the 10%-of-width-or-height note.
+- It goes in one change after `v0.3.0`, with B35 and B37.
+
+Found by `update-wiki-from-code` task 2.7.
+
+### Problem
+
+SPEC-triage.md's consequences list (`:37`) gives `structural` as
+"≥ max(8 px, 10%), non-inline". In `internal/triage/consequences.go`, only the
+children of a `children-moved` parent skip inline elements (`:170`). The
+element's own check (`:164`) has no inline test, so an inline element that
+moves or resizes by `max(8 px, 10%)` gets `structural`, a hard consequence
+that can promote it to Report. The 10% is of the width for x and width
+changes and of the height for y and height changes, which the spec does not
+say.
+
+### Success criteria (proposed)
+
+1. The owner decides whether the code or the spec is right. Either the
+   element's own check skips inline elements, or SPEC-triage drops
+   "non-inline" for the element itself.
+2. A test covers an inline element that moves by more than 8 px. The planted
+   gates still pass, and the lab's recall is re-measured if the code changes.
+
+---
+
+## B35: K8 (form control default size) matches controls that have an explicit size
+
+**Status:** decided, not planned (owner, 2026-12-02; History decision ZANZIBAR-162).
+- The spec changes, not the code: K8 becomes "native form control whose width or height differs (engine defaults for padding, border and size)".
+- It goes in one change after `v0.3.0`, with B34 and B37.
+
+Found by `update-wiki-from-code` task 2.7.
+
+### Problem
+
+SPEC-triage.md's KB table (`:31`) defines K8 as "native control, no explicit
+size". The rule (`form-control-size`, `internal/triage/kbrules.go:125-133`)
+matches any `input`, `select`, `textarea` or `button` whose width or height
+differs (`formControls`, `kb.go:23`). It does not check whether the page set
+the control's size. A control with an explicit `width` and `height` that still
+renders differently is then explained away as an engine default, and its fix
+("explicit control size and `box-sizing`") is one the page already applied.
+
+### Success criteria (proposed)
+
+1. The owner decides whether the code or the spec is right. If the code: the
+   capture records whether a control's size is explicit, and K8 skips the
+   ones that are.
+2. A test covers a control with an explicit size that differs between engines.
+
+---
+
+## B36: The viewer's `j`/`k`/Home/End keys act while the host selector or a pane has focus
+
+**Status:** proposed (2026-12-02, found by `update-wiki-from-code` task 2.5).
+
+### Problem
+
+The viewer's `keydown` handler (`internal/viewer/app.js:425-438`) ignores the
+keys only when the focus is in an `INPUT`, a `TEXTAREA` or editable content.
+With the host `<select>` focused, `j`, `k`, Home and End jump between results,
+and `preventDefault` stops the select's own Home and End. Home and End in a
+focused screenshot pane (`tabindex=0`) jump to the first or last result
+instead of scrolling the pane. The handler also ignores modifier keys, so
+Ctrl+Home and Ctrl+End jump too.
+
+### Success criteria (proposed)
+
+1. The keys do nothing when a `SELECT` or a pane has focus, or when Ctrl, Meta
+   or Alt is held.
+2. `TestRenderInChrome` (`render_browsers_test.go`), or a new test beside it, covers a focused select.
+
+---
+
+## B37: The viewer lacks what SPEC-viewer promises for boxes and evidence
+
+**Status:** decided, not planned (owner, 2026-12-02; History decision ZANZIBAR-163).
+- The viewer numbers its boxes.
+- SPEC-viewer drops boxes for other instances, the verified fix and the noise floor, since the summary carries none of them.
+- It goes in one change after `v0.3.0`, with B34 and B35.
+
+Found by `update-wiki-from-code` task 2.5.
+
+### Problem
+
+SPEC-viewer.md (`:15-16`) asks for boxes on both screenshots for every cause
+**and its other instances, numbered**, and for evidence that includes the
+mechanism's **verified fix** and **ink against the noise floor**. The viewer
+(`internal/viewer/app.js`) draws one unnumbered box per side where the cause
+has one (`renderBox`, `:186-207`; the cause's title is its tooltip), no boxes
+for other instances, and evidence chips for mechanism, consensus, perception,
+ink and intent (`renderEvidence`, `:155-163`). The summary's `Evidence`
+(`internal/schema/summary.go:201-208`) carries no verified fix or noise floor,
+so the viewer has nothing to draw for them.
+
+### Success criteria (proposed)
+
+1. The owner decides, item by item, whether the spec or the viewer changes:
+   numbered boxes, boxes for other instances, the verified fix, the noise
+   floor.
+2. What stays in the spec is in the viewer, with a test, and what leaves the
+   spec is gone from it and from the wiki's Viewer page.
+
+---

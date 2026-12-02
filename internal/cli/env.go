@@ -20,17 +20,50 @@ import (
 // env is the machine the commands run on; tests replace it.
 type env struct {
 	find   func(context.Context) ([]discovery.Browser, error)
-	launch func(context.Context, discovery.Browser) (engine, error)
+	launch func(context.Context, discovery.Browser, launchOptions) (engine, error)
 	cache  func() (string, error) // omnisnap's browser cache (install/uninstall)
 	// oom re-applies the highest out-of-memory score to every launched tree
 	// (Linux; a no-op elsewhere): called after each new session.
 	oom func() error
+	// template returns the browser's fresh warmed template, nil when it has
+	// none; warm builds one (SPEC-branded.md). nil hooks mean no warming.
+	template func(discovery.Browser) *branded.Template
+	warm     func(context.Context, discovery.Browser, func(string, ...any)) (branded.Template, error)
+	// installBase replaces Mozilla's release host for `omnisnap install`
+	// (tests only; "" is Mozilla's).
+	installBase string
+}
+
+// launchOptions are the job's choices that change how a browser starts
+// (OpenSpec change implement-neutral-profile, design decision 1). The zero
+// value is the plain launch.
+type launchOptions struct {
+	// Neutral (--neutral) starts a Blink browser from a new profile with
+	// branded.NeutralLaunch's settings, never from a warmed template. Gecko
+	// and WebKit start as without it.
+	Neutral bool
 }
 
 // engine is one running browser: one per engine for its group of the job.
 type engine interface {
 	NewSession(ctx context.Context) (drivers.Session, error)
 	Close(ctx context.Context) error
+}
+
+// profiler is an engine that says how its profile was started: blinkEngine
+// reports warm, with the template's components, when it runs from a copy of
+// a warmed template, and neutral after a neutral launch. An engine without it
+// started from a fresh profile.
+type profiler interface {
+	Profile() (schema.Profile, []schema.Component)
+}
+
+// profileOf is how eng's profile was started.
+func profileOf(eng engine) (schema.Profile, []schema.Component) {
+	if p, ok := eng.(profiler); ok {
+		return p.Profile()
+	}
+	return schema.ProfileFresh, nil
 }
 
 func defaultEnv() env {
@@ -41,6 +74,26 @@ func defaultEnv() env {
 		launch: launch,
 		cache:  func() (string, error) { return install.CacheDir(nil) },
 		oom:    process.ApplyOOMScore,
+		template: func(b discovery.Browser) *branded.Template {
+			cache, err := install.CacheDir(nil)
+			if err != nil {
+				return nil
+			}
+			t, err := branded.Find(filepath.Dir(cache), b.ID, b.Version, time.Now())
+			if err != nil {
+				return nil
+			}
+			return t
+		},
+		warm: func(ctx context.Context, b discovery.Browser, logf func(string, ...any)) (branded.Template, error) {
+			cache, err := install.CacheDir(nil)
+			if err != nil {
+				return branded.Template{}, err
+			}
+			return branded.Warm(ctx, branded.WarmOptions{
+				Browser: b.ID, Exe: b.Executable, Version: b.Version, Cache: filepath.Dir(cache), Logf: logf,
+			})
+		},
 	}
 }
 
@@ -54,7 +107,7 @@ func canDrive(b discovery.Browser) bool {
 	return false
 }
 
-func launch(ctx context.Context, b discovery.Browser) (engine, error) {
+func launch(ctx context.Context, b discovery.Browser, lo launchOptions) (engine, error) {
 	if !canDrive(b) {
 		return nil, fmt.Errorf("%s: %s engines are not supported", b.ID, b.Family)
 	}
@@ -64,15 +117,16 @@ func launch(ctx context.Context, b discovery.Browser) (engine, error) {
 	case schema.FamilyWebKit:
 		return launchWebKit(ctx, b)
 	default:
-		return launchBlink(ctx, b)
+		return launchBlink(ctx, b, lo)
 	}
 }
 
-func launchBlink(ctx context.Context, b discovery.Browser) (engine, error) {
+func launchBlink(ctx context.Context, b discovery.Browser, lo launchOptions) (engine, error) {
 	// Branded browsers run from a copy of their warmed template when one is
 	// fresh (SPEC-branded.md): a fresh profile has not downloaded its
-	// blocking lists and would behave like Chrome.
-	p, err := startBlink(ctx, b)
+	// blocking lists and would behave like Chrome. Under --neutral they
+	// start from a new profile with their blocking off instead.
+	p, t, err := startBlink(ctx, b, lo)
 	if err != nil {
 		return nil, err
 	}
@@ -81,19 +135,28 @@ func launchBlink(ctx context.Context, b discovery.Browser) (engine, error) {
 		_ = p.Close(context.WithoutCancel(ctx))
 		return nil, err
 	}
-	return &blinkEngine{proc: p, cdp: c}, nil
+	return &blinkEngine{proc: p, cdp: c, template: t, neutral: lo.Neutral}, nil
 }
 
 // startBlink uses the warmed template for branded browsers, else a fresh
-// profile.
-func startBlink(ctx context.Context, b discovery.Browser) (*process.Blink, error) {
+// profile. It returns the template it copied, nil for a fresh profile. Under
+// --neutral no template is looked up: a new profile gets the browser's
+// neutral settings (branded.NeutralLaunch; none for most browsers).
+func startBlink(ctx context.Context, b discovery.Browser, lo launchOptions) (*process.Blink, *branded.Template, error) {
+	if lo.Neutral {
+		switches, prefs := branded.NeutralLaunch(b.ID)
+		p, err := process.StartBlinkWith(ctx, b.Executable, "", process.BlinkOptions{Switches: switches, Prefs: prefs})
+		return p, nil, err
+	}
 	cache, err := install.CacheDir(nil)
 	if err == nil {
 		if t, ferr := branded.Find(filepath.Dir(cache), b.ID, b.Version, time.Now()); ferr == nil && t != nil {
-			return process.StartBlinkTemplate(ctx, b.Executable, "", t.Dir)
+			p, err := process.StartBlinkTemplate(ctx, b.Executable, "", t.Dir)
+			return p, t, err
 		}
 	}
-	return process.StartBlink(ctx, b.Executable, "")
+	p, err := process.StartBlink(ctx, b.Executable, "")
+	return p, nil, err
 }
 
 func launchGecko(ctx context.Context, b discovery.Browser) (engine, error) {
@@ -110,8 +173,23 @@ func launchGecko(ctx context.Context, b discovery.Browser) (engine, error) {
 }
 
 type blinkEngine struct {
-	proc *process.Blink
-	cdp  *cdp.Browser
+	proc     *process.Blink
+	cdp      *cdp.Browser
+	template *branded.Template // the warmed template copied for it; nil: fresh
+	neutral  bool              // started by a neutral launch (never from a template)
+}
+
+// Profile is neutral after a neutral launch; warm, with the template's
+// components, when the browser runs from a copy of a warmed template;
+// otherwise fresh.
+func (e *blinkEngine) Profile() (schema.Profile, []schema.Component) {
+	if e.neutral {
+		return schema.ProfileNeutral, nil
+	}
+	if e.template != nil {
+		return schema.ProfileWarm, e.template.Components
+	}
+	return schema.ProfileFresh, nil
 }
 
 func (e *blinkEngine) NewSession(ctx context.Context) (drivers.Session, error) {

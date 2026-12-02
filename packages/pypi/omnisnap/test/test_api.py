@@ -22,7 +22,13 @@ if args[0] == "browsers":
     print(json.dumps([{{"id": "chrome", "family": "blink", "protocol": "cdp", "executable": "/bin/chrome", "version": "157", "name": "Chrome", "source": "path"}}]))
     sys.exit(0)
 if args[0] == "run":
+    if "--max-browsers" in args:
+        cap = args[args.index("--max-browsers") + 1]
+        if not cap.isdigit() or int(cap) < 1:
+            sys.stderr.write('omnisnap: invalid value "' + cap + '" for flag -max-browsers: want a whole number of 1 or more\n')
+            sys.exit(1)
     progress("job", pages=1)
+    progress("warning", message="skipped brave: not installed", engine="brave")
     progress("pageStart", slug="home")
     progress("capture", slug="home", engine="chrome", run="a", nodes=42, ms=12)
     progress("pageDone", slug="home", status="ok")
@@ -68,7 +74,9 @@ def test_run_streams_progress_in_order(stub, tmp_path):
     summary = run(pages=["http://localhost:3000/"], engines=["chrome"], out=str(tmp_path / "out"),
                   on_progress=lambda e: events.append(e["type"]))
     assert summary["tool"]["name"] == "omnisnap"
-    assert events == ["job", "pageStart", "capture", "pageDone", "done"]
+    # A warning event (settle-public-surface-questions) reaches on_progress
+    # like the others.
+    assert events == ["job", "warning", "pageStart", "capture", "pageDone", "done"]
     job = json.loads((tmp_path / "out" / "omnisnap-job.json").read_text())
     assert job["pages"] == [{"url": "http://localhost:3000/"}]
     assert job["engines"] == ["chrome"]
@@ -80,6 +88,85 @@ def test_allow_small_pages_flag(stub, tmp_path, allow, want):
     omnisnap.run(pages=["http://localhost:3000/"], out=str(out), allow_small_pages=allow)
     args = json.loads((out / "stub-args.json").read_text())
     assert ("--allow-small-pages" in args) == want, args
+
+
+@pytest.mark.parametrize("cap, want", [(2, ["--max-browsers", "2"]), (8, ["--max-browsers", "8"]), (None, None)])
+def test_max_browsers_flag(stub, tmp_path, cap, want):
+    out = tmp_path / f"out-{cap}"
+    run(pages=["http://localhost:3000/"], out=str(out), max_browsers=cap)
+    args = json.loads((out / "stub-args.json").read_text())
+    if want is None:
+        assert "--max-browsers" not in args, args
+    else:
+        i = args.index("--max-browsers")
+        assert args[i:i + 2] == want, args
+
+
+@pytest.mark.parametrize("config, want", [
+    ("ci.config.json", ["--config", str(Path("ci.config.json").resolve())]),
+    (False, ["--no-config"]),
+    (None, None),
+])
+def test_config_flag(stub, tmp_path, config, want):
+    out = tmp_path / f"out-{config}"
+    run(pages=["http://localhost:3000/"], out=str(out), config=config)
+    args = json.loads((out / "stub-args.json").read_text())
+    flags = [i for i, a in enumerate(args) if a in ("--config", "--no-config")]
+    if want is None:
+        assert not flags, args
+    else:
+        assert args[flags[0]:flags[0] + len(want)] == want, args
+
+
+@pytest.mark.parametrize("neutral", [True, False, None])
+def test_neutral_job_field(stub, tmp_path, neutral):
+    out = tmp_path / f"out-{neutral}"
+    run(pages=["http://localhost:3000/"], out=str(out), neutral=neutral)
+    job = json.loads((out / "omnisnap-job.json").read_text())
+    if neutral is None:
+        assert "neutral" not in job, job
+    else:
+        assert job["neutral"] is neutral, job
+    args = json.loads((out / "stub-args.json").read_text())
+    assert "--neutral" not in args, args
+
+
+@pytest.mark.parametrize("host_id", ["laptop", None])
+def test_host_id_job_field(stub, tmp_path, host_id):
+    out = tmp_path / f"out-{host_id}"
+    run(pages=["http://localhost:3000/"], out=str(out), host_id=host_id)
+    job = json.loads((out / "omnisnap-job.json").read_text())
+    if host_id is None:
+        assert "hostId" not in job, job
+    else:
+        assert job["hostId"] == host_id, job
+
+
+@pytest.mark.parametrize("viewports", [[{"width": 1280, "height": 800}, {"width": 390, "height": 844}], None])
+def test_viewports_job_field(stub, tmp_path, viewports):
+    out = tmp_path / f"out-{viewports is None}"
+    run(pages=["http://localhost:3000/"], out=str(out), viewports=viewports)
+    job = json.loads((out / "omnisnap-job.json").read_text())
+    if viewports is None:
+        assert "viewports" not in job, job
+    else:
+        assert job["viewports"] == viewports, job
+
+
+def test_call_without_new_options_is_unchanged(stub, tmp_path):
+    out = tmp_path / "out"
+    run(pages=["http://localhost:3000/"], engines=["chrome"], out=str(out))
+    args = json.loads((out / "stub-args.json").read_text())
+    assert args == ["run", str((out / "omnisnap-job.json").resolve()), "--json", "--out", str(out.resolve())]
+    job = json.loads((out / "omnisnap-job.json").read_text())
+    assert job == {"pages": [{"url": "http://localhost:3000/"}], "engines": ["chrome"]}
+
+
+def test_invalid_cap_reaches_the_binary(stub, tmp_path):
+    with pytest.raises(OmnisnapError) as info:
+        run(pages=["http://localhost:3000/"], out=str(tmp_path / "out"), max_browsers=0)
+    assert info.value.code == 1
+    assert "max-browsers" in info.value.stderr
 
 
 def test_nonzero_exit_is_typed(stub, tmp_path, monkeypatch):
@@ -105,28 +192,25 @@ def test_merge_and_report(stub, tmp_path):
 
 
 def test_version_exposed():
-    assert omnisnap.__version__ == "0.2.0rc5"
+    assert omnisnap.__version__ == "0.3.0rc1"
 
 
-def test_types_cover_the_schema_required_fields():
-    """Task 84: every field the schema requires appears in the TypedDicts."""
+def test_types_match_the_schema_field_names():
+    """Backlog B27: the TypedDicts are written by hand. Summary, Result and
+    Cause must have exactly the schema's fields: none missing, none extra."""
+    from omnisnap import types
+
     root = Path(__file__).resolve().parents[4]
     schema = json.loads((root / "schema" / "summary.schema.json").read_text())
-    source = (Path(omnisnap.__file__).parent / "types.py").read_text()
-
-    def section(name):
-        start = source.index(f"class {name}(")
-        end = source.find("\nclass ", start + 1)
-        return source[start: end if end > 0 else len(source)]
-
-    for field in schema["required"]:
-        # Python cannot spell "$schema": the attribute is `schema`.
-        name = "schema" if field == "$schema" else field
-        assert name in section("Summary"), f"Summary.{field}"
-    for field in schema["$defs"]["result"]["required"]:
-        assert field in section("Result"), f"Result.{field}"
-    for field in schema["$defs"]["cause"]["required"]:
-        assert field in section("Cause"), f"Cause.{field}"
+    problems = []
+    for name, props in (("Summary", schema["properties"]),
+                        ("Result", schema["$defs"]["result"]["properties"]),
+                        ("Cause", schema["$defs"]["cause"]["properties"])):
+        cls = getattr(types, name)
+        have = set(cls.__required_keys__) | set(cls.__optional_keys__)
+        problems += [f"{name}.{f} is in the schema but not in types.py" for f in sorted(set(props) - have)]
+        problems += [f"{name}.{f} is in types.py but not in the schema" for f in sorted(have - set(props))]
+    assert problems == []
 
 
 def test_license_copy_matches_the_repository():

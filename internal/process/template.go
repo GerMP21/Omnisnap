@@ -36,14 +36,23 @@ func StartBlinkTemplate(ctx context.Context, exe, root, template string) (*Blink
 	return &Blink{Handle: h, WSURL: ws}, nil
 }
 
-// CopyProfile copies a browser profile, skipping lock/socket files: a copied
-// lock makes the next launch think the profile is in use.
+// TemplateMetaFile is the file a warm writes into a template to describe it
+// (internal/branded). CopyProfile leaves it out, so a browser runs from an
+// unchanged copy of the warmed profile.
+const TemplateMetaFile = "omnisnap-template.json"
+
+// CopyProfile copies a browser profile, skipping lock/socket files (a copied
+// lock makes the next launch think the profile is in use) and the template's
+// TemplateMetaFile.
 func CopyProfile(src, dst string) error {
 	return filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		name := d.Name()
+		if p == filepath.Join(src, TemplateMetaFile) {
+			return nil
+		}
 		if strings.HasPrefix(name, "Singleton") {
 			if d.IsDir() {
 				return filepath.SkipDir

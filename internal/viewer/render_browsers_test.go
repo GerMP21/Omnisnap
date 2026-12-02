@@ -61,6 +61,9 @@ func TestRenderInChrome(t *testing.T) {
 	// Review finding 4: the schema accepts any URI as a result's page URL;
 	// the viewer must never turn a javascript: URL into a link.
 	s.Results[1].Page.URL = "javascript:window.__pwned=4"
+	// settle-public-surface-questions group 9: a result's viewport is shown
+	// next to its URL.
+	s.Results[0].Viewport = &schema.Viewport{Width: 390, Height: 844, DeviceScaleFactor: 3}
 	// Different heights: the panes must keep the same fraction, not the same px.
 	writePNG(t, filepath.Join(dir, "example/chrome-a.png"), 1280, 2000)
 	writePNG(t, filepath.Join(dir, "example/firefox-a.png"), 1280, 4000)
@@ -105,6 +108,12 @@ func TestRenderInChrome(t *testing.T) {
 	}
 	if shown, _ := sess.Evaluate(ctx, `document.querySelector('#r1').textContent.includes('javascript:window.__pwned=4')`); shown != "true" {
 		t.Errorf("the unsafe URL should still be shown, as text")
+	}
+	if shown, _ := sess.Evaluate(ctx, `document.querySelector('#r0 .muted').textContent.includes(' · at 390×844 ×3 · ')`); shown != "true" {
+		t.Errorf("r0 does not show its viewport next to the URL")
+	}
+	if shown, _ := sess.Evaluate(ctx, `document.querySelector('#r1 .muted').textContent.includes(' · at ')`); shown != "false" {
+		t.Errorf("r1 has no viewport, but shows one")
 	}
 	if n, _ := sess.Evaluate(ctx, "document.querySelectorAll('.result').length"); n != "3" {
 		t.Errorf("%s result sections; want 3", n)

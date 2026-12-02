@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/GerMP21/Omnisnap/internal/schema"
@@ -188,6 +189,7 @@ type issue struct {
 // pageView is what the comment says about one page.
 type pageView struct {
 	slug, url  string
+	viewport   string   // "390×844" when the job had several viewports
 	compared   []string // browsers compared on this page
 	notChecked int
 	issues     []*issue
@@ -324,6 +326,9 @@ func gatherPages(s schema.Summary, browser func(engine, host string) string) ([]
 	issueKey := map[string]*issue{}
 	for _, r := range results {
 		p := add(r.Page.Slug, r.Page.URL)
+		if r.Viewport != nil && p.viewport == "" {
+			p.viewport = viewportLabel(*r.Viewport)
+		}
 		if r.Status == schema.StatusFailed || r.Status == schema.StatusUnreachable {
 			p.notChecked++
 			continue
@@ -438,10 +443,24 @@ func writeVerdict(b *strings.Builder, pages []*pageView, baselines, browsers []s
 
 // pageLink is a page's name, linked to its URL.
 func pageLink(p *pageView) string {
-	if p.url == "" {
-		return "`" + p.slug + "`"
+	at := ""
+	if p.viewport != "" {
+		at = " at " + p.viewport
 	}
-	return "[" + p.slug + "](" + p.url + ")"
+	if p.url == "" {
+		return "`" + p.slug + "`" + at
+	}
+	return "[" + p.slug + "](" + p.url + ")" + at
+}
+
+// viewportLabel is a viewport as the comment and the report show it:
+// 390×844, or 390×844 ×3 when the scale is not 1.
+func viewportLabel(vp schema.Viewport) string {
+	s := fmt.Sprintf("%d×%d", vp.Width, vp.Height)
+	if vp.DeviceScaleFactor != 0 && vp.DeviceScaleFactor != 1 {
+		s += " ×" + strconv.FormatFloat(vp.DeviceScaleFactor, 'f', -1, 64)
+	}
+	return s
 }
 
 // pageResult is a page's cell in the overview table.
@@ -475,7 +494,10 @@ func pageResult(p *pageView) string {
 // writePage writes one page's issues, strongest first.
 func writePage(b *strings.Builder, p *pageView, report string) {
 	fmt.Fprintf(b, "### %s\n\n", p.slug)
-	if p.url != "" {
+	switch {
+	case p.url != "" && p.viewport != "":
+		fmt.Fprintf(b, "<%s> at %s\n\n", p.url, p.viewport)
+	case p.url != "":
 		fmt.Fprintf(b, "<%s>\n\n", p.url)
 	}
 	for _, d := range p.diverged {

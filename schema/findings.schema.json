@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://omnisnap.org/schema/findings/1.json",
+  "title": "Omnisnap findings",
+  "description": "A page's <slug>/findings.json: the full evidence of every cause, per engine pair, that summary.json carries in compact form (SPEC-bundle-schema.md). Within this major version the file only gains optional fields.",
+  "type": "object",
+  "required": ["$schema", "slug", "url", "pairs"],
+  "properties": {
+    "$schema": { "description": "The schema version this file was written with.", "type": "string", "format": "uri" },
+    "slug": { "$ref": "https://omnisnap.org/schema/job/1.json#/$defs/slug" },
+    "url": { "type": "string", "format": "uri" },
+    "pairs": {
+      "description": "One entry per engine compared with the baseline on this page.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/pair" }
+    }
+  },
+  "$defs": {
+    "engineId": { "$ref": "https://omnisnap.org/schema/job/1.json#/$defs/engineId" },
+    "strings": { "type": "array", "items": { "type": "string" } },
+    "pair": {
+      "type": "object",
+      "required": ["engine", "baseline", "causes", "symptoms", "warnings", "dynamic", "blocked", "stats"],
+      "properties": {
+        "engine": { "$ref": "#/$defs/engineId" },
+        "baseline": { "$ref": "#/$defs/engineId" },
+        "causes": { "type": "array", "items": { "$ref": "#/$defs/cause" } },
+        "symptoms": {
+          "description": "Overflow another cause already explains.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["selector", "kind"],
+            "properties": { "selector": { "type": "string" }, "kind": { "type": "string" } }
+          }
+        },
+        "warnings": { "$ref": "#/$defs/strings" },
+        "dynamic": { "$ref": "https://omnisnap.org/schema/summary/1.json#/$defs/sides" },
+        "blocked": { "$ref": "https://omnisnap.org/schema/summary/1.json#/$defs/sides" },
+        "stats": { "$ref": "https://omnisnap.org/schema/summary/1.json#/$defs/result/properties/stats" },
+        "features": {
+          "description": "The model's inputs per cause id.",
+          "type": "object",
+          "additionalProperties": { "type": "array", "items": { "type": "number" } }
+        }
+      }
+    },
+    "cause": {
+      "description": "A cause as summary.json reports it, plus where it came from and its evidence.",
+      "allOf": [{ "$ref": "https://omnisnap.org/schema/summary/1.json#/$defs/cause" }],
+      "properties": {
+        "nodeId": { "description": "The uid of the cause's element in its side's capture.", "type": "integer", "minimum": 0 },
+        "side": { "description": "The capture the element is in: A (the baseline) or B (the compared engine).", "enum": ["A", "B"] },
+        "fingerprint": { "description": "The cause's class across pages, which the corpus table counts.", "type": "string", "minLength": 1 },
+        "perception": { "$ref": "#/$defs/perception" },
+        "ink": { "$ref": "#/$defs/ink" }
+      }
+    },
+    "perception": {
+      "description": "What the eye notices: changed relations between the cause's element and its neighbours. Present when the pipeline computed it.",
+      "type": "object",
+      "required": ["events", "score"],
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+              "type": { "description": "overlap-created, alignment-broken, order-changed, protrudes-parent, spacing-changed, size-noticeable, or a type a later version adds.", "type": "string", "minLength": 1 },
+              "edge": { "type": "string" },
+              "axis": { "type": "string" },
+              "from": { "type": "number" },
+              "to": { "type": "number" }
+            }
+          }
+        },
+        "score": { "description": "The events' weighted score; null with no events to score.", "type": ["number", "null"] }
+      }
+    },
+    "ink": {
+      "description": "The ink of the cause's element compared in both screenshots. Present when the pipeline made that comparison.",
+      "type": "object",
+      "required": ["agreement", "ink", "floor", "observable"],
+      "properties": {
+        "agreement": { "description": "How much of the two inks coincide, 0 to 1.", "type": "number", "minimum": 0, "maximum": 1 },
+        "ink": { "description": "Ink pixels in both crops.", "type": "integer", "minimum": 0 },
+        "floor": { "description": "The page's rasterization noise floor.", "type": "number" },
+        "observable": { "description": "The agreement is below the floor: a visitor could see the difference.", "type": "boolean" }
+      }
+    }
+  }
+}

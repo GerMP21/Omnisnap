@@ -46,6 +46,7 @@ type Result struct {
 	Nodes   int
 	MS      int64
 	Blocked int
+	Title   string // the page's title, for the bot-wall rule (policy.go)
 }
 
 func (o Options) viewport() schema.Viewport {

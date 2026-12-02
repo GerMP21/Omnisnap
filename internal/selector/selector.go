@@ -9,7 +9,13 @@
 // parent has other children with that tag. Tags, ids and classes are escaped
 // as CSS.escape() does, so the selector is valid CSS: anchored at an id, body or
 // html, document.querySelector returns the element; cut at five segments, the
-// element is among its matches.
+// element is among its matches. One exception: a non-ASCII space (U+00A0,
+// U+3000, U+FEFF...) is written as a hex escape, which CSS.escape() leaves
+// as it is. The CSS is equivalent, and a person who copies the selector sees
+// the character instead of a space that would read as a combinator (B12).
+//
+// Class names are split as HTML splits them, on ASCII whitespace only
+// (Classes): a non-breaking space inside a class is part of its name.
 //
 // document.querySelector cannot reach into a shadow root, so an element in
 // an open shadow tree (below a node the capture marks sr) is named by the
@@ -25,6 +31,7 @@ package selector
 import (
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/GerMP21/Omnisnap/internal/schema"
 )
@@ -81,7 +88,7 @@ func Segment(n *schema.Node, siblings []schema.Node) string {
 	var b strings.Builder
 	// Escaped too: a custom element's name may hold a '.' (x-a.b).
 	b.WriteString(Ident(n.T))
-	classes := strings.Fields(n.C)
+	classes := Classes(n.C)
 	for _, c := range classes[:min(maxClasses, len(classes))] {
 		b.WriteByte('.')
 		b.WriteString(Ident(c))
@@ -92,6 +99,17 @@ func Segment(n *schema.Node, siblings []schema.Node) string {
 		b.WriteByte(')')
 	}
 	return b.String()
+}
+
+// Classes splits a captured class value into class names on ASCII whitespace
+// (tab, line feed, form feed, carriage return, space), as HTML does; any other
+// character, a non-breaking space among them, belongs to a name.
+func Classes(c string) []string {
+	return strings.FieldsFunc(c, isASCIISpace)
+}
+
+func isASCIISpace(r rune) bool {
+	return r == '\t' || r == '\n' || r == '\f' || r == '\r' || r == ' '
 }
 
 // position is n's :nth-of-type index, or 0 when it needs none.
@@ -115,7 +133,8 @@ func position(n *schema.Node, siblings []schema.Node) int {
 	return pos
 }
 
-// Ident serializes s as a CSS identifier, the way CSS.escape() does.
+// Ident serializes s as a CSS identifier, the way CSS.escape() does, except
+// that non-ASCII spaces are hex escapes (see the package comment).
 // Source: CSSOM, "Serializing Identifiers",
 // https://drafts.csswg.org/cssom/#serialize-an-identifier
 func Ident(s string) string {
@@ -127,7 +146,8 @@ func Ident(s string) string {
 			b.WriteRune('�')
 		case r >= 0x1 && r <= 0x1F, r == 0x7F,
 			i == 0 && isDigit(r),
-			i == 1 && isDigit(r) && rs[0] == '-':
+			i == 1 && isDigit(r) && rs[0] == '-',
+			r >= 0x80 && (unicode.IsSpace(r) || r == 0xFEFF):
 			b.WriteByte('\\')
 			b.WriteString(strconv.FormatInt(int64(r), 16))
 			b.WriteByte(' ')

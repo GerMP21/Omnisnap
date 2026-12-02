@@ -1,0 +1,11 @@
+{
+  "id": "K4",
+  "revision": 1,
+  "order": 50,
+  "expected": true,
+  "title": "Text advance differs",
+  "rule": "text-advance",
+  "params": { "minRatio": 0.95, "maxRatio": 1.05, "slackPx": 2 },
+  "explanation": "the same text in the same font measures {twA:g}px in {engineA} and {twB:g}px in {engineB} (glyph advances, hinting)",
+  "fix": "no fix needed unless it causes wrapping, clipping or overflow"
+}

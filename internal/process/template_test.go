@@ -17,6 +17,10 @@ func TestCopyProfile(t *testing.T) {
 		"Default/Extensions/abc/manifest.json": `{}`,
 		"SingletonLock":                        "lock",
 		"SingletonSocket":                      "sock",
+		// The template's own description stays out of the copy; only the
+		// one at the root is it.
+		TemplateMetaFile:              `{"browser":"brave"}`,
+		"Default/" + TemplateMetaFile: `{}`,
 	}
 	for name, body := range files {
 		p := filepath.Join(src, name)
@@ -33,7 +37,7 @@ func TestCopyProfile(t *testing.T) {
 	for name := range files {
 		_, err := os.Stat(filepath.Join(dst, name))
 		got := err == nil
-		want := name != "SingletonLock" && name != "SingletonSocket"
+		want := name != "SingletonLock" && name != "SingletonSocket" && name != TemplateMetaFile
 		if got != want {
 			t.Errorf("%s copied = %v; want %v", name, got, want)
 		}

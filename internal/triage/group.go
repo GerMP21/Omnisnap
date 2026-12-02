@@ -8,6 +8,7 @@ import (
 
 	"github.com/GerMP21/Omnisnap/internal/layoutdiff"
 	"github.com/GerMP21/Omnisnap/internal/schema"
+	"github.com/GerMP21/Omnisnap/internal/selector"
 	"github.com/GerMP21/Omnisnap/internal/triage/evidence"
 )
 
@@ -53,7 +54,7 @@ func signature(c layoutdiff.Cause, d layoutdiff.Delta, note string) string {
 		if n == nil {
 			return ""
 		}
-		classes := strings.Fields(n.N.C)
+		classes := selector.Classes(n.N.C)
 		if len(classes) > 2 {
 			classes = classes[:2]
 		}
@@ -124,8 +125,11 @@ func BuildWithFeatures(res *layoutdiff.Analysis, A, B *layoutdiff.Tree, slugBase
 			ink = opts.Ink[c.Node.UID]
 		}
 		var events []string
+		var perceived *evidence.Perception
 		if ctx.M != nil {
-			for _, ev := range evidence.Events(c, ctx.M).Events {
+			p := evidence.Events(c, ctx.M)
+			perceived = &p
+			for _, ev := range p.Events {
 				events = append(events, ev.Type)
 			}
 		}
@@ -139,8 +143,8 @@ func BuildWithFeatures(res *layoutdiff.Analysis, A, B *layoutdiff.Tree, slugBase
 			}
 		}
 		var perception *float64
-		if ctx.M != nil {
-			perception = evidence.Events(c, ctx.M).Score
+		if perceived != nil {
+			perception = perceived.Score
 		}
 		key := ""
 		if kb != nil {
@@ -157,7 +161,7 @@ func BuildWithFeatures(res *layoutdiff.Analysis, A, B *layoutdiff.Tree, slugBase
 		f := Finding{Key: key, ID: id, Kinds: c.Kinds, Sel: sel, Side: c.Side, Node: c.Node.UID, BlockedBy: c.BlockedBy,
 			Tag: c.Node.N.T, ElID: c.Node.N.ID, Text: c.Node.TX(), D: d,
 			Y: c.Node.N.B[1], Assessment: assessment, Mechanism: mech, Severity: severity,
-			Consensus: consensus, Perception: perception, Ink: ink, Calibration: &cal,
+			Consensus: consensus, Perception: perception, PerceptionEvidence: perceived, Ink: ink, Calibration: &cal,
 			Events: events, IntentVerdict: intentVerdict, Fingerprint: fingerprint}
 		box := func(n *layoutdiff.Node) *[4]float64 {
 			if n == nil {
@@ -203,6 +207,7 @@ func BuildWithFeatures(res *layoutdiff.Analysis, A, B *layoutdiff.Tree, slugBase
 		events      []string
 		calibrated  bool
 		ink         *InkFeature
+		perception  *evidence.Perception
 		intent      string
 		tag         string
 		fingerprint string
@@ -323,7 +328,7 @@ func BuildWithFeatures(res *layoutdiff.Analysis, A, B *layoutdiff.Tree, slugBase
 		}
 		causes = append(causes, cause{c: schemaCause, impact: impactOf(inst), y: head.Y,
 			side: head.Side, node: head.Node, severity: head.Severity, text: head.Text, kbID: kbID, kbExpected: kbExpected,
-			events: head.Events, calibrated: calibrated, ink: inkFeature, intent: head.IntentVerdict, tag: head.Tag,
+			events: head.Events, calibrated: calibrated, ink: inkFeature, perception: head.PerceptionEvidence, intent: head.IntentVerdict, tag: head.Tag,
 			fingerprint: head.Fingerprint, hiding: head.Hiding})
 	}
 	// Model score (Task 63): written to each cause when the shipped model
@@ -409,7 +414,7 @@ func BuildWithFeatures(res *layoutdiff.Analysis, A, B *layoutdiff.Tree, slugBase
 	refs := make(map[string]CauseRef, len(causes))
 	for i, c := range causes {
 		out[i] = c.c
-		refs[c.c.ID] = CauseRef{Side: c.side, Node: c.node, Fingerprint: c.fingerprint}
+		refs[c.c.ID] = CauseRef{Side: c.side, Node: c.node, Fingerprint: c.fingerprint, Perception: c.perception, Ink: c.ink}
 	}
 	return out, features, refs
 }

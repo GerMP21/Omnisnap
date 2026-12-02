@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/GerMP21/Omnisnap/assets/inject"
+	"github.com/GerMP21/Omnisnap/internal/branded"
 	"github.com/GerMP21/Omnisnap/internal/discovery"
 	"github.com/GerMP21/Omnisnap/internal/drivers"
 	"github.com/GerMP21/Omnisnap/internal/schema"
@@ -31,16 +32,31 @@ type fakeMachine struct {
 	// "nav <id>", as a Ctrl-C at that moment.
 	cancel   context.CancelFunc
 	cancelAt string
+	// templates holds the browsers with a fresh warmed template; a successful
+	// warm adds one. failWarm makes a browser's warm fail.
+	templates map[string]bool
+	failWarm  map[string]bool
+	// extract is what extract.js returns per engine id (default: a bare
+	// html node).
+	extract map[string]string
 
 	mu       sync.Mutex
 	navs     []string
 	launched []string
 	closed   []string
-	log      []string // "launch <id>", "close <id>", "nav <id> <url>" in order
-	live     int      // browsers launched and not closed
-	maxLive  int      // the most live at any launch
-	sessions int      // sessions opened
-	oomCalls int      // env.oom calls
+	log      []string // "warm <id>", "launch <id>", "close <id>", "nav <id> <url>" in order
+	sized    []string // "<id> <w>x<h>" for every SetViewport, in order
+	warmed   []string // warm calls, in order
+	// neutralLaunches are the launches made with launchOptions.Neutral, in
+	// order (a crash relaunch included).
+	neutralLaunches []string
+	// templateLaunches are the launches that ran from a copy of a warmed
+	// template.
+	templateLaunches []string
+	live             int // browsers launched and not closed
+	maxLive          int // the most live at any launch
+	sessions         int // sessions opened
+	oomCalls         int // env.oom calls
 }
 
 func (m *fakeMachine) env() env {
@@ -52,7 +68,7 @@ func (m *fakeMachine) env() env {
 			return m.browsers, nil
 		},
 		cache: func() (string, error) { return m.cacheDir, nil },
-		launch: func(ctx context.Context, b discovery.Browser) (engine, error) {
+		launch: func(ctx context.Context, b discovery.Browser, lo launchOptions) (engine, error) {
 			m.mu.Lock()
 			defer m.mu.Unlock()
 			m.cancelIf("launch " + b.ID)
@@ -66,6 +82,20 @@ func (m *fakeMachine) env() env {
 			m.log = append(m.log, "launch "+b.ID)
 			m.live++
 			m.maxLive = max(m.maxLive, m.live)
+			if lo.Neutral {
+				m.neutralLaunches = append(m.neutralLaunches, b.ID)
+				if b.Family == schema.FamilyBlink {
+					// As startBlink: no template, a new profile with the
+					// neutral settings.
+					return &neutralFakeEngine{fakeEngine{m: m, id: b.ID}}, nil
+				}
+				return &fakeEngine{m: m, id: b.ID}, nil
+			}
+			if m.templates[b.ID] {
+				// As startBlink: a browser with a fresh template runs from a copy.
+				m.templateLaunches = append(m.templateLaunches, b.ID)
+				return &warmFakeEngine{fakeEngine{m: m, id: b.ID}}, nil
+			}
 			return &fakeEngine{m: m, id: b.ID}, nil
 		},
 		oom: func() error {
@@ -73,6 +103,32 @@ func (m *fakeMachine) env() env {
 			defer m.mu.Unlock()
 			m.oomCalls++
 			return nil
+		},
+		template: func(b discovery.Browser) *branded.Template {
+			m.mu.Lock()
+			defer m.mu.Unlock()
+			if !m.templates[b.ID] {
+				return nil
+			}
+			return &branded.Template{Browser: b.ID, Version: b.Version, Built: time.Now(), Dir: "/cache/templates/" + b.ID}
+		},
+		warm: func(ctx context.Context, b discovery.Browser, _ func(string, ...any)) (branded.Template, error) {
+			m.mu.Lock()
+			defer m.mu.Unlock()
+			m.warmed = append(m.warmed, b.ID)
+			m.log = append(m.log, "warm "+b.ID)
+			m.cancelIf("warm " + b.ID)
+			if err := ctx.Err(); err != nil {
+				return branded.Template{}, err
+			}
+			if m.failWarm[b.ID] {
+				return branded.Template{}, fmt.Errorf("warm %s: no page loaded", b.ID)
+			}
+			if m.templates == nil {
+				m.templates = map[string]bool{}
+			}
+			m.templates[b.ID] = true
+			return branded.Template{Browser: b.ID, Version: b.Version, Built: time.Now(), Dir: "/cache/templates/" + b.ID}, nil
 		},
 	}
 }
@@ -125,6 +181,25 @@ func (e *fakeEngine) Close(context.Context) error {
 	return nil
 }
 
+// warmFakeEngine runs from a copy of a warmed template: it reports the warm
+// profile and fakeComponents, as blinkEngine does.
+type warmFakeEngine struct{ fakeEngine }
+
+// fakeComponents are the components of every fake warmed template.
+var fakeComponents = []schema.Component{{Name: "Trust Protection Lists", Version: "1.0.0.62"}}
+
+func (e *warmFakeEngine) Profile() (schema.Profile, []schema.Component) {
+	return schema.ProfileWarm, fakeComponents
+}
+
+// neutralFakeEngine is a Blink browser started by a neutral launch: it
+// reports the neutral profile, as blinkEngine does.
+type neutralFakeEngine struct{ fakeEngine }
+
+func (e *neutralFakeEngine) Profile() (schema.Profile, []schema.Component) {
+	return schema.ProfileNeutral, nil
+}
+
 type fakeSession struct{ e *fakeEngine }
 
 func (s *fakeSession) Navigate(_ context.Context, url string) error {
@@ -156,6 +231,9 @@ func (s *fakeSession) Evaluate(_ context.Context, expr string) (string, error) {
 	case inject.Probes:
 		return `{"installed":true}`, nil
 	case inject.Extract:
+		if x := s.e.m.extract[s.e.id]; x != "" {
+			return x, nil
+		}
 		b, _ := json.Marshal(map[string]any{
 			"meta": map[string]any{"url": "u", "title": "t", "ua": "UA", "vw": 1280, "vh": 800, "cw": 1280, "dpr": 1,
 				"docW": 1280, "docH": 900, "nodes": 120, "truncated": false, "fonts": map[string]any{"loaded": []string{}, "failed": []string{}}},
@@ -182,6 +260,9 @@ func (s *fakeSession) Evaluate(_ context.Context, expr string) (string, error) {
 
 func (s *fakeSession) AddPreloadScript(context.Context, string) error { return nil }
 func (s *fakeSession) SetViewport(_ context.Context, w, h int, dpr float64) (drivers.Viewport, error) {
+	s.e.m.mu.Lock()
+	s.e.m.sized = append(s.e.m.sized, fmt.Sprintf("%s %dx%d", s.e.id, w, h))
+	s.e.m.mu.Unlock()
 	return drivers.Viewport{Width: w, Height: h, DPR: dpr}, nil
 }
 func (s *fakeSession) Screenshot(_ context.Context, clip drivers.Rect) ([]byte, error) {

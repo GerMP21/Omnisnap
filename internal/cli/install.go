@@ -45,8 +45,7 @@ func runInstall(ctx context.Context, r *reporter, e env, args []string) int {
 	}
 	cache, err := cacheDir(e)
 	if err != nil {
-		r.fatal(err)
-		return ExitInternal
+		return r.exitFor(ctx, err, ExitInternal)
 	}
 	progress := func(done, total int64) {
 		if r.quiet || r.json {
@@ -67,13 +66,13 @@ func runInstall(ctx context.Context, r *reporter, e env, args []string) int {
 			}
 		},
 		Progress: progress,
+		Base:     e.installBase,
 	})
 	if !r.quiet && !r.json {
 		fmt.Fprintln(r.out) // end the progress line
 	}
 	if err != nil {
-		r.fatal(err)
-		return ExitInternal
+		return r.exitFor(ctx, err, ExitInternal)
 	}
 	if res.Already {
 		fmt.Fprintf(r.out, "Firefox %s is already installed: %s\n", res.Version, res.Executable)
@@ -106,19 +105,24 @@ func runUninstall(ctx context.Context, r *reporter, e env, args []string) int {
 	}
 	cache, err := cacheDir(e)
 	if err != nil {
-		r.fatal(err)
-		return ExitInternal
+		return r.exitFor(ctx, err, ExitInternal)
 	}
-	installed := install.Installed(cache)
-	if len(installed) == 0 {
+	installed, leftovers := install.Installed(cache), install.Leftovers(cache)
+	if len(installed) == 0 && len(leftovers) == 0 && !install.HasDownloads(cache) {
 		fmt.Fprintln(r.out, "no Firefox installed by omnisnap")
 		return ExitOK
 	}
 	if err := install.Uninstall(cache); err != nil {
-		r.fatal(err)
-		return ExitInternal
+		return r.exitFor(ctx, err, ExitInternal)
 	}
-	fmt.Fprintf(r.out, "removed %d Firefox build(s) from %s\n", len(installed), cache)
+	switch {
+	case len(leftovers) > 0:
+		fmt.Fprintf(r.out, "removed %d Firefox build(s) and %d leftover(s) of an interrupted install from %s\n", len(installed), len(leftovers), cache)
+	case len(installed) > 0:
+		fmt.Fprintf(r.out, "removed %d Firefox build(s) from %s\n", len(installed), cache)
+	default:
+		fmt.Fprintf(r.out, "removed the unfinished downloads from %s\n", cache)
+	}
 	return ExitOK
 }
 

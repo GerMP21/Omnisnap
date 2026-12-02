@@ -19,8 +19,7 @@ func runCheckFonts(ctx context.Context, r *reporter, e env, args []string) int {
 	}
 	found, err := e.find(ctx)
 	if err != nil {
-		r.fatal(fmt.Errorf("discovery: %w", err))
-		return ExitInternal
+		return r.exitFor(ctx, fmt.Errorf("discovery: %w", err), ExitInternal)
 	}
 	// One browser per family: launching every Chromium variant would measure
 	// the same fonts again.
@@ -34,29 +33,25 @@ func runCheckFonts(ctx context.Context, r *reporter, e env, args []string) int {
 		chosen = append(chosen, b)
 	}
 	if len(chosen) == 0 {
-		r.fatal(fmt.Errorf("%w: no engine found", errNoBrowser))
-		return ExitNoBrowser
+		return r.exitFor(ctx, fmt.Errorf("%w: no engine found", errNoBrowser), ExitNoBrowser)
 	}
 	reports := map[string]capture.FontReport{}
 	baseline := ""
 	for _, b := range chosen {
-		eng, err := e.launch(ctx, b)
+		eng, err := e.launch(ctx, b, launchOptions{})
 		if err != nil {
-			r.fatal(fmt.Errorf("%s: %w", b.ID, err))
-			return ExitInternal
+			return r.exitFor(ctx, fmt.Errorf("%s: %w", b.ID, err), ExitInternal)
 		}
 		s, err := eng.NewSession(ctx)
 		if err != nil {
 			_ = eng.Close(context.WithoutCancel(ctx))
-			r.fatal(fmt.Errorf("%s: %w", b.ID, err))
-			return ExitInternal
+			return r.exitFor(ctx, fmt.Errorf("%s: %w", b.ID, err), ExitInternal)
 		}
 		report, ferr := capture.Fonts(ctx, s)
 		_ = s.Close(context.WithoutCancel(ctx))
 		_ = eng.Close(context.WithoutCancel(ctx))
 		if ferr != nil {
-			r.fatal(fmt.Errorf("%s: %w", b.ID, ferr))
-			return ExitInternal
+			return r.exitFor(ctx, fmt.Errorf("%s: %w", b.ID, ferr), ExitInternal)
 		}
 		reports[b.ID] = report
 		if baseline == "" && b.Family == schema.FamilyBlink {
@@ -106,7 +101,7 @@ func checkFonts(ctx context.Context, r *reporter, baseline string, base *capture
 		base = &b
 	}
 	for _, w := range capture.FontWarnings(baseline, *base, reports) {
-		r.event(nil, "  warning: "+w)
+		r.warn("  warning: "+w, "", "")
 	}
 	return base
 }

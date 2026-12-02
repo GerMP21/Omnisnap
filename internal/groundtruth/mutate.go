@@ -99,7 +99,7 @@ type MutateOptions struct {
 
 	// RequireEffective retries the operator rotation until the label sees a
 	// change and fails a mutant that never moves the page
-	// (SPEC-ground-truth-mutant-policy.md). Off by default: the operator is
+	// (SPEC-ground-truth.md § 2). Off by default: the operator is
 	// ops[seed % len(ops)], so the same page and seed always inject the same
 	// bug and the dataset is reproducible.
 	RequireEffective bool

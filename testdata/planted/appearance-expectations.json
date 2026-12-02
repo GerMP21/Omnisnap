@@ -5,6 +5,9 @@
     {"slug": "appearance-canvas", "id": "target", "check": "appearance"},
     {"slug": "appearance-filter", "id": "target", "check": "appearance"},
     {"slug": "appearance-control-image", "id": "target", "check": null},
-    {"slug": "appearance-control-svg", "id": "target", "check": null}
+    {"slug": "appearance-control-svg", "id": "target", "check": null},
+    {"slug": "appearance-background-swap", "id": "target", "check": "appearance"},
+    {"slug": "appearance-control-background", "id": "hero", "check": null},
+    {"slug": "appearance-control-background", "id": "panel", "check": null}
   ]
 }
