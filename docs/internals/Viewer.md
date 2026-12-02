@@ -30,7 +30,6 @@ What `app.js` draws:
 ## Where the code differs from the spec
 
 - **The viewer does not read `findings.json`.** `SPEC-bundle-schema.md` says the per-page `findings.json` holds the full evidence "which the viewer reads". The viewer renders only the summary's data island, with the compact evidence; `findings.json` is written for other consumers and is not loaded (a page opened from `file://` could not fetch it anyway).
-- **Keyboard keys.** The spec names ↑/↓ and Enter for moving between causes; the code uses `j`/`k`, Home and End between result sections, and Enter or Space on a focused cause.
 
 ## Spec
 

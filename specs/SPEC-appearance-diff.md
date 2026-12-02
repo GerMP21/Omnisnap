@@ -40,7 +40,7 @@ go test -tags e2e ./test/e2e/... -run Appearance          # planted appearance p
 
 ## Project structure
 
-`internal/appearance/{graphics.go, ssim.go, ink.go}`; planted pages `testdata/planted/appearance-*.html` with their answers in `appearance-expectations.json`, among them `appearance-background-swap` (a background image swapped in Firefox) and `appearance-control-background` (a heading over a background image, and a gradient panel).
+`internal/appearance/{graphics.go, ink.go, ssim.go}`, with the noise floor (`NoiseFloor`) in `ink.go`; planted pages `testdata/planted/appearance-*.html` with their answers in `appearance-expectations.json`, among them `appearance-background-swap` (a background image swapped in Firefox) and `appearance-control-background` (a heading over a background image, and a gradient panel).
 
 ## Code style
 

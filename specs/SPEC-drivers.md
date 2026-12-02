@@ -56,7 +56,7 @@ go test -tags browsers ./internal/drivers/...        # conformance suite against
 
 ## Project structure
 
-`internal/drivers/{driver.go, errors.go, stitch.go}`, `internal/drivers/cdp/`, `internal/drivers/bidi/`, `internal/drivers/classic/`; `testdata/drivers/transcripts/` recorded protocol exchanges; `testdata/drivers/pages/` conformance pages.
+`internal/drivers/{driver.go, errors.go, scale.go, stitch.go}` (`scale.go` scales a device-pixel screenshot to CSS px), `internal/drivers/cdp/`, `internal/drivers/bidi/`, `internal/drivers/classic/`, `internal/drivers/wsrpc/` (the websocket transport CDP and BiDi share), `internal/drivers/replaytest/` (test-only: replays a transcript as a fake websocket endpoint); `testdata/drivers/transcripts/` recorded protocol exchanges. The conformance pages are served by `conformanceServer` in `conformance_test.go`, so there is no `testdata/drivers/pages/`.
 
 ## Code style
 
@@ -83,7 +83,7 @@ Per conventions. One goroutine owns each websocket's reads; requests are matched
 
 1. The conformance suite passes on: Chrome, Edge, Firefox (all OSes), WebKitGTK (Linux), Safari (macOS runner).
 2. WebKit full-page capture of a 10,000 px page completes in ≤ 2× the Chrome time on the same machine (spike: about 2.5× slower with JS stitching).
-3. Zero goroutine leaks after `Close` (checked with `goleak` in tests; ask first: test-only dependency).
+3. Zero goroutine leaks after `Close`, checked in house by counting goroutines before and after `Close`: `TestNoGoroutineLeak` in `cdp/session_test.go` and `bidi/session_test.go`, and `TestConformance` in `conformance_test.go`, once every engine it ran is closed. `goleak` was never approved; using it would be a new dependency, asked first (CONVENTIONS, "Dependencies").
 4. The planted suite captured through these drivers yields the same geometry as the spike's captures (golden comparison, ≤ 0.1 px per box).
 
 ## Open questions

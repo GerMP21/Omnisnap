@@ -25,11 +25,11 @@ Hierarchical alignment of siblings: an LCS over identity tokens (tag, id, test i
 
 | Constant | Value | Meaning |
 |---|---|---|
-| `Abs` | 2 px | size change below this is noise |
-| `Rel` | 1% | relative size tolerance for *reporting* (an absolute change still *explains* effects) |
-| `Pos` | 2 px | position change relative to the parent |
-| `Ovf` | 2 px | overflow threshold |
-| `OvfDelta` | 4 px | overflow must appear/disappear AND change by more than this |
+| `TolAbs` | 2 px | size change below this is noise |
+| `TolRel` | 1% | relative size tolerance for *reporting* (an absolute change still *explains* effects) |
+| `TolPos` | 2 px | position change relative to the parent |
+| `TolOvf` | 2 px | overflow threshold |
+| `TolOvfDelta` | 4 px | overflow must appear/disappear AND change by more than this |
 
 Inline boxes: height ignored (font content area differs by engine for the same font), tops tolerate 20% of their height.
 Also: line count (`ln`), visibility flip, truncation flip (`tr`), text shift (`ti` changes ≥ 3 px and by more than the text-width change + 1 px, same line count, box width unchanged).
@@ -46,7 +46,7 @@ Also: line count (`ln`), visibility flip, truncation flip (`tr`), text shift (`t
 
 ### 5. Table columns
 
-When ≥ 2 cells of one table change width, the table keeps its width (within `Abs`), and the largest cell width change exceeds `max(8, 3 × largest text-width change + 2)` px: one `columns` cause on the table replaces the cell causes (`table-layout`-type differences). Auto-layout columns that follow their widest text are left alone.
+When ≥ 2 cells of one table change width, the table keeps its width (within `TolAbs`), and the largest cell width change exceeds `max(8, 3 × largest text-width change + 2)` px: one `columns` cause on the table replaces the cell causes (`table-layout`-type differences). Auto-layout columns that follow their widest text are left alone.
 
 ### 6. Design intent (needs a third engine family)
 
@@ -78,7 +78,7 @@ go test -bench . ./internal/layoutdiff/...                     # performance on 
 
 ## Project structure
 
-`internal/layoutdiff/{match.go, deltas.go, causes.go, tables.go, intent.go, masks.go, warnings.go, result.go}`; `internal/selector/selector.go` (selectors, step 8, shared with `dom-audit`); `testdata/golden/<page>/` (spike captures + spike causes as JSON).
+`internal/layoutdiff/{analyze.go, deltas.go, intent.go, lineinfo.go, masks.go, match.go, pairing.go, pitch.go, severity.go, tables.go, warnings.go}` (the tolerances are constants in `match.go`); `internal/selector/selector.go` (selectors, step 8, shared with `dom-audit`); `testdata/golden/{planted,real}/<page>/` (spike captures + spike causes as JSON).
 
 ## Code style
 

@@ -20,7 +20,7 @@ One self-contained `report.html` in the bundle that a developer opens from disk 
 - **M0** (no diff yet): the same panes without findings, plus `dom-audit` findings.
 - **Merged bundles** (`SPEC-merge.md`): a host selector; results grouped by host.
 - **No network:** no external scripts, fonts or stylesheets; works from `file://`; no tracking.
-- **Theming and accessibility:** light and dark via `prefers-color-scheme`; keyboard navigation of causes (↑/↓, Enter); boxes have text equivalents in the list; contrast AA.
+- **Theming and accessibility:** light and dark follow `prefers-color-scheme`, and a toggle overrides it, kept in `localStorage`; keyboard navigation: `j` and `k` move to the next and previous result, Home and End to the first and last, and Enter or Space activates a focused cause (`app.js`; there are no arrow-key handlers); boxes have text equivalents in the list; contrast AA.
 
 ## Commands
 
@@ -32,7 +32,7 @@ go run ./cmd/omnisnap report ./omnisnap-out                     # re-render a bu
 
 ## Project structure
 
-`internal/viewer/{viewer.go, template.html, app.js, style.css}` embedded with `go:embed`; `testdata/viewer/` summaries (small, planted, large: 300 causes).
+`internal/viewer/{viewer.go, template.html, app.js, style.css}` embedded with `go:embed`; `testdata/viewer/` holds two summaries, `m0.json` (two hosts) and `merged.json` (three hosts, for the host filter); the 50-page report is generated (`largeSummary` in `viewer_test.go`) and timed in Chrome by `TestFiftyPageReportInChrome` in `render_browsers_test.go`.
 
 ## Code style
 

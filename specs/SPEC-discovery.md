@@ -18,7 +18,7 @@ Standard library; `golang.org/x/sys/windows/registry` on Windows; `mdfind` / Inf
 
 ```go
 type Browser struct {
-	ID         string   // "chrome", "chrome-beta", "chromium", "edge", "brave", "opera", "vivaldi", "firefox", "firefox-esr", "safari", "webkitgtk"
+	ID         string   // "chrome", "chrome-beta", "chromium", "edge", "brave", "opera", "vivaldi", "firefox", "firefox-esr", "safari", "webkitgtk", "wpe"
 	Name       string   // "Google Chrome"
 	Family     Family   // blink | gecko | webkit
 	Protocol   Protocol // cdp | bidi | classic
@@ -35,7 +35,7 @@ type Browser struct {
 | OS | Sources | Known pitfalls (must be handled) |
 |---|---|---|
 | Windows | `HKLM`/`HKCU` `SOFTWARE\Clients\StartMenuInternet\*\shell\open\command`; App Paths; well-known install folders | Chromium key has a hashed suffix (`Chromium.<HASH>`): match the prefix · Opera GX registers `opera.exe`, not `launcher.exe` · filter `IEXPLORE.EXE` · `chrome.exe --version` prints nothing: read the version from file metadata (VERSIONINFO) or the versioned install folder · a `\\server\share\...` entry on `PATH` is a network share, not a folder on the current drive, and a share that does not answer blocks a file call for the SMB timeout |
-| Linux | `.desktop` files (XDG data dirs), `PATH`, Flatpak exports (`/var/lib/flatpak/exports/bin`, `~/.local/share/flatpak/exports/bin`), Snap (`/snap/bin`), WebKitGTK (`/usr/libexec/webkitgtk-6.0/MiniBrowser` + `WebKitWebDriver`, and the 4.1 paths) | Snap Firefox has a private `/tmp`: note it so `process` puts profiles where the snap can read them · `--version` of a Flatpak/Snap is slow: read versions from package metadata (`/snap/<name>/current/meta/snap.yaml`, Flatpak `metadata`/appdata) · WebKitGTK needs a display (`process` provides one) |
+| Linux | `.desktop` files (XDG data dirs), `PATH`, Flatpak exports (`/var/lib/flatpak/exports/bin`, `~/.local/share/flatpak/exports/bin`), Snap (`/snap/bin`), WebKitGTK (`/usr/libexec/webkitgtk-6.0/MiniBrowser` + `WebKitWebDriver`, and the 4.1 paths), WPE (`wpe-webkit-2.0/MiniBrowser` under `/usr/lib`, `/usr/lib64` and the Debian multiarch dirs, + `WPEWebDriver` in `/usr/bin` or `/usr/local/bin`; `OMNISNAP_WPE_BROWSER` and `OMNISNAP_WPE_DRIVER` override the paths; `wpeSource` in `linux.go`) | Snap Firefox has a private `/tmp`: note it so `process` puts profiles where the snap can read them · `--version` of a Flatpak/Snap is slow: read versions from package metadata (`/snap/<name>/current/meta/snap.yaml`, Flatpak `metadata`/appdata) · WebKitGTK needs a display (`process` provides one) |
 | macOS | `mdfind "kMDItemCFBundleIdentifier == '<id>'"` for known bundle ids; `/Applications`, `~/Applications` | Version from `Info.plist` `CFBundleShortVersionString` · Safari: `safaridriver` exists but needs a one-time `safaridriver --enable` (admin). Discovery reports the driver's path and never runs it: no flag only asks (`--diagnose` starts the driver and never exits, which hung discovery on 2026-11-19), so a driver not enabled is reported by the launch (`StartSafari` names `safaridriver --enable`) |
 
 Browsers installed by `omnisnap install` (source `omnisnap-cache`) come from the install cache (`SPEC-install.md`).
@@ -56,11 +56,11 @@ go run ./cmd/omnisnap browsers --json                      # manual check
 
 ## Project structure
 
-`internal/discovery/{discovery.go, windows.go, linux.go, darwin.go, plist.go, version.go, cache.go, drivefs_windows.go, uncgate.go}` with build tags per OS; `testdata/discovery/<os>/` fake file trees and registry dumps.
+`internal/discovery/{discovery.go, catalog.go, windows.go, linux.go, darwin.go, platform_windows.go, platform_linux.go, platform_darwin.go, platform_other.go, plist.go, plist_xml.go, version.go, cache.go, drivefs_windows.go, uncgate.go, winversion_windows.go}` with build tags per OS (`catalog.go` lists the browsers discovery knows; `timing_browsers_test_os.go` is a `browsers`-tag test helper); `testdata/discovery/{darwin,windows}/` app bundles' `Info.plist` files and registry dumps.
 
 ## Code style
 
-Per conventions. Each source is a small type implementing `source.scan(ctx) ([]Browser, error)`; the OS file only lists which sources apply. Sources must not shell out to a browser.
+Per conventions. Each source is a small type implementing `scan(ctx context.Context, e *env) []Browser` (`discovery.go`): it returns what it can and never fails the whole discovery, so it has no error. The OS file only lists which sources apply. Sources must not shell out to a browser. The one process discovery runs is on Windows: a portable build's version falls back to the executable's PE VERSIONINFO, which PowerShell's `FileVersionInfo` reads once, and only when the registry has no `DisplayVersion` (`winversion_windows.go`), because neither the standard library nor `x/sys` has a VERSIONINFO reader.
 
 ## Testing strategy
 

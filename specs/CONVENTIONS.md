@@ -31,13 +31,21 @@ assets/inject/           embedded JS (from spikes/layout-diff/inject/)
 assets/kb/               knowledge base entries, one JSON file each (data plus a rule name, versioned)
 assets/model/            trained tree model: gbdt.json (evaluated), gbdt.txt (provenance),
                          gbdt-meta.json, fingerprints.json
-schema/                  JSON Schemas (job, capture, summary, progress, host), published at
+schema/                  JSON Schemas (job, config, capture, findings, summary, progress, host), published at
                          omnisnap.org/schema/ by the website Worker, deployed with each release
                          (.github/workflows/deploy.yml, SPEC-website.md)
 testdata/                planted pages, golden captures and findings (shared fixtures)
 test/e2e/                end-to-end tests through the binary
-tools/                   Python training and crawl tooling
+test/internals/          checks of the developer wiki (docs/internals/), required to pass (AGENTS.md)
+test/wrappers/           the wrappers' tests against the real binary
+tools/                   train.py (model training, Python); release/ (the release check, Go, and wheels.py);
+                         site/ (the website build, Python); smoke/safari/ (the Safari smoke test, Go).
+                         The crawl list is `omnisnap-lab sites` (Go)
 action/                  GitHub Action (SPEC-ci-action)
+.github/                 workflows/ (CI, release, self-tests), workflow-templates/ (the fork comment
+                         template), ISSUE_TEMPLATE/
+site/, src/worker.js, wrangler.json   the website omnisnap.org and its Cloudflare Worker (SPEC-website)
+scripts/                 publish-wiki.sh (docs/internals/ to the GitHub Wiki, wiki.yml)
 packages/npm/, packages/pypi/   wrappers (SPEC-wrappers)
 specs/                   this folder
 openspec/                planned work: one OpenSpec change per piece of work (changes/), archived when done
@@ -45,6 +53,10 @@ tasks/                   backlog.md (unplanned problems); plan.md and todo.md (t
 docs/                    user guides (quickstart.md, github-action-*.md), the developer wiki (internals/),
                          release notes (release-notes/), the logo, and the status report of 2026-11-19 (frozen)
 spikes/                  throwaway spike code (reference only, never imported)
+.agents/, .claude/, skills-lock.json   coding agents' skills and settings (not part of the product)
+<root files>             README, CONTRIBUTING, AGENTS.md and CLAUDE.md (agent rules), CODE_OF_CONDUCT,
+                         LICENSE.txt, THIRD-PARTY-NOTICES.md, go.mod, go.sum, .golangci.yml, .gitattributes,
+                         .gitignore
 ```
 
 ## Commands

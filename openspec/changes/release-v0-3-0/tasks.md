@@ -97,6 +97,7 @@
     - New: `findings.json` carries perception and ink per cause, and has a published schema, `findings/1.json`, under the `0.3.x` promise.
     - `omnisnap version` lists seven schemas: `capture/1 config/1 findings/1 host/1 job/1 progress/1 summary/1`.
   - Checks on the tag, from that change: `e2e-report.yml` rejects `bot-wall.html` on every OS (the comment's Not checked table names it) and compares `03-overflow` on every host; `01-card-width` (47 elements, a real title) should come back compared with a small-page warning on every host, which a pull request's run cannot show because it uses the newest published binary, so look for it on this tag's run; the Windows unit job runs the interrupt tests (exit 130).
+  - Hand-off from `polish-specs` (2026-12-02, its task 4.2): merged into `dev` with the commit that ticks its task 4.2. It edits `specs/*.md` text only (project-structure lists, the closed Release-or-ESR question, stale names and quotes) and two wiki bullets, so it gives this candidate no release-note line and no check on the tag. It tags nothing. Archive it after this tag.
 
   Verify: `go run ./tools/release --version v0.3.0-rc.1 --dry-run --stage` passes; `git grep -n -e 'v0\.2\.0-rc\.5' -e '0\.2\.0rc5'` finds only history text; the bump pull request's CI is green.
 - [ ] 3.11 The owner merges the bump, pushes `v0.3.0-rc.1`, and dispatches "Install (network)" on the tag. Verify, and record each run ID here and in each change's CI or hand-off task:

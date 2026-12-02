@@ -28,7 +28,7 @@ The loader rejects an unknown field, an unknown rule, a missing or extra param, 
 | K2 | `line-height: normal` resolves differently | `lh = normal`, pitch from font metrics | explicit line-height |
 | K4 | Text advance differs | `width` cause, same font, same line count, own-text width ratio in (0.95, 1.05), **and the text's change accounts for the box's change** (≤ Δtext + 2 px); table cells exempt (auto columns follow their widest text) | none, unless it wraps, clips or overflows |
 | K5 | Long token (URL) breaks differently | wrap difference on an unbreakable token | `overflow-wrap: anywhere` or `<wbr>` |
-| K8 | Form-control default size differs | native control, no explicit size | explicit control size and `box-sizing` |
+| K8 | Form control default size differs | native control, no explicit size | explicit control size and `box-sizing` |
 
 K4's box-change bound was found by mutation testing (round 6): without it, a shrunken paragraph was explained away as text advance.
 
@@ -81,7 +81,7 @@ go test -tags e2e ./test/e2e/... -run Planted              # planted suite gates
 
 ## Project structure
 
-`internal/triage/{kb.go, kbrules.go, consequences.go, tier.go, evidence/*.go, features.go, model.go, group.go}`; `assets/kb/*.json`; `assets/model/{gbdt.json, gbdt.txt, gbdt-meta.json, fingerprints.json}`. The KB's fixtures are planted pages (`testdata/planted/`), named by each entry's `fixture`.
+`internal/triage/{types.go, kb.go, kbrules.go, consequences.go, tier.go, evidence/*.go, features.go, model.go, novelty.go, group.go}`; `assets/kb/*.json`; `assets/model/{gbdt.json, gbdt.txt, gbdt-meta.json, fingerprints.json}`. The KB's fixtures are planted pages (`testdata/planted/`), named by each entry's `fixture`.
 
 ## Code style
 

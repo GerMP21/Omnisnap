@@ -10,7 +10,7 @@ Why it matters (spike evidence): killed runs left orphaned Firefox profiles in `
 
 ## Tech stack
 
-`os/exec`; Windows Job Objects via `golang.org/x/sys/windows` (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`); Unix process groups (`Setpgid`, kill by negative pgid); Weston (`--backend=headless`) for WebKitGTK; without Weston the lane runs on the desktop session (see Testing strategy). The PE VERSIONINFO fallback for a portable build's version runs PowerShell once, only when the registry has no `DisplayVersion`: the standard library has no VERSIONINFO reader and `x/sys` does not either.
+`os/exec`; Windows Job Objects via `golang.org/x/sys/windows` (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`); Unix process groups (`Setpgid`, kill by negative pgid); Weston (`--backend=headless`) for WebKitGTK; without Weston the lane runs on the desktop session (see Testing strategy).
 
 ## Behaviour
 
@@ -18,7 +18,7 @@ Why it matters (spike evidence): killed runs left orphaned Firefox profiles in `
 
 | Family | Flags / prefs (from the spike, `lib/engines.mjs`) |
 |---|---|
-| Blink | `--headless=new`, `--hide-scrollbars`, `--no-first-run`, `--no-default-browser-check`, `--force-device-scale-factor=1`, `--disk-cache-size=1`, `--media-cache-size=1`, `--remote-debugging-port=0`, `--user-data-dir=<temp>` |
+| Blink | `--headless=new`, `--hide-scrollbars`, `--no-first-run`, `--no-default-browser-check`, `--force-device-scale-factor=1`, `--disk-cache-size=1`, `--media-cache-size=1`, `--remote-debugging-port=0`, `--user-data-dir=<temp>`. `OMNISNAP_NO_SANDBOX=1` adds `--no-sandbox --disable-dev-shm-usage` for restricted hosts such as containers and CI runners (`blink.go`); the product never sets it itself |
 | Gecko | `--headless`, `--remote-debugging-port=0`, profile in `<temp>` with prefs: `ui.useOverlayScrollbars=1`, `widget.gtk.overlay-scrollbars.enabled=true`, `layout.css.devPixelsPerPx=1.0`, `browser.cache.disk.enable=false`, `browser.cache.disk.capacity=0`, font-parity prefs (`font.name.<generic>.<lang>`) |
 | WebKitGTK | `WebKitWebDriver --port=<free>`; MiniBrowser `--automation` with font-parity args (`--default-font-family`, `--serif-font-family`, `--sans-serif-font-family`, `--monospace-font-family`); `GDK_BACKEND=wayland`, `WAYLAND_DISPLAY=<private weston socket>`, `DISPLAY` unset. Headless Weston has no GPU: `GSK_RENDERER=cairo` and `WEBKIT_DISABLE_DMABUF_RENDERER=1`, or the browser dumps core before the first frame. It has no desktop session either: `GDK_DEBUG=no-portals` (appended to any inherited `GDK_DEBUG`), or GDK waits 25 s per portal query on a session bus whose xdg-desktop-portal never answers (CI runners) and `POST /session` times out |
 | WPE (optional) | `WPEWebDriver --port=<free>`; MiniBrowser `--automation --headless --size=<viewport>` and `--config-file` with a `[websettings]` block carrying the same four font families (WPE has no `--*-font-family` flags). No compositor needed. `OMNISNAP_WEBKIT=wpe` selects it over WebKitGTK; discovery lists both and the id is `wpe` |
@@ -59,7 +59,7 @@ go test -tags browsers ./internal/process/...      # launch, kill -9 the parent,
 
 ## Project structure
 
-`internal/process/{launch.go, profile.go, sweep.go, display_linux.go, job_windows.go, pgroup_unix.go}`; `testdata/process/`.
+`internal/process/{launch.go, launch_linux.go, launch_unix.go, launch_windows.go, blink.go, blink_visible_linux.go, blink_visible_other.go, gecko.go, prefs.go, webkit.go, wpe.go, safari_darwin.go, driver.go, profile.go, template.go, sweep.go, job_windows.go, pgroup_unix.go, pgroup_windows.go, oom_other.go, wait_linux.go, wait_other.go}`. `webkit.go` also starts the private Weston display. There is no `testdata/process/`: the tests work in temporary directories (`t.TempDir()`).
 
 ## Code style
 

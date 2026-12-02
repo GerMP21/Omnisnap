@@ -30,7 +30,7 @@ go run ./cmd/omnisnap merge out-linux out-windows out-macos -o out-merged
 
 ## Project structure
 
-`internal/merge/{merge.go, paths.go, conflicts.go}`; `testdata/merge/` (three small bundles from different hosts).
+`internal/merge/merge.go` (`Read`, `Merge` and `Apply`); the command side, flags and the summary it writes, in `internal/cli/merge.go`. There is no `testdata/merge/`: `merge_test.go` builds its small bundles from different hosts in temporary directories (`makeBundle(t, t.TempDir(), …)`).
 
 ## Code style
 

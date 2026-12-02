@@ -81,7 +81,7 @@ Each engine in `host.json` has its own `profile`: `warm` when its browser ran fr
 | `k` | rendered children (open shadow roots included) |
 | `mut`, `mutp` | mutation-testing markers (test tooling only) |
 
-`meta`: `vw`, `vh`, `cw`, `docW`, `docH`, `nodes`, `truncated`, `fonts` (loaded/failed), `post` (re-measure after screenshot), `stabilize` stats, `probes` (ids, ms), `shot` (`w`, `h`), `shotNote`, `failed` requests, `blocked` count, `ms`, `engine`, `version`.
+`meta`: `url` and `title` (the page as loaded), `ua` (the browser's user agent), `vw`, `vh`, `cw`, `dpr` (device pixel ratio), `docW`, `docH`, `nodes`, `truncated`, `fonts` (loaded/failed), `post` (re-measure after screenshot), `stabilize` stats, `probes` (ids, ms), `shot` (`w`, `h`), `shotNote`, `failed` requests, `blocked` count, `ms`, `engine`, `version`, and `mutation` (the injected bug: `op`, `seed` and where it went; lab tooling only, never written by `omnisnap`).
 
 ### summary.json (v1)
 

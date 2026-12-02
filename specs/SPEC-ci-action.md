@@ -62,8 +62,8 @@ The composite action is referenced **by path** (`GerMP21/Omnisnap/action@<tag>`)
 
 The reusable workflow checks out two things: the caller's repository (the app under test needs its own code for `start`) and the action itself, beside it. A plain `actions/checkout` inside a reusable workflow brings the **caller's** repository into the workspace — where there is no `action/` directory — so the action is checked out with `repository: ${{ job.workflow_repository }}` and `ref: ${{ job.workflow_sha }}`, the ref the caller pinned the workflow to. That checkout is the whole repository, so the step is `uses: ./omnisnap-action/action`, not `./omnisnap-action` (v0.1.0-rc.2 shipped with the latter, and every capture job failed with "Can't find 'action.yml'").
 
-Source: https://docs.github.com/en/actions/learn-github-actions/contexts#github-context
-> "This reusable workflow uses `job.workflow_repository` and `job.workflow_sha` to check out its own source code, rather than the caller's repository. This is useful when a reusable workflow needs to access files co-located with the workflow definition."
+Source: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#job-context (read 2026-12-02)
+> "This example reusable workflow uses `job.workflow_repository` and `job.workflow_sha` to check out its own source code, rather than the caller's repository. This is useful when a reusable workflow needs to access files co-located with the workflow definition."
 
 ### Inputs
 
@@ -92,7 +92,7 @@ The reusable workflow (`report.yml`) adds `macos` (`every` | `labelled` | `never
 
 1. Download the release binary for the runner and check it against `SHA256SUMS` (skipped when the `binary` input is given).
 2. Prepare engines:
-   - **Linux** (`action/linux-engines.sh`, backlog B1): the parity fonts (`fonts-liberation fonts-noto-mono`) always, and Weston with the WebKit driver package (`webkitgtk-webdriver`; `webkit2gtk-driver` on images whose archive has no candidate for the new name) when WebKitGTK is wanted: `engines` empty or naming `webkitgtk`. The downloaded `.debs` are cached with `actions/cache`, keyed on the package set, the runner arch, `ImageOS` and `ImageVersion`. An exact hit installs them with `dpkg -i` and downloads nothing; a miss restores the previous image's set by prefix, runs `apt-get update` and downloads with `--download-only` under `setup-timeout` (default 300 s), then installs with `--no-download`. Only the download is bounded, because killing dpkg would leave the package database half configured. Past the budget the step warns and the capture goes on with the engines the image ships (Chrome, Firefox). Only a complete set is saved, pruned to the versions now installed. The Ubuntu mirror served about 40-50 KB/s on 2026-11-20, and a consumer's job spent its whole 30 minutes in the unbounded install it replaced;
+   - **Linux** (`action/linux-engines.sh`, backlog B1): the parity fonts (`fonts-liberation fonts-noto-mono`) always, and Weston with the WebKit driver package (`webkitgtk-webdriver`; `webkit2gtk-driver` on images whose archive has no candidate for the new name) when WebKitGTK is wanted: `engines` empty or naming `webkitgtk`. The downloaded `.debs` are cached with `actions/cache`, keyed on the package set, the runner arch, `ImageOS` and `ImageVersion`. An exact hit installs them with `dpkg -i` and downloads nothing; a miss restores the previous image's set by prefix, runs `apt-get update` and downloads with `--download-only` under `setup-timeout` (default 300 s), then installs with `--no-download`. Only the download is bounded, because killing dpkg would leave the package database half configured. Past the budget the step warns and the capture goes on with the engines the image ships (Chrome, Firefox). The image also ships Chromium and Edge, and discovery finds them, but neither starts there: Chromium crashes before DevTools is ready and Edge's SUID sandbox helper is misconfigured (self-test run 46197780696, backlog B1). So Linux captures with Chrome, Firefox, and WebKitGTK when it is set up. Only a complete set is saved, pruned to the versions now installed. The Ubuntu mirror served about 40-50 KB/s on 2026-11-20, and a consumer's job spent its whole 30 minutes in the unbounded install it replaced;
    - **macOS:** `sudo safaridriver --enable` (allowed on hosted runners); Safari is the only WebKit here;
    - **Windows:** Chrome, Edge and Firefox from the runner image.
 3. Start the user's app (`start`, under `nohup`) and wait for `wait-on` (120 tries, 1 s apart; a timeout is a warning, not a failure).
@@ -124,7 +124,7 @@ The macOS job is in this repository's own CI matrices (`ci.yml`, `e2e-action.yml
 
 ### Merge job
 
-1. Download the artifacts (`actions/download-artifact@v8`, pattern `omnisnap-*`).
+1. Download the artifacts (`actions/download-artifact@v8`, pattern `<artifact-prefix>-*-latest` in `report.yml`: only this call's capture artifacts).
 2. Get the binary: the same release download as the OS jobs (checksum verified) — the merge job runs on the runner, not in the bundle. It is downloaded under the asset's own name, the one `SHA256SUMS` lists, and renamed only after the check: `sha256sum -c --ignore-missing` skips a file saved under any other name and fails with "no file was verified" (the v0.1.0-rc.2 merge job did that).
 3. `omnisnap merge <bundles> --rename-hosts -o merged` (`--rename-hosts` gives a colliding host id a `-2`, `-3` suffix; without it the merge is an error). No bundle at all → a warning and exit 0.
 4. `omnisnap comment merged --report-url <run> --run-url <run> > merged/comment.md`.
@@ -169,11 +169,11 @@ go test ./internal/cli/... -run Comment           # the comment renderer (markdo
 
 ## Project structure
 
-`action/action.yml` (composite) · `action/README.md` · `.github/workflows/report.yml` (reusable) · `.github/workflows/report-comment.yml` (fork-safe reusable) · `.github/workflows/e2e-action.yml` (self-test of the composite action) · `.github/workflows/e2e-report.yml` (self-test of the reusable workflow) · `internal/cli/comment.go` (the `omnisnap comment` renderer: a Go subcommand rather than shell, so it is unit-tested) · `.github/workflow-templates/omnisnap-fork-comment.yml` (the consumer template copy) · `docs/github-action-fork-comments.md` (the guide).
+`action/action.yml` (composite) · `action/linux-engines.sh` (the Linux engine setup, backlog B1) · `action/README.md` · `.github/workflows/report.yml` (reusable) · `.github/workflows/report-comment.yml` (fork-safe reusable) · `.github/workflows/e2e-action.yml` (self-test of the composite action) · `.github/workflows/e2e-report.yml` (self-test of the reusable workflow) · `internal/cli/comment.go` (the `omnisnap comment` renderer: a Go subcommand rather than shell, so it is unit-tested) · `.github/workflow-templates/omnisnap-fork-comment.yml` (the consumer template copy) · `docs/github-action-fork-comments.md` (the guide).
 
 ## Code style
 
-YAML: no inline scripts longer than a few lines (logic lives in the binary, e.g. `omnisnap comment`); dependencies pinned to a major version tag (`actions/checkout@v7`, `actions/setup-go@v7`, `actions/download-artifact@v8`, `actions/upload-artifact@v7`, `actions/github-script@v8`, `actions/setup-node@v6`). SHA pinning would be stronger against a compromised tag, but it is a digest to re-verify on every bump across seven workflows, and every action here is a first-party GitHub action except the linter, Cloudflare's `wrangler-action` and PyPA's `gh-action-pypi-publish` (`release/v1`, the branch PyPA publishes it on).
+YAML: no inline scripts longer than a few lines (logic lives in the binary, e.g. `omnisnap comment`); dependencies pinned to a major version tag (`actions/checkout@v7`, `actions/setup-go@v7`, `actions/download-artifact@v8`, `actions/upload-artifact@v7`, `actions/github-script@v8`, `actions/setup-node@v6`, `actions/cache@v6` with `actions/cache/restore@v6` and `actions/cache/save@v6`, `golangci/golangci-lint-action@v9`, `cloudflare/wrangler-action@v4`; only PyPA's publisher is pinned to a branch, below). SHA pinning would be stronger against a compromised tag, but it is a digest to re-verify on every bump across eleven workflows, and every action here is a first-party GitHub action except the linter, Cloudflare's `wrangler-action` and PyPA's `gh-action-pypi-publish` (`release/v1`, the branch PyPA publishes it on).
 
 ## Testing strategy
 
@@ -192,7 +192,7 @@ YAML: no inline scripts longer than a few lines (logic lives in the binary, e.g.
 
 ## Success criteria
 
-1. On a sample repository, a PR gets one comment with results from Linux (Chrome, Firefox, WebKitGTK), Windows (Chrome, Edge, Firefox) and macOS (Chrome, Firefox, Safari). — **open**: the sample repository does not exist yet.
+1. On a sample repository, a PR gets one comment with results from Linux (Chrome, Firefox, WebKitGTK), Windows (Chrome, Edge, Firefox) and macOS (Chrome, Edge, Firefox, Safari), the engines the self-test captured on each hosted runner (run 46197780696). — **open**: the sample repository does not exist yet.
 2. With one OS job failing (fault injection), the workflow still concludes success and the comment says which part failed. — **verified** in the self-test (Windows is the injected failure).
 3. Five pages finish in ≤ 10 minutes wall time on hosted runners. — **verified** (asserted on the Linux runner of the self-test).
 4. A second push updates the same comment. — **open**: needs the sample repository.

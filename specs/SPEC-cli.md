@@ -20,9 +20,9 @@ It finds the installed browsers, captures every engine, compares them, writes th
 | `omnisnap run <job.json>` | the same from a job file (wrappers, Action) | M0 |
 | `omnisnap browsers [--json]` | list discovered browsers (`discovery`) | M0 |
 | `omnisnap report <bundle>` | re-render `report.html` from a bundle | M1 |
-| `omnisnap merge <bundle>... -o <dir>` | combine bundles from several machines (`merge`) | M2 |
+| `omnisnap merge <bundle>... -o <dir> [--rename-hosts]` | combine bundles from several machines (`merge`); `--out` is `-o`'s long form, and `--rename-hosts` gives a second bundle from the same host the id `<id>-2` (then `-3`) instead of refusing it (`internal/cli/merge.go`) | M2 |
 | `omnisnap comment <merged-bundle>` | render the PR comment (markdown) from a merged bundle | M2 |
-| `omnisnap install firefox [--channel release\|esr]` / `omnisnap uninstall firefox` | opt-in download (`install`) | M0 |
+| `omnisnap install firefox [--channel release\|esr] [--version V]` / `omnisnap uninstall firefox [--channel release\|esr]` | opt-in download (`install`): `--version` pins a Firefox version instead of the channel's latest. `uninstall` checks `--channel` and otherwise ignores it, since it removes every cached build (`internal/cli/install.go`) | M0 |
 | `omnisnap warm <browser>` | build a warmed template profile (`branded`) | M1 |
 | `omnisnap check-fonts` | font-parity pre-flight | M0 |
 | `omnisnap version` | three lines: `omnisnap <tag>`; `schemas: capture/1 config/1 findings/1 host/1 job/1 progress/1 summary/1`; `model: trained 2026-11-19, 82 features, gbdt.json sha256 <12 hex>`. The first line never changes shape, since scripts and `tools/release` read it | M0 |
@@ -70,7 +70,7 @@ Standard library `flag` with subcommands (no CLI framework: ask first to add one
 
 ## Project structure
 
-`cmd/omnisnap/main.go` (only calls `cli.Main(os.Args, os.Stdout, os.Stderr) int`); `internal/cli/{root.go, help.go, run.go, browsers.go, report.go, merge.go, comment.go, install.go, warm.go, fonts.go, progress.go, exit.go}`.
+`cmd/omnisnap/main.go` (only calls `cli.Main(os.Args, os.Stdout, os.Stderr) int`); `internal/cli/{root.go, help.go, options.go, config.go, viewports.go, run.go, bundle.go, env.go, restart.go, signals_unix.go, signals_windows.go, webkit_engine.go, webkit_linux.go, webkit_darwin.go, webkit_other.go, browsers.go, report.go, merge.go, comment.go, install.go, warm.go, fonts.go, progress.go, exit.go}`: `options.go` holds the run flags and the job checks, `config.go` the config file, `viewports.go` a job's viewports (each page captured at each one), `bundle.go` writes the bundle (`writeBundle`), `env.go` the machine the commands run on (tests replace it), `restart.go` the crash policy's relaunch, and the `webkit_*.go` files the WebKit lane per OS.
 
 ## Code style
 

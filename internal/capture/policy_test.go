@@ -276,11 +276,11 @@ func TestBotWallByTitle(t *testing.T) {
 				}
 				return
 			}
-			want := tc.warning
 			if tc.allowSmall {
-				want = "" // the CLI adds no warning under --allow-small-pages (bundle.go)
-			} else if got := SmallPageWarning(tc.res.Nodes); got != want {
-				t.Errorf("SmallPageWarning(%d) = %q; want %q", tc.res.Nodes, got, want)
+				return // the CLI adds no warning under --allow-small-pages (bundle.go)
+			}
+			if got := SmallPageWarning(tc.res.Nodes); got != tc.warning {
+				t.Errorf("SmallPageWarning(%d) = %q; want %q", tc.res.Nodes, got, tc.warning)
 			}
 		})
 	}

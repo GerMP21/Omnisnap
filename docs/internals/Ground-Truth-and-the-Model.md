@@ -75,8 +75,7 @@ The crawl's biggest result was a rule instead: 72% of the Report causes on real 
 
 ## Where the code differs from the spec
 
-- **A stale line in `SPEC-ground-truth.md` §4.** It says the frequency table "ships empty until the first crawl" (it ships 300 fingerprints).
-- **`tools/sites.py`** is named in §3 as an alternative; it does not exist at this commit. The crawl list comes from `omnisnap-lab sites`.
+Nothing found: the commands, the crawl list's source and the shipped frequency table match `SPEC-ground-truth.md`.
 
 ## Spec
 

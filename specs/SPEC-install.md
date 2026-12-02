@@ -23,13 +23,13 @@ Let a developer who has no Firefox (common on Windows and macOS machines with Ch
 
 ```
 go test ./internal/install/...                         # unit: URL building, checksum + signature verification with fixtures
-go test -tags network ./internal/install/...           # downloads the real release (CI weekly, by hand, and on PRs touching internal/install/)
+go test -tags network ./internal/install/...           # downloads the real release (CI: weekly, by hand, and on PRs touching internal/install/, internal/discovery/ or install.yml)
 go run ./cmd/omnisnap install firefox --channel esr
 ```
 
 ## Project structure
 
-`internal/install/{install.go, mozilla.go, verify.go, sfx.go, unpack_{linux,darwin,windows}.go, rename_{windows,other}.go, cache.go}`; `testdata/install/` (fake archives, a test-signed SHA512SUMS).
+`internal/install/{install.go, mozilla.go, download.go, verify.go, embed.go, sfx.go, unpack_{linux,darwin,windows}.go, rename_{windows,other}.go, disk_{unix,windows}.go, cache.go}` (`download.go` resumes a partial download, `embed.go` pins Mozilla's signing key, `disk_*.go` checks free space); `testdata/install/` (fake archives, a test-signed SHA512SUMS).
 
 ## Code style
 
@@ -38,7 +38,7 @@ Per conventions. Verification happens before anything is unpacked into the cache
 ## Testing strategy
 
 - **Unit:** release URL per OS/arch/channel; checksum mismatch rejected; bad signature rejected; truncated download resumed; cache layout; on every OS, finding and copying out an embedded 7z archive (a decoy signature skipped, the exact length copied, corrupt and truncated input rejected) and the extractor chain with fake tools; the move's retry loop with a fake rename, and on Windows a held file released after 200 ms and one held throughout (`finalize_windows_test.go`); the free-space check of a cache that does not exist yet; a version directory without a valid marker replaced, a marker write that fails part-way leaving nothing, and `uninstall` removing an interrupted install's leftovers.
-- **Network (`network` tag, CI on Linux and Windows: weekly, by hand, and on pull requests that touch `internal/install/` or `internal/discovery/`):** install ESR, discover it, launch it through `process`, capture a planted page, uninstall. macOS is not in that matrix (hosted macOS runners cost about ten times an Ubuntu job). The unit tests cover every OS's unpack path with a fixture in that OS's format: the committed tar.xz on Linux; on macOS a DMG the test builds with `hdiutil create` (Firefox.app at the volume root), on Windows a stub with a decoy signature, an appended LZMA + BCJ2 7z archive built with 7-Zip (`core/firefox.exe` and `setup.exe`, the shape of Mozilla's setup) and trailing bytes standing in for the Authenticode signature, plus a Windows-only test that runs `tar.exe` and 7-Zip each alone and logs which one works, each listed in a `SHA512SUMS` signed at test time with a throwaway key (`internal/install/{fixture,pgpsign}_test.go`). A missing tool fails the test on CI and skips it elsewhere. The low-disk refusal runs on all three with the committed archive (Task 37, 2026-11-19).
+- **Network (`network` tag, CI on Linux and Windows: weekly, by hand, and on pull requests that touch `internal/install/`, `internal/discovery/` or `.github/workflows/install.yml`):** install ESR, discover it, launch it through `process`, capture a planted page, uninstall. macOS is not in that matrix (hosted macOS runners cost about ten times an Ubuntu job). The unit tests cover every OS's unpack path with a fixture in that OS's format: the committed tar.xz on Linux; on macOS a DMG the test builds with `hdiutil create` (Firefox.app at the volume root), on Windows a stub with a decoy signature, an appended LZMA + BCJ2 7z archive built with 7-Zip (`core/firefox.exe` and `setup.exe`, the shape of Mozilla's setup) and trailing bytes standing in for the Authenticode signature, plus a Windows-only test that runs `tar.exe` and 7-Zip each alone and logs which one works, each listed in a `SHA512SUMS` signed at test time with a throwaway key (`internal/install/{fixture,pgpsign}_test.go`). A missing tool fails the test on CI and skips it elsewhere. The low-disk refusal runs on all three with the committed archive (Task 37, 2026-11-19).
 
 ## Boundaries
 
@@ -56,8 +56,8 @@ Per conventions. Verification happens before anything is unpacked into the cache
 ## Decisions
 
 - Windows unpacks the setup `.exe`'s embedded 7z archive, not the MSI (2026-11-25). The first network run that reached the unpack step (run 45198060633, 2026-11-23) failed with `the unpacked archive has no firefox.exe`: Mozilla's MSI has no File table, only `Binary.WrappedExe` (the setup `.exe`) run as a custom action, so `msiexec /a` copied nothing, and the WiX fixture, a real file-table MSI, could not show it. The archive is extracted with the system `tar.exe` and then 7-Zip, so no dependency is added (a pure-Go 7z reader was the alternative); running the setup with `/ExtractDir` would have meant running the vendor's installer. A failed extraction deletes the download, like any other failure. Change `fix-windows-firefox-install`.
+- Release is the default channel (recorded 2026-12-02). The open question "Release or ESR by default?" weighed ESR's slower pace (fewer version differences across a team) against release, what users run. The default was implemented as release, the proposed default: an empty `--channel`, `release` or `latest` gives release, and `esr` gives ESR (`ParseChannel` in `internal/install/mozilla.go`). Change `polish-specs`.
 
 ## Open questions
 
-- Release or ESR by default? ESR moves slower (fewer version differences across a team); proposed default: release, matching what users run.
 - Should the Action use `install` on runners whose image lacks Firefox, or rely on the image?
