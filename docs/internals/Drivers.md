@@ -27,9 +27,9 @@ Typed errors ([`errors.go`](https://github.com/GerMP21/Omnisnap/blob/main/intern
 | | CDP (Blink) | BiDi (Gecko) | Classic (WebKit) |
 |---|---|---|---|
 | `Preload` | yes | yes | no |
-| `NetworkIdle` (and failed requests) | yes | yes, once network events are subscribed | no |
-| `FullPageScreenshot` | yes | yes, unless the build lacks `origin: document` | no: scroll and stitch |
-| `NavigationErrors` | yes | yes | no: WebKitGTK shows its own error page and the command succeeds |
+| `NetworkIdle` (and failed requests) | yes | yes, unless subscribing to network events fails when the session opens | no |
+| `FullPageScreenshot` | yes | yes, until a capture with `origin: document` is refused (some Firefox ESR builds); then no, and the session stitches | no: scroll and stitch |
+| `NavigationErrors` | yes | yes | no, for WebKitGTK, WPE and Safari alike: WebKitGTK shows its own error page and the command succeeds (a driver error is still returned as `ErrNavigation`) |
 
 ## The three protocols
 

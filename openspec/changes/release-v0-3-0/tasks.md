@@ -150,6 +150,10 @@
     - **The owner's answer (2026-12-02):** that change's tasks 2.2 (the out-of-memory test on a 4 GB VM) and 2.3 (the planted gates with all eight engines live) **do not gate the stable `v0.3.0`**. They run on the rc.1 binary when a machine is available, before or after the stable tag. B6 stays open until they are recorded, or until the owner drops them (that change's task 2.4).
 
   Verify: `go run ./tools/release --version v0.3.0-rc.1 --dry-run --stage` passes; `git grep -n -e 'v0\.2\.0-rc\.5' -e '0\.2\.0rc5'` finds only history text; the bump pull request's CI is green.
+  - Note 2026-12-02 (not ticked): hand-off from `update-wiki-from-code`, which is at 18/20.
+    - The wiki pages are updated in the working tree.
+    - Its 4.1 is re-run on the commit with this task's bump, and its 4.2 records here the commit that merges it into `dev`.
+    - Its coverage checks found six code bugs, now backlog B32-B37: merge order, `--rename-hosts` collisions, `structural` on inline elements, K8's explicit size, the viewer's keys, and the viewer against SPEC-viewer. None is fixed in rc.1, and none needs a release-note line.
 - [ ] 3.11 The owner merges the bump, pushes `v0.3.0-rc.1`, and dispatches "Install (network)" on the tag. Verify, and record each run ID here and in each change's CI or hand-off task:
   - the release run is green with every job (`release`, `deploy`, `e2e-action`, `e2e-report` with `harden-release-self-tests`' step, `packages`);
   - the GitHub release is a pre-release;

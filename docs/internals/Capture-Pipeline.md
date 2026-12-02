@@ -89,13 +89,13 @@ When the job's `fontParity` is on, the CLI runs the font probe in every engine b
 
 ## Tests
 
-- Unit tests with a fake session ([`fake_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/fake_test.go)): `TestCaptureOnePage`, `TestScreenshotIsCapped`, `TestNoNetworkIdleMeansFixedSettle`, `TestFailureWritesErrorFileOnly` (its `unpainted` case: a blank screenshot of a page with text), `TestEveryStepHasADeadline`, `TestRetryReplacesPreviousAttempt`; `TestCheckPainted`, `TestPagePaintedCheck` and `TestPageRetakesUnpaintedWithElementScreenshots` ([`painted_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/painted_test.go)) for the painted check.
+- Unit tests ([`capture_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/capture_test.go)), with the fake session in [`fake_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/fake_test.go): `TestCaptureOnePage`, `TestScreenshotIsCapped`, `TestNoNetworkIdleMeansFixedSettle`, `TestFailureWritesErrorFileOnly` (its `unpainted` case: a blank screenshot of a page with text), `TestEveryStepHasADeadline`, `TestRetryReplacesPreviousAttempt`; `TestCheckPainted`, `TestPagePaintedCheck` and `TestPageRetakesUnpaintedWithElementScreenshots` ([`painted_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/painted_test.go)) for the painted check.
 - Order and concurrency: `TestRunPageOrder`, `TestLanesOverlap`, `TestRunPageReportsFailuresAndContinues` ([`lanes_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/lanes_test.go)).
 - The failure policy and resume: [`policy_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/policy_test.go), [`resume_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/resume_test.go).
 - Crashes: `TestCrashRetriedOnceInAFreshBrowser`, `TestCrashTwiceLosesTheEngine`, `TestLostBaselineIsNotUnreachable`, `TestCrashWithoutRestart`, `TestNavigationErrorIsNotRetried` ([`crash_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/crash_test.go)).
 - Probes: written, skippable, byte-deterministic ([`probes_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/probes_test.go)).
 - A window that could not be sized: `TestUnsizableViewportIsCapturedWithANote` ([`viewport_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/viewport_test.go)) gives `meta.vw` 671 and the note, and `TestNarrowViewportIsStillCompared` ([`internal/pipeline/viewport_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/pipeline/viewport_test.go)) still gives causes and the `layout viewport differs` warning.
-- With real browsers (`browsers` tag): `TestViewportAcrossEngines`, `TestSingleBlinkCapture`, `TestProbeCost`, `TestLaneWallTime` (runs only with `OMNISNAP_COST=1`, on a quiet machine, and prints each lane's wall time) and `TestPlantedDiskBudget`.
+- With real browsers (`browsers` tag): `TestViewportAcrossEngines`, `TestSingleBlinkCapture`, `TestProbeCost`, `TestLaneWallTime` and `TestPlantedDiskBudget`. The last two run only with `OMNISNAP_COST=1` ([`cost_browsers_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/cost_browsers_test.go)): `TestLaneWallTime` wants a quiet machine and prints each lane's wall time, and `TestPlantedDiskBudget` measures the disk a planted-suite capture uses.
 
 ## Where the code differs from the spec
 
@@ -111,7 +111,7 @@ Nothing found for the steps, the failure policy, the crash policy or resume. A W
 - [`internal/capture/page.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/page.go): `Page`: navigate, settle, capture
 - [`internal/capture/lanes.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/lanes.go): `RunPage` and the lanes
 - [`internal/capture/crash.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/crash.go): the crash retry and lost engines
-- [`internal/capture/policy.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/policy.go): the failure policy and failure.json
+- [`internal/capture/policy.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/policy.go): the failure policy and `failed.json`
 - [`internal/capture/probes.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/probes.go): the neutralizing probes
 - [`internal/capture/evidence.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/evidence.go): screenshot, post-settle state and probes for a capture
 - [`internal/capture/painted.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/painted.go): the painted check: a capture whose browser painted none of the page's text fails

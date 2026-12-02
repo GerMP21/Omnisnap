@@ -1390,3 +1390,149 @@ positive cause were labelled with the old selector exclusion, so a fresh
 3. Shipping it is "ask first" (SPEC-ground-truth). The owner decides from the
    numbers whether the new model replaces `gbdt.json`, and in which release.
    `omnisnap version`'s model line then changes.
+
+## B32: `omnisnap merge` takes the tool and the job from its first input, so the result depends on input order
+
+**Status:** proposed (2026-12-02, found by `update-wiki-from-code` task 2.4).
+
+### Problem
+
+`Merge` (`internal/merge/merge.go:93-98`) builds the merged summary's
+`schema`, `tool` and `job` from `bundles[0]`. The job comparison
+(`canonicalJob`, `:231-232`) leaves out `engines` and `output`, because those
+may differ between hosts, so the merged job's engine list and output are
+simply the first input's. The tool version can differ too. Merging the same
+bundles in a different order can therefore give a different `summary.json`,
+while SPEC-merge and the wiki promised a deterministic result.
+`TestMergeOrderIndependent` (`merge_test.go:97-114`) misses it: its fixture
+gives every bundle the same job with no `engines` or `output`, and the same
+`generated` time.
+
+### Success criteria (proposed)
+
+1. Merging the same bundles in any order gives a byte-identical
+   `summary.json`, including when the inputs list different engines, outputs
+   and tool versions. `TestMergeOrderIndependent` covers that case.
+2. SPEC-merge says what the merged job's `engines` and the merged `tool` are
+   (for example, the union of engines in a fixed order, and the tool of the
+   newest input), and the wiki's Merge page says the same.
+
+---
+
+## B33: `--rename-hosts` can give two hosts the same id
+
+**Status:** proposed (2026-12-02, found by `update-wiki-from-code` task 2.4).
+
+### Problem
+
+With `--rename-hosts`, `Merge` (`internal/merge/merge.go:85-86`) names a
+repeated host `<id>-2`, `<id>-3` and so on, but never records the new id in
+`used`. Inputs whose host ids are `a`, `a` and `a-2` therefore give two hosts
+named `a-2`. Both copy their page directories to `<out>/a-2/…`, and `Apply`'s
+fallback copy (`os.Create`, `:187-192`, `:206`) silently overwrites one with
+the other. The merged report then points two hosts at the same files.
+
+### Success criteria (proposed)
+
+1. A renamed id is checked against every id already used, and gets the next
+   free suffix. A test with `a`, `a`, `a-2` gives three distinct hosts.
+2. `Apply` refuses to write a file that another copy in the same plan already
+   wrote, instead of overwriting it.
+
+---
+
+## B34: The `structural` consequence counts inline elements, which SPEC-triage excludes
+
+**Status:** proposed (2026-12-02, found by `update-wiki-from-code` task 2.7).
+
+### Problem
+
+SPEC-triage.md's consequences list (`:37`) gives `structural` as
+"≥ max(8 px, 10%), non-inline". In `internal/triage/consequences.go`, only the
+children of a `children-moved` parent skip inline elements (`:170`). The
+element's own check (`:164`) has no inline test, so an inline element that
+moves or resizes by `max(8 px, 10%)` gets `structural`, a hard consequence
+that can promote it to Report. The 10% is of the width for x and width
+changes and of the height for y and height changes, which the spec does not
+say.
+
+### Success criteria (proposed)
+
+1. The owner decides whether the code or the spec is right. Either the
+   element's own check skips inline elements, or SPEC-triage drops
+   "non-inline" for the element itself.
+2. A test covers an inline element that moves by more than 8 px. The planted
+   gates still pass, and the lab's recall is re-measured if the code changes.
+
+---
+
+## B35: K8 (form control default size) matches controls that have an explicit size
+
+**Status:** proposed (2026-12-02, found by `update-wiki-from-code` task 2.7).
+
+### Problem
+
+SPEC-triage.md's KB table (`:31`) defines K8 as "native control, no explicit
+size". The rule (`form-control-size`, `internal/triage/kbrules.go:125-133`)
+matches any `input`, `select`, `textarea` or `button` whose width or height
+differs (`formControls`, `kb.go:23`). It does not check whether the page set
+the control's size. A control with an explicit `width` and `height` that still
+renders differently is then explained away as an engine default, and its fix
+("explicit control size and `box-sizing`") is one the page already applied.
+
+### Success criteria (proposed)
+
+1. The owner decides whether the code or the spec is right. If the code: the
+   capture records whether a control's size is explicit, and K8 skips the
+   ones that are.
+2. A test covers a control with an explicit size that differs between engines.
+
+---
+
+## B36: The viewer's `j`/`k`/Home/End keys act while the host selector or a pane has focus
+
+**Status:** proposed (2026-12-02, found by `update-wiki-from-code` task 2.5).
+
+### Problem
+
+The viewer's `keydown` handler (`internal/viewer/app.js:425-438`) ignores the
+keys only when the focus is in an `INPUT`, a `TEXTAREA` or editable content.
+With the host `<select>` focused, `j`, `k`, Home and End jump between results,
+and `preventDefault` stops the select's own Home and End. Home and End in a
+focused screenshot pane (`tabindex=0`) jump to the first or last result
+instead of scrolling the pane. The handler also ignores modifier keys, so
+Ctrl+Home and Ctrl+End jump too.
+
+### Success criteria (proposed)
+
+1. The keys do nothing when a `SELECT` or a pane has focus, or when Ctrl, Meta
+   or Alt is held.
+2. `TestRenderInChrome` (`render_browsers_test.go`), or a new test beside it, covers a focused select.
+
+---
+
+## B37: The viewer lacks what SPEC-viewer promises for boxes and evidence
+
+**Status:** proposed (2026-12-02, found by `update-wiki-from-code` task 2.5).
+
+### Problem
+
+SPEC-viewer.md (`:15-16`) asks for boxes on both screenshots for every cause
+**and its other instances, numbered**, and for evidence that includes the
+mechanism's **verified fix** and **ink against the noise floor**. The viewer
+(`internal/viewer/app.js`) draws one unnumbered box per side where the cause
+has one (`renderBox`, `:186-207`; the cause's title is its tooltip), no boxes
+for other instances, and evidence chips for mechanism, consensus, perception,
+ink and intent (`renderEvidence`, `:155-163`). The summary's `Evidence`
+(`internal/schema/summary.go:201-208`) carries no verified fix or noise floor,
+so the viewer has nothing to draw for them.
+
+### Success criteria (proposed)
+
+1. The owner decides, item by item, whether the spec or the viewer changes:
+   numbered boxes, boxes for other instances, the verified fix, the noise
+   floor.
+2. What stays in the spec is in the viewer, with a test, and what leaves the
+   spec is gone from it and from the wiki's Viewer page.
+
+---

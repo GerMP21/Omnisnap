@@ -17,11 +17,11 @@ For every cause, in this order:
 
 | Id | Rule | Signature | Expected | Fix |
 |---|---|---|---|---|
-| K1 | `pitch-fractional` | the line pitch differs by the rounding of a fractional computed line-height, same text, lines and font | yes | whole-pixel line-height |
+| K1 | `pitch-fractional` | the line pitch differs by 0.05–1 px under the same fractional computed line-height, with the same font and line count | yes | whole-pixel line-height |
 | K2 | `pitch-normal` | `line-height: normal`, pitch from font metrics | yes | an explicit line-height |
 | K4 | `text-advance` | a `width` cause, same font and line count, own-text width ratio in (0.95, 1.05), and the text's change accounts for the box's (at most Δtext + 2 px); table cells exempt | yes | none, unless it wraps, clips or overflows |
 | K5 | `long-token` | a wrap difference on an unbreakable token (a URL, or 25+ characters without a space) | no | `overflow-wrap: anywhere` or `<wbr>` |
-| K8 | `form-control-size` | a native form control with no explicit size | yes | an explicit control size and `box-sizing` |
+| K8 | `form-control-size` | a native form control (`input`, `select`, `textarea`, `button`) whose width or height differs; SPEC-triage adds "no explicit size", which the rule does not check (backlog B35) | yes | an explicit control size and `box-sizing` |
 
 An **expected** entry explains the difference away (Info, unless a hard consequence). K5 is not expected: it names the cause and its fix but does not demote it. K4's box-change bound was found by mutation testing: without it, a shrunken paragraph was explained away as text advance ([`TestK4Bound`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kb_test.go)).
 
@@ -35,14 +35,14 @@ The entries were Go code until align-specs-with-code moved them to data. The mat
 |---|---|
 | `presence` | `only-in-*` or `children-differ` |
 | `visibility` | `hidden-in-*` |
-| `clipped` | an overflow on an `overflow: hidden`/`clip` box, with the content less than one viewport beyond it (the viewport width on x, 2000 px on y) |
+| `clipped` | an overflow on an `overflow: hidden`/`clip` box, with the content less than one viewport beyond it (the wider engine's viewport width on x, 2000 px on y) |
 | `scrollbar` | an overflow on an `auto`/`scroll` box |
 | `overflow` | any other overflow: visible, soft |
-| `protrusion` | the element goes beyond the viewport in one engine only |
+| `protrusion` | the element's right edge passes the viewport width (+1 px) in one engine only |
 | `truncation` | truncated (ellipsis, line clamp) in one engine only |
 | `line-count` | the text wraps onto a different number of lines |
 | `interactive-moved` | an interactive, non-inline element (or a child of a `children-moved` parent) moved by 4 px or more |
-| `structural` | `columns`, or a size or position change of at least `max(8 px, 10%)`, non-inline |
+| `structural` | `columns`, or a baseline element whose size or position changes by at least `max(8 px, 10%)` of its width (x, width) or height (y, height), inline or not (SPEC-triage says non-inline: backlog B34); for a `children-moved` parent, a non-inline child that moves that much |
 | `intent-broken` | an `intent-*` kind |
 | `content-moved` | `text-shifted` |
 | `appearance` | an `appearance` kind |
@@ -60,7 +60,7 @@ The entries were Go code until align-specs-with-code moved them to data. The mat
 5. any other consequence → **Report**;
 6. no consequence → **Info**.
 
-The rule's weight (3 hard, 2 any consequence, 1 none; halved for an expected KB entry) and a visibility factor (1 above y = 800 px, 0.7 above 2400 px, 0.4 below) feed the ranking.
+The rule's weight (3 hard, 2 any consequence, 1 none; halved for an expected KB entry; 1 for the two demotions) and a visibility factor (1 above y = 800 px, 0.7 above 2400 px, 0.4 below) feed the ranking.
 
 **The model does not set the tier.** [`ShippedTierTau`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/model.go) reads `tier_tau` from `gbdt-meta.json`; the shipped metadata has none, so the switch in [`group.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/group.go) stays off. Why: [Ground truth and the model](Ground-Truth-and-the-Model).
 
@@ -98,6 +98,8 @@ The summary carries a compact form (the perception score, the ink agreement); `f
 
 ## Where the code differs from the spec
 
+- **`structural` counts inline elements** (backlog B34). The spec's consequence list gives `structural` as "non-inline". In [`consequences.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/consequences.go) only the children of a `children-moved` parent skip inline elements; the element's own check does not.
+- **K8 does not check for an explicit size** (backlog B35). The spec's KB table says "native control, no explicit size". The `form-control-size` rule ([`kbrules.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kbrules.go)) matches any native control whose width or height differs.
 
 ## Spec
 
