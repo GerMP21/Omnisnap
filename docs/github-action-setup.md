@@ -14,9 +14,9 @@ then [comments on pull requests from forks](#comments-on-pull-requests-from-fork
 ## Before you start
 
 - **A published release.** The Action downloads its binary from the GitHub
-  release (`releases/download/<version>/…`). Until the candidate
-  `v0.2.0-rc.5` is published, every job fails at the download step. The
-  reusable workflow has no way around it. The composite action does: its
+  release (`releases/download/<version>/…`), so the tag you pin must name a
+  published release: with any other ref, every job fails at the download
+  step. The reusable workflow has no way around it. The composite action does: its
   `binary` input takes a path to an `omnisnap` binary you built or downloaded
   yourself and skips the download, in any repository
   ([a custom matrix](#a-custom-matrix-instead)).
@@ -46,7 +46,7 @@ permissions:
 
 jobs:
   omnisnap:
-    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.2.0-rc.5
+    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.3.0-rc.1
     with:
       start: npm ci && npm run build && npx serve -l 3000 dist
       wait-on: http://localhost:3000
@@ -74,7 +74,7 @@ Two details that are easy to get wrong:
 | `baseline` | `chrome` | the engine every other one is compared against. The Action passes `chrome` unless this is set (the CLI's own fallback to the first Blink browser does not apply), so a self-hosted runner without Chrome sets `baseline` to a Blink browser it has |
 | `runs` | `2` | captures per engine and page |
 | `viewports` | `1280x800` | one viewport per line as `WIDTHxHEIGHT` (`390x844`); with more than one, every page is captured at each under its own slug (`pricing--390x844`), and the job takes about that many times as long, so mind the 30-minute job limit. A line that is not `WIDTHxHEIGHT` fails the step; a viewport out of bounds (width 200 to 2560, height 200 to 16000) makes the binary exit 1, which the step reports as a warning |
-| `version` | `v0.2.0-rc.5` | the release tag the binary is downloaded from |
+| `version` | `v0.3.0-rc.1` | the release tag the binary is downloaded from |
 | `macos` | `every` | `every` runs the macOS job (and its Safari capture) on every pull request; `labelled` runs it only on pull requests labelled `omnisnap:safari`; `never` drops it |
 | `artifact-retention-days` | `7` | printed in the log; the retention itself is a repository setting |
 | `setup-timeout` | `300` | Linux: seconds the engine package downloads may take; past it the job captures without the engines it could not install |
@@ -249,9 +249,9 @@ jobs:
         with:
           node-version: 20
       - run: npm ci && npm run build
-      - uses: GerMP21/Omnisnap/action@v0.2.0-rc.5
+      - uses: GerMP21/Omnisnap/action@v0.3.0-rc.1
         with:
-          version: v0.2.0-rc.5
+          version: v0.3.0-rc.1
           start: npx serve -l 3000 dist
           wait-on: http://localhost:3000
           pages: |
@@ -293,9 +293,9 @@ same inputs as the workflow plus `out`, `upload`, `artifact-name`, `binary` and
 `allow-small-pages`:
 
 ```yaml
-- uses: GerMP21/Omnisnap/action@v0.2.0-rc.5
+- uses: GerMP21/Omnisnap/action@v0.3.0-rc.1
   with:
-    version: v0.2.0-rc.5
+    version: v0.3.0-rc.1
     pages: |
       http://localhost:3000/
 ```
@@ -368,16 +368,14 @@ minutes on it.
 
 ## What usually bites
 
-> **Slow Linux setup: use `v0.1.0-rc.5` or later.** The Ubuntu job installs
-> WebKitGTK, Weston and the parity fonts from the Ubuntu package mirror, which
-> can be slow depending on demand (on 2026-11-20 it served about 50 KB/s). Up to
-> `v0.1.0-rc.4` that download had no time limit of its own: it could take 15
-> minutes or more, or run into GitHub's 30-minute job limit and leave the report
-> without a Linux host. From `v0.1.0-rc.5` the Action caches the packages per
-> runner image, so a later run on the same image downloads nothing, and stops
-> downloading after `setup-timeout` (300 s by default): past it the job warns
-> and captures with Chrome and Firefox. A pull request's first run still pays
-> for the download, so on a slow day that run can lose WebKitGTK.
+> **Slow Linux setup.** The Ubuntu job installs WebKitGTK, Weston and the
+> parity fonts from the Ubuntu package mirror, which can be slow depending on
+> demand (on 2026-11-20 it served about 50 KB/s). The Action caches the
+> packages per runner image, so a later run on the same image downloads
+> nothing, and it stops downloading after `setup-timeout` (300 s by default):
+> past it the job warns and captures with Chrome and Firefox. A pull request's
+> first run still pays for the download, so on a slow day that run can lose
+> WebKitGTK.
 
 
 - **The build fails on the runner** (missing environment variable, wrong
@@ -405,7 +403,7 @@ runs with your token and never checks out or executes the fork's code.
 
 ```sh
 mkdir -p .github/workflows
-curl -fsSL https://raw.githubusercontent.com/GerMP21/Omnisnap/v0.2.0-rc.5/.github/workflow-templates/omnisnap-fork-comment.yml \
+curl -fsSL https://raw.githubusercontent.com/GerMP21/Omnisnap/v0.3.0-rc.1/.github/workflow-templates/omnisnap-fork-comment.yml \
   -o .github/workflows/fork-comment.yml
 ```
 

@@ -18,13 +18,14 @@ is known.
 
 See a live report, the guides and the install options at **[omnisnap.org](https://omnisnap.org)**.
 
-> **Status: release candidate `v0.2.0-rc.5`.** Capture, drivers, discovery,
+> **Status: release candidate `v0.3.0-rc.1`.** Capture, drivers, discovery,
 > the layout diff, appearance checks, triage, the viewer, `install`, `merge`,
 > the npm and PyPI wrappers and the GitHub Action are implemented. The driver
 > conformance suite passes on Linux, Windows and macOS (Chrome, Edge, Firefox,
 > WebKitGTK, Safari), and the planted gates find 24 of 24 planted bugs with no
-> false report on the control pages. It is the candidate for `v0.2.0`, the
-> first stable release; until `v1`, a minor release may still change an
+> false report on the control pages. It is the candidate for `v0.3.0`, the
+> first stable release (there is no `v0.2.0`: its candidates were previews);
+> until `v1`, a minor release may still change an
 > interface ([`specs/CONVENTIONS.md`](specs/CONVENTIONS.md), "Versioning").
 > What is verified, and what is still open, is in
 > [`tasks/todo.md`](tasks/todo.md).
@@ -57,10 +58,10 @@ Omnisnap is one Go binary with no runtime dependencies. Pick a channel:
 
 ```sh
 # Linux x64; the other assets are listed below
-curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.2.0-rc.5/omnisnap_v0.2.0-rc.5_linux_amd64
-curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.2.0-rc.5/SHA256SUMS
+curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.0-rc.1/omnisnap_v0.3.0-rc.1_linux_amd64
+curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.0-rc.1/SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
-chmod +x omnisnap_v0.2.0-rc.5_linux_amd64 && sudo mv omnisnap_v0.2.0-rc.5_linux_amd64 /usr/local/bin/omnisnap
+chmod +x omnisnap_v0.3.0-rc.1_linux_amd64 && sudo mv omnisnap_v0.3.0-rc.1_linux_amd64 /usr/local/bin/omnisnap
 omnisnap version                       # the tag, the schema versions and the model
 ```
 
@@ -68,12 +69,12 @@ omnisnap version                       # the tag, the schema versions and the mo
 
 | Platform | Asset |
 |---|---|
-| Linux x64 / arm64 | `omnisnap_v0.2.0-rc.5_linux_amd64` / `_linux_arm64` |
-| macOS Apple silicon / Intel (macOS 13+) | `omnisnap_v0.2.0-rc.5_darwin_arm64` / `_darwin_amd64` |
-| Windows x64 (Windows 10+) | `omnisnap_v0.2.0-rc.5_windows_amd64.exe` |
+| Linux x64 / arm64 | `omnisnap_v0.3.0-rc.1_linux_amd64` / `_linux_arm64` |
+| macOS Apple silicon / Intel (macOS 13+) | `omnisnap_v0.3.0-rc.1_darwin_arm64` / `_darwin_amd64` |
+| Windows x64 (Windows 10+) | `omnisnap_v0.3.0-rc.1_windows_amd64.exe` |
 
 Every asset is listed with its SHA-256 in `SHA256SUMS` on the
-[release page](https://github.com/GerMP21/Omnisnap/releases/tag/v0.2.0-rc.5).
+[release page](https://github.com/GerMP21/Omnisnap/releases/tag/v0.3.0-rc.1).
 
 **npm** (Node 20+) and **PyPI** (Python 3.10+): the binary for your platform
 comes with the package, no download at install time. pip skips release
@@ -389,16 +390,14 @@ on every push. It is **report-only: every job succeeds, whatever it finds.**
 The Action runs `--max-browsers 4`, so `macos-latest` captures Chrome, Edge,
 Firefox and Safari in one group.
 
-> **Slow Linux setup: use `v0.1.0-rc.5` or later.** The Ubuntu job installs
-> WebKitGTK, Weston and the parity fonts from the Ubuntu package mirror, which
-> can be slow depending on demand (on 2026-11-20 it served about 50 KB/s). Up to
-> `v0.1.0-rc.4` that download had no time limit of its own: it could take 15
-> minutes or more, or run into GitHub's 30-minute job limit and leave the report
-> without a Linux host. From `v0.1.0-rc.5` the Action caches the packages per
-> runner image, so a later run on the same image downloads nothing, and stops
-> downloading after `setup-timeout` (300 s by default): past it the job warns
-> and captures with Chrome and Firefox. A pull request's first run still pays
-> for the download, so on a slow day that run can lose WebKitGTK.
+> **Slow Linux setup.** The Ubuntu job installs WebKitGTK, Weston and the
+> parity fonts from the Ubuntu package mirror, which can be slow depending on
+> demand (on 2026-11-20 it served about 50 KB/s). The Action caches the
+> packages per runner image, so a later run on the same image downloads
+> nothing, and it stops downloading after `setup-timeout` (300 s by default):
+> past it the job warns and captures with Chrome and Firefox. A pull request's
+> first run still pays for the download, so on a slow day that run can lose
+> WebKitGTK.
 
 Create `.github/workflows/omnisnap.yml`:
 
@@ -413,7 +412,7 @@ permissions:
 
 jobs:
   omnisnap:
-    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.2.0-rc.5
+    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.3.0-rc.1
     with:
       start: npm ci && npm run build && npx serve -l 3000 dist
       wait-on: http://localhost:3000
@@ -432,7 +431,7 @@ jobs:
 | `runs` | `2` | captures per engine and page |
 | `viewports` | `1280x800` | one viewport per line as `WIDTHxHEIGHT` (`390x844`); with more than one, every page is captured at each, under its own slug, and the job takes about that many times as long |
 | `macos` | `every` | `labelled` runs the macOS job only on PRs labelled `omnisnap:safari`; `never` drops it |
-| `version` | `v0.2.0-rc.5` | the release the binary is downloaded from |
+| `version` | `v0.3.0-rc.1` | the release the binary is downloaded from |
 | `setup-timeout` | `300` | Linux: seconds the engine package downloads may take |
 | `artifact-prefix` | `omnisnap` | artifact names `<prefix>-<runner label>` (`omnisnap-ubuntu-latest`) and `<prefix>-merged`; only for a run that calls `report.yml` more than once. With a custom prefix, pass `artifact: <prefix>-merged` to `report-comment.yml` in the fork follow-up |
 | `artifact-retention-days` | `7` | printed in the log only; retention is a repository setting |
@@ -593,7 +592,7 @@ on every pull request.
 
 ## Roadmap
 
-The current release is the candidate `v0.2.0-rc.5`.
+The current release is the candidate `v0.3.0-rc.1`.
 
 | Milestone | Delivers | State |
 |---|---|---|
@@ -626,7 +625,7 @@ The task list with every check and what backs it is [`tasks/todo.md`](tasks/todo
 | [`testdata/planted/`](testdata/planted) | the planted pages and their expectations |
 | [`tools/release/`](tools/release) | release builds, staging for the packages, the platform wheels |
 | [`spikes/layout-diff/`](spikes/layout-diff/README.md) | the throwaway Node.js prototype: results, lessons, and the pieces the Go core keeps |
-| [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) | licenses of the vendored development tooling |
+| [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) | licenses of what ships from others (the Go modules in the binary, the website's fonts) and of the vendored development tooling |
 
 Build and test from a checkout:
 
@@ -652,5 +651,6 @@ they become planted test pages. Questions and ideas go to
 ## License
 
 [GNU Affero General Public License v3](LICENSE.txt), or (at your option) any
-later version. The vendored agent skills keep their own licenses; see
+later version. The Go modules linked into the binary, the website's fonts and
+the vendored agent skills keep their own licenses; see
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

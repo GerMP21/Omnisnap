@@ -4,16 +4,14 @@ Report-only cross-engine layout comparison on GitHub runners. One reusable
 workflow (one job per OS — Linux, Windows and macOS, with Safari — plus the merged
 report and one PR comment) and this composite action for custom matrices.
 
-> **Slow Linux setup: use `v0.1.0-rc.5` or later.** The Ubuntu job installs
-> WebKitGTK, Weston and the parity fonts from the Ubuntu package mirror, which
-> can be slow depending on demand (on 2026-11-20 it served about 50 KB/s). Up to
-> `v0.1.0-rc.4` that download had no time limit of its own: it could take 15
-> minutes or more, or run into GitHub's 30-minute job limit and leave the report
-> without a Linux host. From `v0.1.0-rc.5` the Action caches the packages per
-> runner image, so a later run on the same image downloads nothing, and stops
-> downloading after `setup-timeout` (300 s by default): past it the job warns
-> and captures with Chrome and Firefox. A pull request's first run still pays
-> for the download, so on a slow day that run can lose WebKitGTK.
+> **Slow Linux setup.** The Ubuntu job installs WebKitGTK, Weston and the
+> parity fonts from the Ubuntu package mirror, which can be slow depending on
+> demand (on 2026-11-20 it served about 50 KB/s). The Action caches the
+> packages per runner image, so a later run on the same image downloads
+> nothing, and it stops downloading after `setup-timeout` (300 s by default):
+> past it the job warns and captures with Chrome and Firefox. A pull request's
+> first run still pays for the download, so on a slow day that run can lose
+> WebKitGTK.
 
 **Setting it up in your repository:** [docs/github-action-setup.md](../docs/github-action-setup.md)
 — the workflow file, the `start` command per stack, the pages list, and the
@@ -30,7 +28,7 @@ permissions:
 
 jobs:
   omnisnap:
-    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.2.0-rc.5
+    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.3.0-rc.1
     with:
       start: npm ci && npm run build && npx serve -l 3000 dist
       wait-on: http://localhost:3000
@@ -76,9 +74,9 @@ For your own matrix, use the composite action directly — it is referenced by
 path, because the repository root has no `action.yml`:
 
 ```yaml
-- uses: GerMP21/Omnisnap/action@v0.2.0-rc.5
+- uses: GerMP21/Omnisnap/action@v0.3.0-rc.1
   with:
-    version: v0.2.0-rc.5
+    version: v0.3.0-rc.1
     pages: |
       http://localhost:3000/
 ```
@@ -87,7 +85,7 @@ path, because the repository root has no `action.yml`:
 
 | Input | Default | What it does |
 |---|---|---|
-| `version` | `v0.2.0-rc.5` | Release tag whose binary is downloaded |
+| `version` | `v0.3.0-rc.1` | Release tag whose binary is downloaded |
 | `pages` | (required) | One URL per line |
 | `engines` | every installed one | Comma-separated engine ids |
 | `baseline` | `chrome` | Baseline engine, a Blink browser; passed as `chrome` unless set, so a self-hosted runner without Chrome names one it has |

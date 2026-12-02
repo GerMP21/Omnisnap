@@ -27,8 +27,9 @@ only to Claude Code cloud sessions.
   skills. Its `tasks.md` is the only place its tasks are tracked.
 - `tasks/backlog.md` holds problems nobody has planned yet. When one is picked
   up, its Status line points at the change instead of repeating it.
-- `tasks/todo.md` and `tasks/plan.md` are the closed record of the v1 plan; do
-  not add work to them.
+- `tasks/todo.md` and `tasks/plan.md` are the closed record of the first plan
+  (2026-11-08, which they call "v1"; not the version `v1`); do not add work
+  to them.
 - How to plan and propose a change: "Planning significant changes" in
   `CONTRIBUTING.md`.
 

@@ -15,14 +15,14 @@ The version appears in:
 
 `tools/release --stage` (which the release workflow runs) refuses a tag that these files were not bumped for, and names each file with its stale value: [`checkPackageVersions`](https://github.com/GerMP21/Omnisnap/blob/main/tools/release/main.go). It reads the six npm `package.json` files (and the main package's pins), `pyproject.toml`, the Python `__version__`, and the three Action pins: the `version` default of `action/action.yml` and of `report.yml`, and the fork template's `report-comment.yml@<tag>`. The `v0.1.0-rc.6` tag was cut before its bump and shipped rc.5's package versions and Action default; the check makes that a failed build instead. It does not read the docs, the READMEs, the specs, the site or `test_api.py`, so finish a bump with `git grep -n '<old tag>'` and `git grep -n '<old npm version>'` and fix what they still find.
 
-A tag that was withdrawn stays withdrawn: the Go module proxy caches every tag it has seen, so [`go.mod`](https://github.com/GerMP21/Omnisnap/blob/main/go.mod) **retracts** it (today `v0.1.0-rc.1` and `v0.1.0-rc.3`) instead of reusing the tag.
+A tag that was withdrawn stays withdrawn: the Go module proxy caches every tag it has seen, so [`go.mod`](https://github.com/GerMP21/Omnisnap/blob/main/go.mod) **retracts** it (today `v0.1.0-rc.1`, `v0.1.0-rc.3` and `v0.2.0-rc.3`) instead of reusing the tag.
 
 ## 2. Build the binaries
 
 [`tools/release`](https://github.com/GerMP21/Omnisnap/blob/main/tools/release/main.go) cross-compiles `./cmd/omnisnap`, and never the lab binary, for the five targets: `linux/amd64`, `linux/arm64`, `darwin/amd64`, `darwin/arm64`, `windows/amd64`. Builds are `-trimpath` with the version stamped through `-ldflags`. It writes `omnisnap_<version>_<os>_<arch>[.exe]` and `SHA256SUMS` (sorted by file name) into `dist/`, after removing an earlier build's files so a stale binary cannot be published with the new ones.
 
 ```
-go run ./tools/release --version v0.2.0-rc.5 [--dry-run] [--stage]
+go run ./tools/release --version v0.3.0-rc.1 [--dry-run] [--stage]
 ```
 
 `--stage` copies the binaries into the packages: `packages/npm/platforms/<os>-<arch>/bin/` and `packages/pypi/omnisnap/bin/<key>/` (both ignored by git).

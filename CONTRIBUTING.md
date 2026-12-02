@@ -470,7 +470,8 @@ without review.
 Omnisnap is released under the
 [GNU Affero General Public License v3](LICENSE.txt), or (at your option) any
 later version. By contributing, you agree that your contributions will be
-licensed under the same terms. The vendored agent skills keep their own licenses, listed in
+licensed under the same terms. The Go modules linked into the binary, the
+website's fonts and the vendored agent skills keep their own licenses, listed in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 Running Omnisnap, auditing a site with it, or using the GitHub Action does not

@@ -412,7 +412,7 @@ not promise something that never happens.
 
 ## B6: Every browser stays open for the whole job, and the memory adds up
 
-**Status:** in progress, OpenSpec change [`cap-live-browsers`](../openspec/changes/archive/2026-11-29-cap-live-browsers/tasks.md): done in code (`--max-browsers`, default 3, and the Linux out-of-memory score; the record is in tasks 1.1 to 4.3); closes with the `v0.3.0` tag (`release-v0-3-0` task 4.5). Two checks were deferred to after the stable by the owner (2026-11-26; then `v0.2.0`, now `v0.3.0`) and are tracked in OpenSpec change [`harden-release-self-tests`](../openspec/changes/harden-release-self-tests/tasks.md), tasks 2.2 and 2.3: the out-of-memory test on a 4 GB VM (was `cap-live-browsers` task 2.5) and the planted gates with all eight engines live at once (was the second run of its task 3.7). B6 stays open until they are recorded or dropped (that change's task 2.4).
+**Status:** in progress, OpenSpec change [`cap-live-browsers`](../openspec/changes/archive/2026-11-29-cap-live-browsers/tasks.md): done in code (`--max-browsers`, default 3, and the Linux out-of-memory score; the record is in tasks 1.1 to 4.3); closes with the `v0.3.0` tag (`release-v0-3-0` task 4.5). Two checks were deferred to after the stable by the owner (2026-11-26; then `v0.2.0`, now `v0.3.0`) and are tracked in OpenSpec change [`harden-release-self-tests`](../openspec/changes/harden-release-self-tests/tasks.md), tasks 2.2 and 2.3: the out-of-memory test on a 4 GB VM (was `cap-live-browsers` task 2.5), dropped by the owner on 2026-12-02 (no such VM will be set up), and the planted gates with all eight engines live at once (was the second run of its task 3.7), which the owner runs on their 8 GB PC once `v0.3.0-rc.1` is published. B6 stays open until 2.3 is recorded or dropped (that change's task 2.4).
 
 ### Problem
 
@@ -1443,7 +1443,12 @@ the other. The merged report then points two hosts at the same files.
 
 ## B34: The `structural` consequence counts inline elements, which SPEC-triage excludes
 
-**Status:** proposed (2026-12-02, found by `update-wiki-from-code` task 2.7).
+**Status:** decided, not planned (owner, 2026-12-02; History decision ZANZIBAR-161).
+- The code changes to match the spec: the element's own check skips `display: inline`.
+- SPEC-triage gains the 10%-of-width-or-height note.
+- It goes in one change after `v0.3.0`, with B35 and B37.
+
+Found by `update-wiki-from-code` task 2.7.
 
 ### Problem
 
@@ -1468,7 +1473,11 @@ say.
 
 ## B35: K8 (form control default size) matches controls that have an explicit size
 
-**Status:** proposed (2026-12-02, found by `update-wiki-from-code` task 2.7).
+**Status:** decided, not planned (owner, 2026-12-02; History decision ZANZIBAR-162).
+- The spec changes, not the code: K8 becomes "native form control whose width or height differs (engine defaults for padding, border and size)".
+- It goes in one change after `v0.3.0`, with B34 and B37.
+
+Found by `update-wiki-from-code` task 2.7.
 
 ### Problem
 
@@ -1513,7 +1522,12 @@ Ctrl+Home and Ctrl+End jump too.
 
 ## B37: The viewer lacks what SPEC-viewer promises for boxes and evidence
 
-**Status:** proposed (2026-12-02, found by `update-wiki-from-code` task 2.5).
+**Status:** decided, not planned (owner, 2026-12-02; History decision ZANZIBAR-163).
+- The viewer numbers its boxes.
+- SPEC-viewer drops boxes for other instances, the verified fix and the noise floor, since the summary carries none of them.
+- It goes in one change after `v0.3.0`, with B34 and B35.
+
+Found by `update-wiki-from-code` task 2.5.
 
 ### Problem
 
