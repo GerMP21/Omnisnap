@@ -28,6 +28,7 @@ if (args[0] === 'run') {
     process.exit(1);
   }
   progress('job', { pages: 1 });
+  progress('warning', { message: 'skipped brave: not installed', engine: 'brave' });
   progress('pageStart', { slug: 'home' });
   progress('capture', { slug: 'home', engine: 'chrome', run: 'a', nodes: 42, ms: 12 });
   progress('pageDone', { slug: 'home', status: 'ok' });

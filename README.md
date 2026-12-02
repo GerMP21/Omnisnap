@@ -36,6 +36,7 @@ See a live report, the guides and the install options at **[omnisnap.org](https:
 - [The report and the bundle](#the-report-and-the-bundle)
 - [Commands](#commands)
 - [Job files](#job-files)
+- [Config file](#config-file)
 - [Browsers and platforms](#browsers-and-platforms)
 - [From a test suite (npm, PyPI)](#from-a-test-suite-npm-pypi)
 - [In CI (GitHub Action)](#in-ci-github-action)
@@ -157,7 +158,8 @@ omnisnap uninstall firefox [--channel release|esr]
 omnisnap version                       the tag, the schema versions and the model's training date and hash
 ```
 
-Flags for `<url>` and `run` (they override the job file):
+Flags for `<url>` and `run` (they override the job file, which overrides the
+[config file](#config-file)):
 
 | Flag | Default | Meaning |
 |---|---|---|
@@ -165,12 +167,15 @@ Flags for `<url>` and `run` (they override the job file):
 | `--baseline id` | `chrome` | the engine every other one is compared with (a Blink browser) |
 | `--out dir` | `./omnisnap-out` | output directory |
 | `--runs n` | `2` | captures per engine and page; the second run reveals dynamic content |
-| `--viewport WxH` | `1280x800` | viewport |
+| `--viewport WxH` | `1280x800` | viewport; repeat it to capture every page at each viewport (`--viewport 1280x800 --viewport 390x844`), each under its own slug |
 | `--timeout d` | `30s` | navigation timeout |
 | `--resume` | | skip pages already captured to the end |
 | `--retry-failed` | | with `--resume`, retry failed captures and unreachable pages; finished captures are kept |
-| `--allow-small-pages` | | do not treat a page under 50 elements as a bot wall (test and fixture pages) |
+| `--allow-small-pages` | | do not treat a small page as a bot wall, and drop the small-page warning (test and fixture pages) |
 | `--max-browsers N` | 3 | browsers alive at once; more engines are captured in groups of N |
+| `--host-id label` | `<os>-<arch>` | names this machine in the bundle, so `omnisnap merge` tells two machines of the same OS apart (lowercase letters, digits, `.`, `_`, `-`; up to 40) |
+| `--config path` | `./omnisnap.config.json` | the [config file](#config-file) to read; an error if it does not exist |
+| `--no-config` | | read no config file |
 | `--no-audit` | | skip the single-engine layout audit |
 | `--no-warm` | | do not warm Brave or Edge before the captures, so the run visits no page outside the job |
 | `--neutral` | | new profiles, never a warmed one, with Brave's ad and tracker blocking off |
@@ -185,11 +190,15 @@ Flags for `<url>` and `run` (they override the job file):
 | `1` | usage: bad flag, unknown command, invalid job file |
 | `2` | no usable baseline: no Blink browser installed, or it did not start |
 | `3` | every capture of every page failed |
-| `4` | an internal error (a bug: the message asks for a report), or an interrupt (Ctrl-C, SIGTERM; `--resume` finishes the job) |
+| `4` | an internal error: a bug, and the message asks for a report |
+| `130` | interrupted (Ctrl-C, SIGTERM, SIGHUP): no `summary.json`, every browser closed; the same command with `--resume` finishes the job |
 
 **Failures.** If the baseline cannot load a page (a timeout, a network error,
-or under 50 elements, which is usually a bot wall), the page is marked
-unreachable and the other engines skip it. If a browser crashes, Omnisnap
+or a bot wall: under 50 elements with an empty title or a challenge or error
+title such as "Just a moment..." or "403 Forbidden"), the page is marked
+unreachable and the other engines skip it. A small page with any other title
+is compared, and its results carry the warning `small page: N elements on the
+baseline`. If a browser crashes, Omnisnap
 starts it again and retries that capture once. If it crashes again, that
 engine sits out the rest of the job with one message, and the others go on.
 
@@ -220,6 +229,49 @@ omnisnap run job.json --resume          # after an interruption
 
 Only `pages` is required. The `$schema` URL gives editors validation and
 completion; the schema itself is [`schema/job.schema.json`](schema/job.schema.json).
+
+To check a page at several sizes, give `viewports` (1 to 8) instead of
+`viewport`, or repeat `--viewport`:
+
+```json
+"viewports": [{ "width": 1280, "height": 800 }, { "width": 390, "height": 844, "deviceScaleFactor": 3 }]
+```
+
+Every page is then captured at each viewport, in the same browsers, as its own
+page of the bundle: its slug gets the viewport (`pricing--1280x800`,
+`pricing--390x844-3x`), and each result in `summary.json` names its
+`viewport`. The report and the PR comment show it next to the URL. With one
+viewport the slugs stay as they are. Each viewport adds a full pass over the
+pages, so two take about twice as long. A job file with both `viewport` and
+`viewports`, the same viewport twice or more than 8 is a usage error (exit 1).
+
+## Config file
+
+A project can keep its settings in `omnisnap.config.json` at the directory
+`omnisnap` runs in, so every run there uses them without flags:
+
+```json
+{
+  "$schema": "https://omnisnap.org/schema/config/1.json",
+  "engines": ["chrome", "firefox", "webkit"],
+  "runs": 3,
+  "viewport": { "width": 390, "height": 844 }
+}
+```
+
+It takes the job file's settings except `pages` and `output`: `engines`,
+`baseline`, `runs`, `viewport` or `viewports`, `timeouts`, `probes`,
+`fontParity`, `neutral` and `hostId` ([`schema/config.schema.json`](schema/config.schema.json)). A
+flag wins over the job file, the job file over the config file, and the config
+file over the defaults. The run names the file it read (a `config:` line, and
+the `config` field of the `--json` `job` event).
+
+Only the working directory is read, not its parents. `--config path` reads
+another file instead, and `--no-config` reads none; a file named
+`omnisnap.json` is never read as one. An unknown field, `pages`, `output` or a
+value out of range exits 1 before anything launches, naming the file. The
+wrappers and the GitHub Action read the file in the directory they start the
+binary in, so a repository's `omnisnap.config.json` applies in CI too.
 
 ## Browsers and platforms
 
@@ -299,9 +351,9 @@ for r in summary["results"]:
 ```
 
 Also `browsers()`, `merge(bundles, out)` and `report(bundle)`. Options:
-`engines`, `baseline`, `runs`, `out`, `viewport`, `timeouts`, `probes`,
-`fontParity`, and `allowSmallPages` / `allow_small_pages` for pages under 50
-elements (snake_case in Python). A non-zero exit raises a typed error carrying the exit code and
+`engines`, `baseline`, `runs`, `out`, `viewport`, `viewports`, `timeouts`,
+`probes`, `fontParity`, and `allowSmallPages` / `allow_small_pages` to turn the bot-wall
+rule off for small test pages (snake_case in Python). A non-zero exit raises a typed error carrying the exit code and
 stderr; findings do not. Set `OMNISNAP_BINARY` to use a binary of your own.
 The TypeScript declarations ship with the npm package.
 
@@ -353,6 +405,7 @@ jobs:
 | `engines` | every installed | comma-separated engine ids |
 | `baseline` | `chrome` | the engine the others are compared with |
 | `runs` | `2` | captures per engine and page |
+| `viewports` | `1280x800` | one viewport per line as `WIDTHxHEIGHT` (`390x844`); with more than one, every page is captured at each, under its own slug, and the job takes about that many times as long |
 | `macos` | `every` | `labelled` runs the macOS job only on PRs labelled `omnisnap:safari`; `never` drops it |
 | `version` | `v0.2.0-rc.5` | the release the binary is downloaded from |
 | `setup-timeout` | `300` | Linux: seconds the engine package downloads may take |

@@ -21,6 +21,10 @@
   };
 
   // Only http(s) links: a page URL must never become a javascript: link.
+  // A result's viewport, when the job had several (settle-public-surface-
+  // questions group 9): shown next to the page's URL.
+  const viewportText = (vp) => (vp ? ' · at ' + vp.width + '×' + vp.height
+    + (vp.deviceScaleFactor && vp.deviceScaleFactor !== 1 ? ' ×' + vp.deviceScaleFactor : '') : '');
   const link = (url) => (/^https?:\/\//i.test(url) ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, url) : h('span', {}, url));
   const hostLabel = (r) => r.host.id || r.host.os + '/' + r.host.arch;
   const anchor = (i) => 'r' + i;
@@ -298,7 +302,7 @@
     const s = r.stats;
     const sec = h('section', { id: anchor(i), class: 'result', tabindex: '-1' },
       h('h2', { class: 'result-title' }, r.page.slug + ' · ' + r.baseline.engine + ' vs ' + r.engine.engine + ' · ' + hostLabel(r)),
-      h('p', { class: 'muted' }, link(r.page.url), ' · ', h('span', { class: 'status ' + r.status }, r.status),
+      h('p', { class: 'muted' }, link(r.page.url), viewportText(r.viewport), ' · ', h('span', { class: 'status ' + r.status }, r.status),
         ' · ' + r.engine.engine + ' ' + (r.engine.version || '(version unknown)') + ', ' + r.engine.profile + ' profile'
         + ' · ' + s.report + ' report, ' + s.info + ' info · ' + s.ms + ' ms'),
       ...r.warnings.map((w) => h('p', { class: 'warn' }, w)),
@@ -344,7 +348,7 @@
       });
       const pageSec = h('section', { class: 'page-group', 'data-slug': slug },
         h('h2', { class: 'page-header' }, slug),
-        h('p', { class: 'muted page-url' }, link(pg.page.url)));
+        h('p', { class: 'muted page-url' }, link(pg.page.url), viewportText(pg.results[0].viewport)));
       hostOrder.forEach((id) => {
         const hostDiv = h('div', { class: 'host-group', 'data-host': id },
           h('h3', { class: 'host-header' }, id));

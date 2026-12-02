@@ -34,8 +34,21 @@ jobs:
 
 The job never fails the build. Before a release exists, `binary` points the
 action at an executable you built yourself (this is how `e2e-action.yml` tests
-it), and `allow-small-pages` drops the under-50-elements bot-wall rule that the
-planted pages trip.
+it), and `allow-small-pages` drops the bot-wall rule (under 50 elements with an
+empty or challenge title) and the small-page warning, for the planted pages.
+
+The action runs the binary in the workspace, so the repository's
+`omnisnap.config.json` (README, "Config file") applies to the capture. The
+action always writes `baseline` and `runs` into its job file from its inputs
+(defaults `chrome` and `2`), and those win over the config file; the file's
+other settings (`engines` when the input is empty, `viewport` or `viewports`
+when the `viewports` input is empty, `timeouts`, `probes`, `fontParity`,
+`neutral`, `hostId`) apply.
+
+`viewports` takes one `WIDTHxHEIGHT` per line. With more than one, every page
+is captured at each viewport under its own slug (`pricing--390x844`), the
+report and the comment name the viewport next to the URL, and the job takes
+about that many times as long.
 
 On Linux the action installs the parity fonts, plus Weston and the WebKitGTK
 driver when WebKitGTK is wanted (`engines` empty, or naming `webkitgtk`). The

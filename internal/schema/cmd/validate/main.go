@@ -2,8 +2,8 @@
 // contributors: go run ./internal/schema/cmd/validate [-schema name] file...
 //
 // The schema comes from -schema, else the file's $schema, else its name in a
-// bundle (host.json, summary.json, job.json, <engine>-<run>.json is a
-// capture), and a .ndjson file is a progress stream validated line by line.
+// bundle (host.json, summary.json, job.json, findings.json,
+// <engine>-<run>.json is a capture) or a project (omnisnap.config.json), and a .ndjson file is a progress stream validated line by line.
 // Exit 0 when every file is valid, 1 when any is not, 2 for a usage problem
 // or a file whose schema it cannot tell. Not shipped: the validator it uses
 // stays out of the omnisnap binary (SPEC-bundle-schema.md).
@@ -135,8 +135,10 @@ func pick(file string, b []byte, ndjson bool) string {
 		}
 	}
 	switch base := filepath.Base(file); {
-	case base == "host.json", base == "summary.json", base == "job.json":
+	case base == "host.json", base == "summary.json", base == "job.json", base == "findings.json":
 		return strings.TrimSuffix(base, ".json")
+	case base == "omnisnap.config.json":
+		return "config"
 	case captureName.MatchString(base):
 		return "capture"
 	}

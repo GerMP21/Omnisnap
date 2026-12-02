@@ -80,17 +80,19 @@ export function runBinary(args, { onProgress, cwd, env } = {}) {
 }
 
 /** Normalise the API's page list to the job schema. */
-function jobOf({ pages, engines, baseline, runs, viewport, timeouts, probes, fontParity, neutral }) {
+function jobOf({ pages, engines, baseline, runs, viewport, viewports, timeouts, probes, fontParity, neutral, hostId }) {
   const out = { pages: [] };
   for (const p of pages || []) out.pages.push(typeof p === 'string' ? { url: p } : { ...p });
   if (engines && engines.length) out.engines = engines;
   if (baseline) out.baseline = baseline;
   if (runs) out.runs = runs;
   if (viewport) out.viewport = viewport;
+  if (viewports && viewports.length) out.viewports = viewports;
   if (timeouts) out.timeouts = timeouts;
   if (probes !== undefined) out.probes = probes;
   if (fontParity !== undefined) out.fontParity = fontParity;
   if (neutral !== undefined) out.neutral = neutral;
+  if (hostId) out.hostId = hostId;
   return out;
 }
 
@@ -102,9 +104,13 @@ export async function run(options = {}) {
   const jobPath = join(out, 'omnisnap-job.json');
   writeFileSync(jobPath, JSON.stringify(jobOf(options), null, 1));
   const args = ['run', jobPath, '--json', '--out', out];
-  // A planted or test page is small by design: below 50 elements the binary
-  // takes it for a bot wall unless told otherwise (`--allow-small-pages`).
+  // A planted or test page is small by design: the binary may take it for a
+  // bot wall, and warns about it, unless told otherwise (`--allow-small-pages`).
   if (options.allowSmallPages) args.push('--allow-small-pages');
+  // The config file: a path like `out`, from the caller's directory, or false
+  // for none. Unset, the binary reads omnisnap.config.json where it starts.
+  if (options.config === false) args.push('--no-config');
+  else if (options.config !== undefined) args.push('--config', resolve(options.config));
   // The live-browser cap is a property of the machine, so a flag and not a
   // job field. The binary validates it (exit 1 naming the flag).
   if (options.maxBrowsers !== undefined) args.push('--max-browsers', String(options.maxBrowsers));

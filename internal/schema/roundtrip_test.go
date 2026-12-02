@@ -186,7 +186,8 @@ func TestConstructedEventsValidate(t *testing.T) {
 	ts := time.Date(2026, 11, 17, 12, 0, 0, 0, time.UTC)
 	zero := 0
 	events := []any{
-		NewJobEvent(ts, 1, []string{"chrome"}, "out"),
+		NewJobEvent(ts, 1, []string{"chrome"}, "out", ""),
+		NewJobEvent(ts, 1, []string{"chrome"}, "out", "omnisnap.config.json"),
 		NewEngineEvent(ts, "chrome", EngineDiscovered, "", ""),
 		NewEngineEvent(ts, "webkit", EngineFailed, "", "no display"),
 		NewPageStartEvent(ts, "example", "https://example.com/"),
@@ -199,6 +200,9 @@ func TestConstructedEventsValidate(t *testing.T) {
 		NewWarmEvent(ts, "brave", WarmStarted, "1.99.115", []string{"https://example.com/"}, ""),
 		NewWarmEvent(ts, "brave", WarmDone, "1.99.115", nil, ""),
 		NewWarmEvent(ts, "edge", WarmFailed, "157.0", nil, "no page loaded"),
+		NewWarningEvent(ts, "hint: only one engine family was captured", "", ""),
+		NewWarningEvent(ts, "skipped brave: not installed", "brave", ""),
+		NewWarningEvent(ts, "skip example: already done", "", "example"),
 	}
 	for _, ev := range events {
 		validate(t, "progress", ev)

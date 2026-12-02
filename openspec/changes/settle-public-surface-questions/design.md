@@ -6,7 +6,7 @@ See proposal.md for why each row needs an answer before `v0.3.0`. What shapes th
 
 - **What counts as public** (`specs/CONVENTIONS.md`, "Versioning"): the CLI's flags and exit codes, the bundle and job schemas, the `--json` progress events, the Action's and `report.yml`'s inputs, and the npm and PyPI APIs. A patch may add optional fields, flags or inputs, and the file at an existing schema URL only ever gains optional properties. The PR comment's markdown and the human output are not on the list.
 - **The progress schema already allows new event types.** `schema/progress.schema.json` (`progress/1.json`) checks known types and says "unknown types are valid and must be ignored by consumers", and `SPEC-bundle-schema.md` success criterion 4 tests a consumer that ignores one. So a new event type is additive by the schema's own contract.
-- **Every row decided "now" ships in `v0.3.0`.** The owner put this change into `v0.3.0-rc.1` (2026-11-29). A "now" answer is therefore part of the first stable release, before the `0.3.x` promise starts, and if it changes behaviour it is a change from `v0.2.0-rc.5` and from `0.1.x` that `docs/release-notes/v0.3.0.md` must name, with what a user has to do. Before the stable, a candidate may still change the surface; after it, only additive changes until `0.4.0`.
+- **The owner decided every row on 2026-11-30** (task 1.1): rows 1, 2, 3, 5, 7, 9 and 11 "now", rows 4, 6, 8 and 10 as answered elsewhere, with the forms in Decisions below. **Every row decided "now" ships in `v0.3.0`.** The owner put this change into `v0.3.0-rc.1` (2026-11-29). A "now" answer is therefore part of the first stable release, before the `0.3.x` promise starts, and if it changes behaviour it is a change from `v0.2.0-rc.5` and from `0.1.x` that `docs/release-notes/v0.3.0.md` must name, with what a user has to do. Before the stable, a candidate may still change the surface; after it, only additive changes until `0.4.0`.
 - **Two rows were answered elsewhere on 2026-11-29**, unless the owner reverses them: "only Blink: exit 2" by change `align-specs-with-code` (the code exits 0 with a hint, and the spec is corrected to match), and "WebKitGTK as a same-engine-only engine" by B19 (won't do: a WebKitGTK lane that cannot be sized keeps being compared, with its viewport note; `SPEC-capture.md` §1 and `SPEC-drivers.md` say so). This change records those answers in B7 and checks that the specs carry them; it does not write them again.
 - **Where each question lives.** The dated status report `docs/status-2026-11-19.md` is a record and is not edited (the same call as `fix-windows-firefox-install` task 5.3). Its two rows about the bundle (warnings, `findings.json`) are recorded in `SPEC-bundle-schema.md`'s Open questions, which today say "None.". Its bot-wall row is recorded in `SPEC-capture.md`, which owns the rule.
 
@@ -29,106 +29,105 @@ What the code does today, per row (checked at `44d8299`):
 ## Goals / Non-Goals
 
 **Goals:**
-- Each of the eleven rows has a recorded answer in its spec before `v0.3.0` is tagged, and B7 can close.
-- An answer "additive, later" names the additive form, so the patch that adds it needs no new decision about compatibility.
-- An answer "now" that changes behaviour is implemented, tested and named in the `v0.3.0` release notes.
+- Each of the eleven rows has a recorded answer in its spec before `v0.3.0` is tagged, and B7 closes.
+- Each "now" row is implemented, tested on the three OSes and named in the `v0.3.0` release notes, so the `0.3.x` promise covers it from the first stable.
+- Everything a "now" row adds at an existing schema URL is an optional property, and every changed behaviour has a way back (a flag) or is named **BREAKING**.
 
 **Non-Goals:**
-- Implementing the "additive, later" rows.
-- Re-deciding rows 6 and 10, which other decisions answered.
+- Re-deciding rows 4, 6, 8 and 10.
 - Questions that change no public surface (B7, "Not in this item").
+- Backlog B29 (a rejected page's results have status `failed`), though row 7 touches the same code: it stays its own item.
 
 ## Decisions
 
-Each row's options, what each answer changes, and the recommendation. The owner decides every row in task 1.1; the specs and tasks of this change follow the recommendations, and a different answer revises them first.
+The owner's answers (2026-11-30) and the form each takes. Rows 4, 6, 8 and 10 are recorded as answered: row 4 by the code (1ea9ef4), row 6 by `align-specs-with-code` (exit 0 with the install hint), row 8 by the code (listed, with a note where discovery can tell, `safaridriver` never run to ask), row 10 by B19 (won't do).
 
-### Row 1. Warnings as a progress event
+### Row 1. Warnings as a progress event: now
 
-- **Now:** add a `warning` event type to `progress/1.json` (`{"type": "warning", "message": ..., "engine"?: ..., "page"?: ...}`) and emit the four human-only messages as events in v0.3.0-rc.1. Changes: the progress schema gains a known type, `internal/schema/progress.go` a constructor, `--json` streams gain lines. Consumers that follow the schema ignore it.
-- **Additive, later:** the same event in a `0.3.x` patch. Changes nothing now.
-- **Recommendation: additive, later.** The schema already makes a new type additive, so there is no deadline, and v0.3.0-rc.1 carries enough already. Recorded form: "a new `warning` event type; consumers already ignore unknown types".
+- A known event type in `progress/1.json`: `{"ts", "type": "warning", "message", "engine"?, "page"?}`. `internal/schema/progress.go` gains `Warning` and a constructor.
+- The four messages that `r.event(nil, ...)` prints today become `r.warn(...)`, which prints the same human line and, with `--json`, emits the event: the font check's warnings (`fonts.go:109`), skipped engines (`run.go:73`, with `engine`), the single-family hint (`run.go:130`) and the `--resume` skips (`run.go:229`, with `page`). The human output does not change.
+- Additive by the schema's contract ("unknown types are valid and must be ignored"); the wrappers' `onProgress` / `on_progress` callbacks receive the new events and their types gain `WarningEvent`.
 
-### Row 2. Full evidence in `findings.json`
+*Alternative:* additive, later (the recommendation). The owner chose to ship it in `v0.3.0`.
 
-- **Now:** add perception events and ink per cause in v0.3.0-rc.1. Changes: the file's size and the pipeline's writer; no published schema.
-- **Additive, later:** new optional fields in a patch.
-- **Recommendation: additive, later.** The compact shape still has no consumer outside the viewer and the lab (status report). Recorded form: "`findings.json` only gains fields within a schema major; full evidence would be new optional fields per cause". The owner may also want to say whether `findings.json`, which has no schema file, is under the `0.3.x` promise; the recommendation is yes, as part of the bundle, with "only gains fields" as the rule.
+### Row 2. Full evidence in `findings.json`: now, with a schema
 
-### Row 3. Host ids on merge
+- Each cause in `<slug>/findings.json` gains two optional fields where the pipeline computes them: `perception` (`{"events": [{"type", "edge"?, "axis"?, "from"?, "to"?}], "score": number|null}`, `internal/triage/evidence/perception.go`) and `ink` (`{"agreement", "ink", "floor", "observable"}`, `internal/appearance/ink.go`). Today both are computed in `internal/pipeline/diff.go` and dropped.
+- A published schema `schema/findings.schema.json` with `$id` `https://omnisnap.org/schema/findings/1.json`, written from `pipeline.FindingsFile`, with a round-trip test like the other schemas' and every existing field described. The site's schema list picks it up from `schema/` (`tools/site/build.py`), and `findings.json` gains a `$schema` field naming it.
+- `findings.json` is under the `0.3.x` promise as part of the bundle: within `findings/1.json` it only gains optional fields. `SPEC-bundle-schema.md` lists it with the other files.
+- Size: perception adds a few short events per cause and ink four numbers; task 6.1 measures the growth on a planted bundle and records it.
 
-- **Now:** a `--host-id <label>` flag on `<url>` and `run` that sets `machine.id` in `host.json` and every result's `host.id`, which merge already prefers over `<os>-<arch>`.
-- **Additive, later:** the same flag in a patch. The field exists in `host.schema.json` (`machine.id`, optional), so only a flag is added.
-- **Recommendation: answer the question by the code, and the flag additive, later.** Host ids are `<os>-<arch>` unless the bundle names its machine; `--rename-hosts` covers two machines of one kind. The local multi-machine case has not turned up.
+*Alternatives:* additive, later (the recommendation); evidence without a schema file (the owner asked for the schema so the promise can be checked).
 
-### Row 4. Merge deduplicates findings in the comment
+### Row 3. Host ids: now
 
-- **Recommendation: answered by the code.** The comment lists each Report cause once per page, with the browsers and hosts that show it (1ea9ef4, 2026-11-24). The comment format is not on the public-surface list, so later changes to it need no minor either.
+- `--host-id <label>` on `omnisnap <url>` and `omnisnap run`, and the job field `hostId`, set `host.json`'s `machine.id` and every result's `host.id`. The label follows the slug rule (lowercase letters, digits, `.`, `_`, `-`, up to 40 characters); anything else exits 1 (usage) before discovery.
+- Merge already prefers `machine.id` to `<os>-<arch>` (`internal/merge/merge.go`, `hostID`), so merge does not change; two bundles with the same id still need `--rename-hosts`.
+- The wrappers gain `hostId` / `host_id` (the job field). The Action and `report.yml` do not: their runners are told apart by `<os>-<arch>`.
 
-### Row 5. A config file
+### Row 5. A config file: now, `omnisnap.config.json`
 
-- **Now, flags and job files only:** record that `0.3.x` reads no config file. Changes nothing in code.
-- **Now, add `omnisnap.json`:** a project file read by `omnisnap <url>`, below flags and above defaults. Changes: a new input to every run, its schema, precedence rules, wrappers and the Action.
-- **Additive, later:** a config file in a patch.
-- **Recommendation: now, flags and job files only for `0.3.x`.** A config file read automatically is not purely additive: a project that already has an `omnisnap.json` (for example its job file, which `omnisnap run omnisnap.json` reads today) would see `omnisnap <url>` change behaviour in that directory. If one is ever wanted, it is a `0.4.0` question with its own name and precedence.
+- **Name and place:** `omnisnap.config.json` in the working directory; parent directories are not searched. `--config <path>` reads that file instead (an error if it is missing), `--no-config` reads none. The name is not `omnisnap.json`, which projects already use for job files (`omnisnap run omnisnap.json`).
+- **Contents:** the job file's settings without `pages` and `output`: `engines`, `baseline`, `runs`, `viewport` or `viewports`, `timeouts`, `probes`, `fontParity`, `neutral`, `hostId`, plus `$schema`. A new schema `schema/config.schema.json` (`config/1.json`) reuses `job/1.json`'s definitions; an unknown field or a value outside the bounds exits 1 (usage), naming the file.
+- **Precedence:** flags, then the job file (for `run`), then the config file, then the built-in defaults. The run says which config file it read: a line in the human output and the `job` event's new optional `config` field (the path).
+- **Who reads it:** the CLI, so the wrappers and the Action read the file in the directory they start the binary in. The wrappers gain `config` (a path, or `false` for `--no-config`). The Action and `report.yml` read the repository's file from the workspace; their `README`s say so.
+- **BREAKING** in the sense that a project with an `omnisnap.config.json` gets its settings applied; no released version wrote or read that name.
 
-### Row 6. Only Blink: exit 2
+*Alternatives:* the file `omnisnap.json` (clashes with job files); searching parent directories (rejected by the owner); flags and job files only (the recommendation).
 
-- **Recommendation: answered by `align-specs-with-code`** (exit 0 with the install hint; the spec is corrected). Reversing it now would make a working single-family run fail, a **BREAKING** exit-code change, and the owner chose the spec correction.
+### Row 7. Small pages as bot walls: now, by title
 
-### Row 7. Small pages as bot walls
+- **The rule:** when the baseline's first run renders fewer than 50 elements **and** its title, trimmed, is empty or matches the challenge and error list, the page is unreachable as a bot wall. Otherwise a small page is compared, and its results carry the warning `small page: N elements on the baseline`. `--allow-small-pages` still turns the rule off.
+- **The list** (case-insensitive substrings, in `internal/capture/policy.go`, each with a crawl example): `just a moment` (chatgpt.com), `attention required` (sourceforge.net), `access denied` (adobe.com), `forbidden` and `403` (launchpad.net), `429`, `too many requests` (torob.com), `503`, `service unavailable` (lookmovie2.to), `captcha` (2gis.com), `are you a robot` (redfin.com), `confirm you are human` (siemens.com), `client challenge` (slideshare.net), `request could not be satisfied` (checkpoint.com), `has been blocked` (uidai.gov.in), `temporarily unavailable` (sedo.com).
+- **The data** (the 500-site crawl, `crawl/crawl-out`, captured with `--allow-small-pages`, measured 2026-11-30): 78 of 467 baselines had under 50 elements. Replayed with this list, the rule rejects 49 walls by title and 6 blank shells with no title (2 to 13 elements: goodreads.com, latimes.com, odoo.com, deepseek.com, the two Mercado Libre sites), and compares 23. Of those 23, 20 are real small pages (fast.com, fedex.com, canada.ca, pandora.com, Best Buy's country picker, five parked "Domain Information" pages, among others) and 3 look like walls the list misses: nytimes.com (3 elements, titled with its domain), state.gov ("Technical Difficulties") and gosuslugi.ru ("Ошибка", "Error"). Task 7.2 replays the implemented rule on the same captures and records the split again.
+- **Why title and not `blocked`:** the capture's `blocked` count was 0 on all 78 (it counts requests the warmed profile blocks, not a wall), and the document's HTTP status is not recorded. The title is in every capture's `meta.title`.
+- **What changes for users:** a real small page is compared where it was rejected. A wall whose title is not on the list and has 1 to 49 elements is now compared too and may report noise; the list grows in a patch (a fix, not a meaning change: the rule says "a challenge or error title").
+- `e2e-report.yml` relied on `01-card-width` (47 elements, titled "01-card-width") being rejected to cover the comment's "Not checked" table. A planted `testdata/planted/bot-wall.html` (about 20 elements, titled "Just a moment...") takes that role; `01-card-width` is then compared on every host.
 
-- **Now, keep the 50-element rule:** record it as the `0.3.x` rule. Changes nothing in code.
-- **Now, narrow it:** count a small page as a bot wall only with blocked requests or a challenge title. Changes which pages are compared and the comment's Not checked table in v0.3.0-rc.1, needs a title and blocked-request signal at the baseline's run a in `internal/capture/policy.go`, and `e2e-report.yml` would need another rejected page.
-- **Later:** narrowing in a patch changes which pages are compared, which is a meaning change, so it is `0.4.0`, not `0.3.x`.
-- **Recommendation: now, keep the rule for `0.3.x`.** It is crude but predictable, `--allow-small-pages` is the documented way out, and narrowing it well needs data from real bot walls that no change has collected. Narrowing goes to `0.4.0` as a backlog item if the owner wants it.
+*Alternatives:* the title list only, comparing untitled pages (lets blank shells through); a lower threshold (still rejects real pages, still misses walls of 30 to 49 elements); keeping the rule (the recommendation).
 
-### Row 8. Discovery lists browsers it cannot drive
+### Row 9. Viewports: now, several per job
 
-- **Recommendation: answered by the code.** Such browsers are listed, with a note when discovery can tell without running anything; the run's launch then fails and reports the engine as failed and skipped. Discovery never runs `safaridriver` to ask (`SPEC-discovery.md`, the 2026-11-19 hang).
+- **Input:** the job's `viewports` (a list of 1 to 8 viewports, each within today's bounds; mutually exclusive with `viewport`), the config file's, or `--viewport` repeated (`--viewport 1280x800 --viewport 390x844`). A flag replaces the job's list, as it replaces `viewport` today. Duplicates exit 1 (usage).
+- **Slugs:** with one viewport, slugs are unchanged. With more than one, every page's slug gets `--<w>x<h>`, plus `-<dpr>x` when the scale factor is not 1 (`example.com--390x844`, `example.com--390x844-3x`), the base trimmed so the slug stays within 100 characters. The suffix uses only characters the published slug pattern allows (`^[a-z0-9][a-z0-9._-]{0,99}$`), so no schema pattern changes; `@` was the owner's example, and `--` keeps it inside the pattern. Two pages whose slugs collide after the suffix exit 1, as duplicate slugs do today.
+- **Captures:** each engine group captures every page at every viewport: the page loop runs over (page, viewport), each with its own slug directory, reachability decision and `--resume` state. The browser is resized between viewports through the drivers' existing viewport setting, not relaunched.
+- **Results:** each result gains an optional `viewport` (the viewport object), `summary.json`'s `job` gains `viewports` when there is more than one, and `job.viewport` stays the first, so a reader of `job.viewport` keeps working.
+- **Downstream:** merge, the report and the comment key pages by slug, so each page and viewport is one row and nothing else changes. The comment and the report show the viewport next to the URL when a result has one.
+- **Action and `report.yml`:** a `viewports` input, a newline-separated list of `WxH` (empty: the default viewport), written into the job file the action builds. The wrappers gain `viewports`.
+- **Cost:** wall time grows with the number of viewports; the docs say so, and the Action's input description names the cost.
 
-### Row 9. Viewports beyond 1280×800
+*Alternatives:* nesting `<slug>/<viewport>/` (every bundle reader changes); one viewport per job (the recommendation).
 
-- **Now, one viewport per job:** record that `0.3.x` captures one configurable viewport per job, and several viewports take several jobs (and several bundles). Changes nothing in code.
-- **Now, several viewports per job:** a `viewports` job field and a viewport per result in `summary.json`. Not additive in practice: consumers that read one result per page, engine and host would see several.
-- **Recommendation: now, one viewport per job.** Several viewports per job is a `0.4.0` question.
+### Row 11. Interrupts: now, 130
 
-### Row 10. WebKitGTK as "same-engine only"
-
-- **Recommendation: answered by B19 (won't do).** Compared, with its viewport note; recorded by `align-specs-with-code` in `SPEC-capture.md` §1 and `SPEC-drivers.md`.
-
-### Row 11. Interrupts exit 4
-
-- **Now, 130:** an interrupt exits 130, on every OS and for every signal Omnisnap stops on. 4 means only a bug. Changes: `internal/cli/exit.go`, the four interrupt returns in `runJob`, the error mapping of the other commands that take the context (`browsers`, `install`, `uninstall`, `check-fonts`, `report`, `merge`, `warm`), the tests that assert 4, and every document that lists the exit codes. **BREAKING** against `v0.2.0-rc.5` and `0.1.x`: a caller that reads 4 as "interrupted" must read 130.
-- **Keep 4:** record that interrupts share 4 with internal errors through `0.3.x`. Changes nothing in code; a `0.4.0` could still split them.
-- **Later (0.4.0):** splitting the codes after `v0.3.0` is a meaning change, so not in a patch.
-- **Recommendation: now, 130.** 4 tells the user "a bug, please report it", which is wrong for a Ctrl-C, and it is the last chance before the promise. 130 (128 + SIGINT) is what shells report for a Ctrl-C, so CI logs and scripts already read it as "interrupted". One code for every stop signal, because `signal.NotifyContext` does not say which signal cancelled the context, and a SIGTERM or SIGHUP is as much an interrupt to the caller as a Ctrl-C. The message changes from "context canceled" to "interrupted: run the same command with --resume to finish the job", on stderr and in the `--json` `error` event.
-
-  *Alternative:* 128 + the signal number (130, 143, 129). Rejected: it needs the signal itself, not a cancelled context, and Windows has no signal numbers. *Alternative:* a new small code (5). Rejected: 130 is the convention callers already know.
+- An interrupt exits 130, on every OS and for every signal Omnisnap stops on; 4 means only a bug. Changes: `internal/cli/exit.go` (`ExitInterrupted = 130`), the four interrupt returns in `runJob`, one helper that maps a cancelled context to 130 for the other commands, the tests that assert 4, and every document that lists the exit codes. The message changes from "context canceled" to "interrupted: run the same command with --resume to finish the job", on stderr and in the `--json` `error` event.
+- One code for every stop signal, because `signal.NotifyContext` does not say which signal cancelled the context. *Alternatives:* 128 + the signal number (needs the signal itself; Windows has none); a new small code (5).
 
 ### Recording format
 
-Each answer replaces its question in the spec's Open questions with the struck-through question and the answer, as `SPEC-ground-truth.md` and `SPEC-triage.md` do today: `- ~~<question>~~ Answered 2026-MM-DD (backlog B7, change settle-public-surface-questions): <answer>. <"Additive, later: <form>." or "Decided for 0.3.x.">`. A "now" answer that pins behaviour also lands in the spec's body (the exit-code table, the flags paragraph, the failure policy), not only in Open questions.
+Each answer replaces its question in the spec's Open questions with the struck-through question and the answer: `- ~~<question>~~ Answered 2026-11-30 (backlog B7, change settle-public-surface-questions): <answer>.` A "now" answer also lands in the spec's body (the exit-code table, the flags paragraph, the failure policy, the bundle's file list), not only in Open questions.
+
+### Order
+
+The rows are independent; each is its own task group with its own tests. The order inside the change is by risk to the candidate: row 11 and row 1 (small, contained), row 3, row 2, row 7, row 5, row 9 (largest, touches the page loop). Each group ends green on `go test ./...` before the next starts, so the change can ship with a group dropped if the owner decides so.
 
 ## Risks / Trade-offs
 
-- [Exit 130 breaks a caller that checks for 4 after Ctrl-C] → the change ships in a candidate, before the stable; the `v0.3.0` release notes name it under Upgrading; the wrappers pass the code through unchanged, and the Action reports any non-zero exit as a warning.
-- [The owner answers a row differently from the recommendation] → task 1.1 comes first, and the change's specs and tasks are revised before any implementation task of that row starts.
-- [`align-specs-with-code` has not written rows 6 and 10 when this change records B7] → tasks 2.6 and 2.10 check its edits and, if they are missing, record the answer here with a pointer to that change, so B7 never closes without them.
-- [Recording "now: keep" for rows 5, 7 and 9 closes a door] → each says the later option is a `0.4.0` question, so the door stays open for a minor.
+- [Seven features in one candidate delay `v0.3.0-rc.1`] → each row is its own task group and can land alone; if the candidate has to go out first, the owner can move a group to a later candidate before the stable (a "now" row must land before `v0.3.0`, not necessarily in rc.1). The hand-off task names what landed.
+- [Exit 130 breaks a caller that checks for 4 after Ctrl-C] → named **BREAKING** in the release notes; the wrappers pass the code through; the Action reports any non-zero exit as a warning.
+- [The narrowed bot-wall rule compares a wall it does not recognise] → the warning names the element count, the list is a constant that a patch extends, and `--allow-small-pages` is unchanged. Rejecting real pages, today's failure, was the worse error on the crawl.
+- [A project's `omnisnap.config.json` changes a run nobody expected] → the run names the file it read (human line and the `job` event); `--no-config` skips it.
+- [Several viewports multiply run time and bundle size] → opt-in; one viewport is the default and unchanged.
+- [The slug suffix collides with a page whose own slug ends `--390x844`] → the existing duplicate-slug check exits 1 with both URLs.
+- [`findings.json` grows] → measured in task 6.1; both fields are omitted where the pipeline has nothing.
+- [`align-specs-with-code` has not written rows 6 and 10] → tasks 2.6 and 2.10 check, and record the answer here if it is missing.
 
 ## Migration Plan
 
-- Rows without code: spec and record edits only; nothing to migrate.
-- Row 11, if decided "now": lands on `dev`, ships in `v0.3.0-rc.1`. The v0.3.0-rc.1 and `v0.3.0` release notes name it. Rollback: revert the exit-code commit; the specs' table goes back to 4 with it.
+- Every group lands on `dev` and ships in `v0.3.0-rc.1`; the rc.1 and `v0.3.0` release notes name the three **BREAKING** changes with what a user does: check for 130 after an interrupt; rename or pass `--no-config` for an unrelated `omnisnap.config.json`; pass `--allow-small-pages`, or nothing, for small pages that are now compared.
+- Bundles written by `v0.2.0-rc.5` stay readable: every new field is optional, and one viewport keeps the old slugs.
+- Rollback: revert a group's commit; nothing else depends on it, except that row 7's revert also reverts the `e2e-report.yml` page.
 
 ## Open Questions
 
-Every row above is an owner decision, taken in task 1.1. The recommendations, in short:
-
-- Rows 1 (warnings event), 2 (`findings.json` evidence) and 3 (`--host-id`): additive, later.
-- Rows 5 (no config file), 7 (the 50-element rule) and 9 (one viewport per job): decide now, keeping today's behaviour for `0.3.x`.
-- Row 11 (interrupts): decide now, exit 130, **BREAKING** in `v0.3.0`.
-- Rows 4 and 8: answered by the code; rows 6 and 10: answered by `align-specs-with-code` and B19, unless the owner reverses them.
-- For row 2, also: is `findings.json`, which has no schema file, under the `0.3.x` promise? Recommendation: yes, "only gains fields".
-
-Observed while checking row 7, not part of B7: a page the bot-wall rule rejects gets results with status `failed` and the warning "capture missing: not captured" in `summary.json` (the `v0.2.0-rc.5` release run's merged report, run 46197887129, `01-card-width.html` on all three hosts), while `summary.schema.json` describes `unreachable` as "the baseline failed or a bot wall". This is a spec-versus-code mismatch, now backlog B29, not for this change.
+None left from B7. The owner's answers are recorded in task 1.1 and History.

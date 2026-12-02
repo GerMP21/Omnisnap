@@ -30,8 +30,7 @@ func runBrowsers(ctx context.Context, r *reporter, e env, args []string) int {
 	}
 	found, err := e.find(ctx)
 	if err != nil {
-		fmt.Fprintln(r.err, "omnisnap: discovery:", err)
-		return ExitInternal
+		return r.exitFor(ctx, fmt.Errorf("discovery: %w", err), ExitInternal)
 	}
 	entries := []browserEntry{}
 	for _, b := range found {

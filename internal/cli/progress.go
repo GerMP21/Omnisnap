@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"strings"
 	"time"
 
 	"github.com/GerMP21/Omnisnap/internal/schema"
@@ -32,6 +33,14 @@ func (r *reporter) event(ev any, human string) {
 	if !r.quiet && human != "" {
 		fmt.Fprintln(r.out, human)
 	}
+}
+
+// warn reports a warning, hint or skip note that does not stop the run: the
+// human line as it always was, and under --json a warning event whose message
+// is that line without its indentation (backlog B7 row 1). engine and page
+// name what it is about, when it is one engine or one page.
+func (r *reporter) warn(human, engine, page string) {
+	r.event(schema.NewWarningEvent(r.now(), strings.TrimSpace(human), engine, page), human)
 }
 
 // fatal reports an error that ends the run.

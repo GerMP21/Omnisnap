@@ -83,6 +83,9 @@ func main0(ctx context.Context, args []string, stdout, stderr io.Writer, e env) 
 		if err != nil {
 			return usageError(stderr, err)
 		}
+		if o.configRead, err = applyConfig(o, j); err != nil {
+			return usageError(stderr, err)
+		}
 		if err := o.apply(j); err != nil {
 			return usageError(stderr, err)
 		}
@@ -100,6 +103,9 @@ func main0(ctx context.Context, args []string, stdout, stderr io.Writer, e env) 
 		return usageError(stderr, usageErr("no URL given"))
 	}
 	j := jobFromURLs(urls)
+	if o.configRead, err = applyConfig(o, j); err != nil {
+		return usageError(stderr, err)
+	}
 	if err := o.apply(j); err != nil {
 		return usageError(stderr, err)
 	}

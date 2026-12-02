@@ -36,9 +36,9 @@ summary = run(pages=["http://localhost:3000/"], engines=["chrome", "firefox"], o
               on_progress=lambda e: print(e["type"]))
 ```
 
-`allowSmallPages: true` / `allow_small_pages=True` passes `--allow-small-pages`: planted and test pages are under 50 elements by design, and without it the binary takes them for bot walls (26 of the 31 planted pages came back unreachable through `run()`, 2026-11-20).
+`allowSmallPages: true` / `allow_small_pages=True` passes `--allow-small-pages`: planted and test pages are under 50 elements by design. Before `v0.3.0-rc.1` the binary took every such page for a bot wall (26 of the 31 planted pages came back unreachable through `run()`, 2026-11-20); since then only one with an empty or challenge title is a wall, and the others are compared with a `small page` warning, which the flag also drops.
 
-`maxBrowsers` / `max_browsers` passes `--max-browsers` (browsers alive at once; more engines run in groups; the binary validates the value). `neutral` sets the job's `neutral` field (fresh profiles, branded blocking disabled where possible). npm's `cwd` is the directory the binary starts in; `out` is still resolved against the caller's working directory.
+`maxBrowsers` / `max_browsers` passes `--max-browsers` (browsers alive at once; more engines run in groups; the binary validates the value). `neutral` sets the job's `neutral` field (fresh profiles, branded blocking disabled where possible). `hostId` / `host_id` sets the job's `hostId` field (the machine's label in the bundle and in merge). `viewports` sets the job's `viewports` field (every page at each viewport, `SPEC-cli.md` Viewports), and the typed `Result` has the optional `viewport` each result then carries. `config` passes `--config` with the path resolved against the caller's working directory, like `out`, and `config: false` / `config=False` passes `--no-config`; unset, the binary reads `omnisnap.config.json` from the directory it starts in (`SPEC-cli.md`, Config file), and the options the caller passes, written into the job file, win over it. npm's `cwd` is the directory the binary starts in; `out` is still resolved against the caller's working directory.
 
 Also `browsers()`, `merge(bundles, out)`, `report(bundle)`. Errors: a typed error carrying the exit code and stderr; a non-zero exit is an error, findings are not.
 

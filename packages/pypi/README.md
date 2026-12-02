@@ -14,10 +14,17 @@ print([(r["engine"]["engine"], r["stats"]["report"]) for r in summary["results"]
 ```
 
 Keyword options beyond the job's own fields: `allow_small_pages=True` passes
-`--allow-small-pages` (pages under 50 elements are not bot walls),
+`--allow-small-pages` (no small page is a bot wall, and no small-page warning),
 `max_browsers` passes `--max-browsers` (browsers alive at once, default 3; more
-engines run in groups), and `neutral` sets the job's `neutral` field (fresh
-profiles, branded blocking disabled where possible).
+engines run in groups), `neutral` sets the job's `neutral` field (fresh
+profiles, branded blocking disabled where possible), and `config` names the
+config file (`--config`) or is `False` for none (`--no-config`). Without
+`config`, the binary reads `omnisnap.config.json` from the current directory
+when it exists; the options you pass win over it.
+
+`viewports=[{"width": 1280, "height": 800}, {"width": 390, "height": 844}]`
+captures every page at each viewport, each under its own slug
+(`<slug>--390x844`), and each result then names its `viewport`.
 
 The binary comes from the wheel for this platform, then `OMNISNAP_BINARY`, then
 `PATH`. Errors are `OmnisnapError` with `code` and `stderr`; findings never
@@ -46,6 +53,6 @@ Each run writes a bundle to `./omnisnap-out` (`--out` to change it), with a
 self-contained `report.html` to open in a browser. Findings never fail a run:
 the exit code is `0` with or without differences, `1` for a usage error, `2`
 when no Blink baseline (Chrome, Edge, Chromium, Brave) is available, `3` when
-every capture failed and `4` for an internal error or an interrupt (`--resume`
-finishes the job). Every command and flag:
+every capture failed, `4` for an internal error and `130` for an interrupt
+(`--resume` finishes the job). Every command and flag:
 [the main README](https://github.com/GerMP21/Omnisnap#commands).

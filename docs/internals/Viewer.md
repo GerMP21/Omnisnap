@@ -13,6 +13,7 @@
 
 What `app.js` draws:
 
+- **The viewport** next to the page URL, in a result's line and a merged page group's header, when the result has one (a job with several viewports; `viewportText`).
 - **The summary table:** pages × engines (and hosts, for a merged bundle), with status, Report and Info counts, match rate and warnings.
 - **Per result:** two panes, baseline and engine, with **synced proportional scrolling** (a programmatic scroll marks its pane, so the partner does not echo it back); a numbered box on both screenshots for every cause; clicking a cause highlights it and scrolls both panes to it.
 - **The causes:** Report first, then Info collapsed in a `<details>`; per cause the title, ×count (with its other instances), consequence chips, selector, delta, the KB explanation and fix, the evidence (mechanism and its verified fix, consensus, perception events, ink against the noise floor, intent), and the score.
@@ -23,7 +24,7 @@ What `app.js` draws:
 
 ## Tests
 
-- [`viewer_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/viewer/viewer_test.go): the data island is escaped, XSS markers render as text, the report is self-contained (no external URL), no inline event handlers, audit findings rendered, a 50-page report's size and speed, a merged report's host selector and groups.
+- [`viewer_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/viewer/viewer_test.go): the data island is escaped, XSS markers render as text, the report is self-contained (no external URL), no inline event handlers, audit findings rendered, a 50-page report's size and speed, a merged report's host selector and groups, a result's viewport in the data (`TestViewportReachesTheReport`; in Chrome, `TestRenderInChrome` checks the line).
 - [`render_browsers_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/viewer/render_browsers_test.go) (`browsers` tag), in Chrome: the report renders with no stray text over the screenshots or under the summary, clicking a cause scrolls both panes, the host filter works, a 50-page report stays fast. Fixtures in [`testdata/viewer`](https://github.com/GerMP21/Omnisnap/tree/main/testdata/viewer).
 
 ## Where the code differs from the spec

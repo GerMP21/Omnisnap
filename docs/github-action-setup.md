@@ -71,6 +71,7 @@ Two details that are easy to get wrong:
 | `engines` | every installed | comma-separated engine ids (`chrome`, `chromium`, `edge`, `firefox`, `webkitgtk`, `wpe`, `safari`) |
 | `baseline` | `chrome` | the engine every other one is compared against |
 | `runs` | `2` | captures per engine and page |
+| `viewports` | `1280x800` | one viewport per line as `WIDTHxHEIGHT` (`390x844`); with more than one, every page is captured at each under its own slug (`pricing--390x844`), and the job takes about that many times as long, so mind the 30-minute job limit. A line that is not `WIDTHxHEIGHT` fails the step; a viewport out of bounds (width 200 to 2560, height 200 to 16000) makes the binary exit 1, which the step reports as a warning |
 | `version` | `v0.2.0-rc.5` | the release tag the binary is downloaded from |
 | `macos` | `every` | `every` runs the macOS job (and its Safari capture) on every pull request; `labelled` runs it only on pull requests labelled `omnisnap:safari`; `never` drops it |
 | `artifact-retention-days` | `7` | printed in the log; the retention itself is a repository setting |
@@ -241,14 +242,26 @@ jobs:
             http://localhost:3000/
 ```
 
+### A config file in the repository
+
+The capture runs in the checked-out repository, so an `omnisnap.config.json`
+at its root applies to every OS job (the main README, "Config file"): for
+example a mobile `viewport`, longer `timeouts` or a `hostId`. The `viewports`
+input, when set, wins over the file's `viewport` or `viewports`. `baseline` and
+`runs` come from the workflow's inputs, whose defaults (`chrome`, `2`) always
+win over the file; set them as inputs instead. With an invalid config file
+the binary exits 1 before capturing anything: the step warns ("omnisnap exited
+1"), and the merge reports that host as missing.
+
 ### The `pages` list
 
 - One URL per line, absolute, as the runner sees them (`http://localhost:3000/…`).
 - Start with **three to five** pages. The wall time grows with pages × engines
   × runs, and the hosted runners have a 30-minute job timeout.
-- Use real content pages. A page with fewer than 50 DOM elements is treated as
-  a bot wall and comes back `unreachable`; the `--allow-small-pages` escape
-  hatch exists, but a page with content is the real fix.
+- Use real content pages. A page with fewer than 50 DOM elements and an empty
+  or challenge title ("Just a moment...", "Access denied", "403 Forbidden") is
+  treated as a bot wall and comes back not checked; any other small page is
+  compared with a `small page` warning.
 - The same list on every OS job: the merge step requires one job per host.
 - Pointing the list at your public URLs captures the live site instead of your
   branch. That is a legitimate smoke test, but it will not see your changes.
@@ -348,7 +361,7 @@ minutes on it.
   job log before believing the comment.
 - **Every page is `unreachable`.** The server did not answer `wait-on` inside
   two minutes (wrong port, the build wrote elsewhere, the process exited), or
-  the pages have too few elements.
+  the pages are bot walls: under 50 elements with an empty or challenge title.
 - **Nothing is captured.** Check that the download step found the release
   assets; the tag in `version` and the release tag must be the same string.
 - **The site works locally and not on the runner.** The usual suspects are a

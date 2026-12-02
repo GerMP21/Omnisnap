@@ -1,0 +1,12 @@
+{
+  "$schema": "https://omnisnap.org/schema/config/1.json",
+  "engines": ["chrome", "firefox", "webkit"],
+  "baseline": "chrome",
+  "viewport": { "width": 390, "height": 844, "deviceScaleFactor": 3 },
+  "runs": 3,
+  "probes": true,
+  "fontParity": false,
+  "neutral": true,
+  "timeouts": { "navigationMs": 45000, "scriptMs": 90000 },
+  "hostId": "ci-runner"
+}

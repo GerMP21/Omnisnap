@@ -29,16 +29,17 @@ var commands = []command{
 }
 
 // runFlagsHelp documents the flags of `<url>` and `run` (parseArgs).
-const runFlagsHelp = `Flags (for <url> and run; they override the job file):
+const runFlagsHelp = `Flags (for <url> and run; they override the job file, which overrides
+omnisnap.config.json in the working directory):
   --engines a,b,c     engines to capture (default: every discovered one)
   --baseline id       baseline engine, a Blink browser (default chrome)
   --out dir           output directory (default ./omnisnap-out)
   --runs n            captures per engine and page (default 2)
-  --viewport WxH      viewport (default 1280x800)
+  --viewport WxH      viewport (default 1280x800); repeat it for several
   --timeout d         navigation timeout (default 30s)
   --resume            skip pages already captured to the end
   --retry-failed      with --resume, retry failed captures and unreachable pages
-  --allow-small-pages do not treat a page under 50 elements as a bot wall
+  --allow-small-pages no bot-wall rule for small pages, and no small-page warning
   --no-audit          skip the single-engine layout audit
   --no-warm           do not warm Brave or Edge first (no visits outside the job)
   --neutral           fresh profiles, branded blocking disabled where possible
@@ -46,6 +47,9 @@ const runFlagsHelp = `Flags (for <url> and run; they override the job file):
   --quiet             print only the report path and errors
   --verbose           more detail on errors
   --max-browsers n    browsers alive at once; more engines run in groups (default 3)
+  --host-id label     name this machine in the bundle and in merge (default <os>-<arch>)
+  --config path       read this config file (default ./omnisnap.config.json when it exists)
+  --no-config         read no config file
 `
 
 // usage is the top-level usage, built from commands so the two cannot

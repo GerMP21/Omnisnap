@@ -17,6 +17,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/GerMP21/Omnisnap/internal/capture"
 	"github.com/GerMP21/Omnisnap/internal/discovery"
 	"github.com/GerMP21/Omnisnap/internal/domaudit"
 	"github.com/GerMP21/Omnisnap/internal/fsutil"
@@ -54,6 +55,7 @@ func engineProfileOf(p *plan, id string) schema.Profile {
 // whose engine is the baseline itself (a single-engine capture).
 func writeBundle(p *plan) (schema.Summary, error) {
 	host := schema.Host{Schema: schema.ID("host"), Machine: machine()}
+	host.ID = p.job.HostID // --host-id or hostId; every result's host carries it too
 	for _, b := range p.engines {
 		profile, components := p.profileOf(b.ID)
 		host.Engines = append(host.Engines, schema.HostEngine{
@@ -69,7 +71,7 @@ func writeBundle(p *plan) (schema.Summary, error) {
 	if len(compared) == 0 {
 		compared = p.engines[:1]
 	}
-	for _, page := range p.job.Pages {
+	for _, page := range pagesOf(p.job) {
 		total := schema.PageTotal{Slug: page.Slug, URL: page.URL}
 		base, baseErr := readCapture(p.out, page.Slug, p.baseline.ID)
 		var findings []pipeline.FindingsPair
@@ -88,6 +90,10 @@ func writeBundle(p *plan) (schema.Summary, error) {
 				Baseline: schema.ResultBaseline{Engine: p.baseline.ID, Version: p.baseline.Version},
 				Engine:   schema.ResultEngine{Engine: b.ID, Family: b.Family, Version: b.Version, Profile: engineProfileOf(p, b.ID)},
 				Status:   schema.StatusOK,
+			}
+			if page.Several {
+				vp := page.Viewport
+				r.Viewport = &vp
 			}
 			eng, engErr := readCapture(p.out, page.Slug, b.ID)
 			switch {
@@ -108,6 +114,11 @@ func writeBundle(p *plan) (schema.Summary, error) {
 					if w := changedWarning(c); w != "" && !slices.Contains(r.Warnings, w) {
 						r.Warnings = append(r.Warnings, w)
 					}
+				}
+				// A small page the bot-wall rule let through (its title is not a
+				// challenge's): compared, and the results say how small.
+				if w := capture.SmallPageWarning(base.Meta.Nodes); w != "" && !p.allowSmall {
+					r.Warnings = append(r.Warnings, w)
 				}
 				if !p.noAudit {
 					r.Audit = &schema.ResultAudit{

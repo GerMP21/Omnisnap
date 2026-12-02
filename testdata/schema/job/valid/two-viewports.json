@@ -1,0 +1,18 @@
+{
+  "pages": [
+    {
+      "url": "http://localhost:3000/"
+    }
+  ],
+  "viewports": [
+    {
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 3
+    }
+  ]
+}

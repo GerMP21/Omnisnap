@@ -21,7 +21,7 @@ func TestMainExitCodesAndOutput(t *testing.T) {
 			name:       "version prints the version",
 			args:       []string{"omnisnap", "version"},
 			wantCode:   ExitOK,
-			wantStdout: "omnisnap " + Version + "\nschemas: capture/1 host/1 job/1 progress/1 summary/1\nmodel: " + triage.ModelVersion() + "\n",
+			wantStdout: "omnisnap " + Version + "\nschemas: capture/1 config/1 findings/1 host/1 job/1 progress/1 summary/1\nmodel: " + triage.ModelVersion() + "\n",
 		},
 		{
 			name:       "no arguments is a usage error",

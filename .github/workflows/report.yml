@@ -23,6 +23,10 @@ on:
       runs:
         type: string
         default: "2"
+      viewports:
+        description: "One viewport per line as WIDTHxHEIGHT (default 1280x800); each one captures every page again"
+        type: string
+        default: ""
       version:
         type: string
         default: v0.2.0-rc.5
@@ -93,6 +97,7 @@ jobs:
           engines: ${{ inputs.engines }}
           baseline: ${{ inputs.baseline }}
           runs: ${{ inputs.runs }}
+          viewports: ${{ inputs.viewports }}
           start: ${{ inputs.start }}
           wait-on: ${{ inputs.wait-on }}
           out: omnisnap-${{ matrix.os }}

@@ -162,3 +162,82 @@ func TestApplyWritesFilesAndSummary(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// settle-public-surface-questions group 5 (backlog B7 row 3): two bundles from
+// the same <os>-<arch>, run with --host-id, merge without --rename-hosts and
+// keep their ids; the job's hostId is per machine, not a job difference.
+func TestMergeTwoLinuxMachinesByHostID(t *testing.T) {
+	withID := func(id string) func(*schema.Summary) {
+		return func(s *schema.Summary) { s.Job.HostID = id }
+	}
+	ci := makeBundle(t, t.TempDir(), "ci-runner", "linux", "firefox", 1, withID("ci-runner"))
+	laptop := makeBundle(t, t.TempDir(), "laptop", "linux", "firefox", 2, withID("laptop"))
+	m, err := Merge([]Bundle{ci, laptop}, Options{Out: "out"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ids := m.Summary.Hosts[0].ID + "," + m.Summary.Hosts[1].ID; ids != "ci-runner,laptop" {
+		t.Errorf("hosts %q; want ci-runner,laptop", ids)
+	}
+	if m.Summary.Job.HostID != "" {
+		t.Errorf("merged job hostId %q; want none (each host has its own)", m.Summary.Job.HostID)
+	}
+}
+
+// settle-public-surface-questions group 9: bundles captured at two viewports
+// merge into one row per (page, viewport), each result keeping its viewport;
+// a bundle at other viewports is a different job.
+func TestMergeTwoViewports(t *testing.T) {
+	narrow := schema.Viewport{Width: 390, Height: 844, DeviceScaleFactor: 1}
+	twoViewports := func(s *schema.Summary) {
+		wide := *s.Job.Viewport
+		s.Job.Viewports = []schema.Viewport{wide, narrow}
+		var results []schema.Result
+		var pages []schema.PageTotal
+		for _, vp := range s.Job.Viewports {
+			slug := "home--" + map[int]string{1280: "1280x800", 390: "390x844"}[vp.Width]
+			for _, r := range s.Results {
+				r.Viewport = &vp
+				r.Page.Slug = slug
+				results = append(results, r)
+			}
+			pages = append(pages, schema.PageTotal{Slug: slug, URL: "https://example.com/", Report: s.Results[0].Stats.Report})
+		}
+		s.Results, s.Pages = results, pages
+	}
+	u := makeBundle(t, t.TempDir(), "ubuntu", "linux", "firefox", 2, twoViewports)
+	mac := makeBundle(t, t.TempDir(), "macos", "darwin", "safari", 1, twoViewports)
+	for _, b := range []Bundle{u, mac} {
+		for _, slug := range []string{"home--1280x800", "home--390x844"} {
+			if err := os.MkdirAll(filepath.Join(b.Dir, slug), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(b.Dir, slug, "chrome-a.png"), []byte("png"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	m, err := Merge([]Bundle{u, mac}, Options{Out: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m.Summary.Pages) != 2 || m.Summary.Pages[0].Slug != "home--1280x800" || m.Summary.Pages[1].Slug != "home--390x844" {
+		t.Fatalf("pages %+v; want one per viewport", m.Summary.Pages)
+	}
+	if m.Summary.Pages[1].Report != 3 {
+		t.Errorf("narrow page totals %+v; want 3 Report causes across the hosts", m.Summary.Pages[1])
+	}
+	if len(m.Summary.Results) != 4 || len(m.Summary.Job.Viewports) != 2 {
+		t.Fatalf("%d results, job viewports %+v", len(m.Summary.Results), m.Summary.Job.Viewports)
+	}
+	for _, r := range m.Summary.Results {
+		if r.Viewport == nil || (r.Page.Slug == "home--390x844") != (r.Viewport.Width == 390) {
+			t.Errorf("result %s on %s: viewport %+v", r.Page.Slug, r.Host.ID, r.Viewport)
+		}
+	}
+
+	one := makeBundle(t, t.TempDir(), "windows", "windows", "edge", 1, nil)
+	if _, err := Merge([]Bundle{u, one}, Options{Out: t.TempDir()}); err == nil {
+		t.Error("a bundle at one viewport merged with one at two; want a job conflict")
+	}
+}

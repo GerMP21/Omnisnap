@@ -105,7 +105,7 @@ func page(ctx context.Context, s drivers.Session, o Options, base string) (Resul
 		_ = os.Remove(base + ".png")
 		return Result{}, err
 	}
-	return Result{Nodes: m.Nodes, MS: m.MS, Blocked: m.Blocked}, nil
+	return Result{Nodes: m.Nodes, MS: m.MS, Blocked: m.Blocked, Title: m.Title}, nil
 }
 
 // settle waits for network idle where the driver can tell; otherwise a fixed

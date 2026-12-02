@@ -24,13 +24,13 @@ func usageErr(format string, a ...any) error {
 }
 
 // options are the flags of `omnisnap <url>...` and `omnisnap run`. Flags win
-// over the job file.
+// over the job file, which wins over the config file (config.go).
 type options struct {
 	engines     string
 	baseline    string
 	out         string
 	runs        int
-	viewport    string
+	viewports   []string // --viewport, repeated
 	timeout     time.Duration
 	resume      bool
 	retryFailed bool
@@ -41,6 +41,10 @@ type options struct {
 	json        bool
 	quiet       bool
 	verbose     bool
+	hostID      string
+	configPath  string          // --config: the config file to read instead of ./omnisnap.config.json
+	noConfig    bool            // --no-config: read no config file
+	configRead  string          // the config file applyConfig read ("" for none); not a flag
 	maxBrowsers int             // live browsers at once (change cap-live-browsers)
 	set         map[string]bool // flags given on the command line
 }
@@ -80,17 +84,23 @@ func runFlags(o *options) *flag.FlagSet {
 	fs.StringVar(&o.baseline, "baseline", "", "baseline engine, a Blink browser (default chrome)")
 	fs.StringVar(&o.out, "out", "", "output directory (default ./omnisnap-out)")
 	fs.IntVar(&o.runs, "runs", 0, "captures per engine and page (default 2)")
-	fs.StringVar(&o.viewport, "viewport", "", "viewport WIDTHxHEIGHT (default 1280x800)")
+	fs.Func("viewport", "viewport WIDTHxHEIGHT, repeatable (default 1280x800)", func(s string) error {
+		o.viewports = append(o.viewports, s)
+		return nil
+	})
 	fs.DurationVar(&o.timeout, "timeout", 0, "navigation timeout (default 30s)")
 	fs.BoolVar(&o.resume, "resume", false, "skip pages already captured to the end")
 	fs.BoolVar(&o.retryFailed, "retry-failed", false, "with --resume, retry failed captures and unreachable pages")
-	fs.BoolVar(&o.allowSmall, "allow-small-pages", false, "do not treat a page under 50 elements as a bot wall (planted and lab pages)")
+	fs.BoolVar(&o.allowSmall, "allow-small-pages", false, "do not treat a small page with an empty or challenge title as a bot wall, and add no small-page warning (planted and lab pages)")
 	fs.BoolVar(&o.noAudit, "no-audit", false, "skip the single-engine layout audit")
 	fs.BoolVar(&o.noWarm, "no-warm", false, "do not warm Brave or Edge before the captures (no visits outside the job)")
 	fs.BoolVar(&o.neutral, "neutral", false, "fresh profile with branded browsers' blocking disabled where possible")
 	fs.BoolVar(&o.json, "json", false, "NDJSON progress on stdout, nothing else")
 	fs.BoolVar(&o.quiet, "quiet", false, "print only the report path and errors")
 	fs.BoolVar(&o.verbose, "verbose", false, "more detail on errors")
+	fs.StringVar(&o.hostID, "host-id", "", "a label for this machine in the bundle and in merge (default <os>-<arch>)")
+	fs.StringVar(&o.configPath, "config", "", "the config file to read (default ./omnisnap.config.json when it exists)")
+	fs.BoolVar(&o.noConfig, "no-config", false, "read no config file")
 	fs.Func("max-browsers", "browsers alive at once (default 3)", func(s string) error {
 		n, err := strconv.Atoi(s)
 		if err != nil || n < 1 {
@@ -121,6 +131,9 @@ func readJob(path string) (*schema.Job, error) {
 	if err != nil {
 		return nil, usageErr("%s: %v", path, err)
 	}
+	if err := eitherViewport(path, j.Viewport, j.Viewports); err != nil {
+		return nil, err
+	}
 	return j, nil
 }
 
@@ -144,13 +157,24 @@ func (o options) apply(j *schema.Job) error {
 		j.Runs = &o.runs
 	}
 	if o.set["viewport"] {
-		w, h, ok := strings.Cut(o.viewport, "x")
-		width, err1 := strconv.Atoi(w)
-		height, err2 := strconv.Atoi(h)
-		if !ok || err1 != nil || err2 != nil {
-			return usageErr("--viewport %q: want WIDTHxHEIGHT, e.g. 1280x800", o.viewport)
+		// The flags replace the job's viewport or viewports.
+		var vps []schema.Viewport
+		for _, s := range o.viewports {
+			vp, err := parseViewport(s)
+			if err != nil {
+				return err
+			}
+			vps = append(vps, vp)
 		}
-		j.Viewport = &schema.Viewport{Width: width, Height: height, DeviceScaleFactor: 1}
+		j.Viewport, j.Viewports = nil, nil
+		if len(vps) == 1 {
+			j.Viewport = &vps[0]
+		} else {
+			j.Viewports = vps
+		}
+	}
+	if o.set["host-id"] {
+		j.HostID = o.hostID
 	}
 	if o.set["neutral"] {
 		v := o.neutral
@@ -168,6 +192,7 @@ func (o options) apply(j *schema.Job) error {
 var (
 	slugRe   = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,99}$`)
 	engineRe = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
+	hostIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,39}$`)
 	unsafeRe = regexp.MustCompile(`[^a-z0-9._-]+`)
 )
 
@@ -206,6 +231,9 @@ func resolve(j *schema.Job) error {
 	if j.Baseline != "" && !engineRe.MatchString(j.Baseline) {
 		return usageErr("baseline %q", j.Baseline)
 	}
+	if j.HostID != "" && !hostIDRe.MatchString(j.HostID) {
+		return usageErr("host id %q: 1 to 40 lowercase letters, digits, '.', '_' and '-', starting with a letter or digit", j.HostID)
+	}
 	if j.Runs == nil {
 		r := schema.DefaultRuns
 		j.Runs = &r
@@ -213,15 +241,8 @@ func resolve(j *schema.Job) error {
 	if *j.Runs < 1 || *j.Runs > 10 {
 		return usageErr("runs %d: want 1 to 10", *j.Runs)
 	}
-	if j.Viewport == nil {
-		vp := schema.DefaultViewport
-		j.Viewport = &vp
-	}
-	if vp := j.Viewport; vp.Width < 200 || vp.Width > 2560 || vp.Height < 200 || vp.Height > 16000 || vp.DeviceScaleFactor < 0 || vp.DeviceScaleFactor > 4 {
-		return usageErr("viewport %dx%d at %v: width 200-2560, height 200-16000, scale up to 4", vp.Width, vp.Height, vp.DeviceScaleFactor)
-	}
-	if j.Viewport.DeviceScaleFactor == 0 {
-		j.Viewport.DeviceScaleFactor = 1
+	if err := resolveViewports(j); err != nil {
+		return err
 	}
 	if j.Timeouts == nil {
 		j.Timeouts = &schema.Timeouts{}

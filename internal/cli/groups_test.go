@@ -260,14 +260,14 @@ func runCancellable(t *testing.T, m *fakeMachine, args ...string) (int, string) 
 // summary and exit 0 as if those engines were broken.
 func TestInterruptBetweenGroups(t *testing.T) {
 	// chrome is the baseline: an interrupt during its launch is an interrupt
-	// too, not "no usable browsers".
+	// too (130), not "no usable browsers" (2).
 	for _, at := range []string{"launch chrome", "launch edge", "launch brave"} {
 		t.Run(at, func(t *testing.T) {
 			m := &fakeMachine{browsers: fiveEngines(), cancelAt: at}
 			out := t.TempDir()
 			code, stderr := runCancellable(t, m, "https://example.com/", "--out", out, "--quiet", "--runs", "1")
-			if code != ExitInternal || !strings.Contains(stderr, "context canceled") {
-				t.Errorf("exit %d, stderr %q; want %d naming the cancellation", code, stderr, ExitInternal)
+			if code != ExitInterrupted || !strings.Contains(stderr, "interrupted: run the same command with --resume") {
+				t.Errorf("exit %d, stderr %q; want %d saying how to finish the job", code, stderr, ExitInterrupted)
 			}
 			if _, err := os.Stat(filepath.Join(out, "summary.json")); err == nil {
 				t.Error("summary.json written for an interrupted job")

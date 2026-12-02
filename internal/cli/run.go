@@ -29,6 +29,8 @@ type plan struct {
 	engines  []discovery.Browser // baseline first
 	skipped  []schema.Skipped
 	noAudit  bool
+	// allowSmall: --allow-small-pages, so no small-page warning either.
+	allowSmall bool
 	// profiles is how each launched engine's profile was started (by id);
 	// writeBundle labels the engines from it.
 	profiles map[string]engineProfile
@@ -49,6 +51,9 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 	}
 	found, err := e.find(ctx)
 	if err != nil {
+		if interrupted(ctx, err) {
+			return r.interrupt()
+		}
 		r.fatal(fmt.Errorf("discovery: %w", err))
 		return ExitInternal
 	}
@@ -58,6 +63,7 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 		return ExitNoBrowser
 	}
 	p.noAudit = o.noAudit
+	p.allowSmall = o.allowSmall
 	if err := os.MkdirAll(p.out, 0o755); err != nil {
 		r.fatal(err)
 		return ExitInternal
@@ -67,14 +73,23 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 		ids[i] = b.ID
 		r.event(schema.NewEngineEvent(r.now(), b.ID, schema.EngineDiscovered, b.Version, ""), "")
 	}
-	r.event(schema.NewJobEvent(r.now(), len(j.Pages), ids, p.out),
-		fmt.Sprintf("omnisnap %s: %d page(s), %s (baseline %s) -> %s", Version, len(j.Pages), strings.Join(ids, ", "), p.baseline.ID, p.out))
+	// With several viewports each (page, viewport) is a page of the bundle,
+	// with its own slug (viewports.go).
+	pages := pagesOf(j)
+	counted := fmt.Sprintf("%d page(s)", len(pages))
+	if len(j.Viewports) > 1 {
+		counted = fmt.Sprintf("%d page(s) at %d viewports", len(j.Pages), len(j.Viewports))
+	}
+	r.event(schema.NewJobEvent(r.now(), len(pages), ids, p.out, o.configRead),
+		fmt.Sprintf("omnisnap %s: %s, %s (baseline %s) -> %s", Version, counted, strings.Join(ids, ", "), p.baseline.ID, p.out))
+	if o.configRead != "" {
+		r.event(nil, "  config: "+o.configRead) // the job event carries it under --json
+	}
 	for _, s := range p.skipped {
-		r.event(nil, fmt.Sprintf("  skipped %s: %s", s.Engine, s.Reason))
+		r.warn(fmt.Sprintf("  skipped %s: %s", s.Engine, s.Reason), s.Engine, "")
 	}
 	if err := warmBranded(ctx, p, o, r, e); err != nil {
-		r.fatal(err) // interrupted while warming
-		return ExitInternal
+		return r.interrupt() // warmBranded returns only an interrupt
 	}
 
 	// At most maxBrowsers browsers are alive at once (change
@@ -127,15 +142,14 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 			families[b.Family] = true
 		}
 		if len(families) < 2 {
-			r.event(nil, "  hint: only one engine family was captured; `omnisnap install firefox` adds WebKit's counterpart (Gecko)")
+			r.warn("  hint: only one engine family was captured; `omnisnap install firefox` adds WebKit's counterpart (Gecko)", "", "")
 		}
 	}
 	lo := launchOptions{Neutral: j.Neutral != nil && *j.Neutral}
 	queue := p.engines // baseline first (makePlan)
 	for first := true; first || len(queue) > 0; first = false {
-		if err := ctx.Err(); err != nil && !first {
-			r.fatal(err) // interrupted between groups
-			return ExitInternal
+		if ctx.Err() != nil && !first {
+			return r.interrupt() // between groups
 		}
 		var group []discovery.Browser
 		for len(queue) > 0 && len(group) < maxLive {
@@ -158,11 +172,10 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 		}
 		if first {
 			if _, ok := running[p.baseline.ID]; !ok {
-				if err := ctx.Err(); err != nil {
-					// Interrupted while the baseline was launching: exit 4
-					// like any interrupt, not "no usable browsers".
-					r.fatal(err)
-					return ExitInternal
+				if ctx.Err() != nil {
+					// Interrupted while the baseline was launching: an
+					// interrupt, not "no usable browsers".
+					return r.interrupt()
 				}
 				r.fatal(fmt.Errorf("%w: the baseline %s did not start", errNoBrowser, p.baseline.ID))
 				return ExitNoBrowser
@@ -170,11 +183,10 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 			single = len(queue) == 0
 		}
 		if len(group) == 0 {
-			if err := ctx.Err(); err != nil {
+			if ctx.Err() != nil {
 				// The launches failed because the run was interrupted, not
 				// because the engines are broken: not a finished job.
-				r.fatal(err)
-				return ExitInternal
+				return r.interrupt()
 			}
 			continue // every remaining engine failed to launch
 		}
@@ -206,10 +218,9 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 			// skip what it found unreachable).
 			job.Baseline = p.baseline.ID
 		}
-		for _, page := range j.Pages {
-			if err := ctx.Err(); err != nil {
-				r.fatal(err)
-				return ExitInternal
+		for _, page := range pages {
+			if ctx.Err() != nil {
+				return r.interrupt() // before a page
 			}
 			if unreachable[page.Slug] {
 				continue // only later groups get here: the first group decided
@@ -226,7 +237,7 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 							unreachable[page.Slug] = true
 						}
 					}
-					r.event(nil, "  skip "+page.Slug+": "+reason)
+					r.warn("  skip "+page.Slug+": "+reason, "", page.Slug)
 					continue
 				}
 			}
@@ -239,10 +250,13 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 				}
 			}
 			touched[page.Slug] = true
+			// The drivers resize the browser to each viewport before the
+			// navigation (page.go), so a second viewport needs no relaunch.
+			job.Viewport = page.Viewport
 			// Per lane: run a of every engine, then run b, so a live page
 			// cannot drift between the group's engines; the CDP/BiDi and
 			// Classic lanes overlap.
-			err := capture.RunPage(ctx, job, page, func(o capture.Outcome) {
+			err := capture.RunPage(ctx, job, page.PageRef, func(o capture.Outcome) {
 				mu.Lock()
 				defer mu.Unlock()
 				attempted++
@@ -270,6 +284,9 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 				}
 			})
 			if err != nil {
+				if interrupted(ctx, err) {
+					return r.interrupt()
+				}
 				r.fatal(err)
 				return ExitInternal
 			}
@@ -285,10 +302,15 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 		// Every browser of this group is dead before the next one launches.
 		closeGroup()
 	}
+	// An interrupt during the last page's captures is recorded as failed
+	// captures, not returned: still not a finished job.
+	if ctx.Err() != nil {
+		return r.interrupt()
+	}
 	if !single {
 		hint()
 		// Each page is done once, after the last group's captures of it.
-		for _, page := range j.Pages {
+		for _, page := range pages {
 			if started[page.Slug] {
 				r.event(schema.NewPageDoneEvent(r.now(), page.Slug, pageStatus(p, page.Slug)), "")
 			}

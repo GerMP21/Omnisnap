@@ -5,7 +5,7 @@
 ## Inputs and outputs
 
 - **In:** an [`Analysis`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/analyze.go) and both trees, plus [`Options`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/types.go): the probe context, the third families' trees, the match, ink per cause, the page's calibration, the intent verdicts.
-- **Out:** the summary's [`Cause`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/summary.go)s, ranked, and per cause the model's feature vector and a reference for `findings.json` ([`BuildWithFeatures`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/group.go)).
+- **Out:** the summary's [`Cause`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/summary.go)s, ranked, and per cause the model's feature vector and a reference for `findings.json` (side, node, fingerprint, and the perception events and ink the summary carries only as scores; [`BuildWithFeatures`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/group.go)).
 
 ## How it works
 
@@ -76,7 +76,7 @@ The rule's weight (3 hard, 2 any consequence, 1 none; halved for an expected KB 
 | `intent` | [Layout diff](Layout-Diff) | the relations the other families keep and this engine breaks |
 | `novelty` | [`novelty.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/novelty.go) | how many crawled sites show the same fingerprint (engine families, mechanism, kind, role, perceptual events), from [`fingerprints.json`](https://github.com/GerMP21/Omnisnap/blob/main/assets/model/fingerprints.json): 300 fingerprints over 457 pages. Surprise = −log2(frequency). A fingerprint the table never saw is **absent**, not zero. |
 
-The summary carries a compact form; `findings.json` carries all of it.
+The summary carries a compact form (the perception score, the ink agreement); `findings.json` carries the perception events and the ink comparison of each cause as well ([Data contracts](Data-Contracts)).
 
 ### 5. Score
 

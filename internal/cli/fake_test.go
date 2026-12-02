@@ -45,6 +45,7 @@ type fakeMachine struct {
 	launched []string
 	closed   []string
 	log      []string // "warm <id>", "launch <id>", "close <id>", "nav <id> <url>" in order
+	sized    []string // "<id> <w>x<h>" for every SetViewport, in order
 	warmed   []string // warm calls, in order
 	// neutralLaunches are the launches made with launchOptions.Neutral, in
 	// order (a crash relaunch included).
@@ -259,6 +260,9 @@ func (s *fakeSession) Evaluate(_ context.Context, expr string) (string, error) {
 
 func (s *fakeSession) AddPreloadScript(context.Context, string) error { return nil }
 func (s *fakeSession) SetViewport(_ context.Context, w, h int, dpr float64) (drivers.Viewport, error) {
+	s.e.m.mu.Lock()
+	s.e.m.sized = append(s.e.m.sized, fmt.Sprintf("%s %dx%d", s.e.id, w, h))
+	s.e.m.mu.Unlock()
 	return drivers.Viewport{Width: w, Height: h, DPR: dpr}, nil
 }
 func (s *fakeSession) Screenshot(_ context.Context, clip drivers.Rect) ([]byte, error) {

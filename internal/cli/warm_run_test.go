@@ -162,7 +162,7 @@ func TestRunWarmQuiet(t *testing.T) {
 	}
 }
 
-// Ctrl-C while warming: exit 4, no summary, no template, nothing launched.
+// Ctrl-C while warming: exit 130, no summary, no template, nothing launched.
 func TestRunWarmInterrupted(t *testing.T) {
 	m := brandedMachine()
 	ctx, cancel := context.WithCancel(context.Background())
@@ -171,8 +171,8 @@ func TestRunWarmInterrupted(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "out")
 	var stdout, stderr strings.Builder
 	code := main0(ctx, []string{"omnisnap", "https://example.com/", "--out", out}, &stdout, &stderr, m.env())
-	if code != ExitInternal {
-		t.Fatalf("exit %d; want %d (stderr %s)", code, ExitInternal, stderr.String())
+	if code != ExitInterrupted {
+		t.Fatalf("exit %d; want %d (stderr %s)", code, ExitInterrupted, stderr.String())
 	}
 	if len(m.launched) != 0 {
 		t.Errorf("launched %v after the interrupt", m.launched)

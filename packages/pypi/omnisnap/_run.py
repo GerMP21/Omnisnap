@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any, Callable, Iterable, Literal
 
 
 class OmnisnapError(RuntimeError):
@@ -99,11 +99,14 @@ def _job_of(**opts: Any) -> dict[str, Any]:
         job["pages"].append({"url": page} if isinstance(page, str) else dict(page))
     if opts.get("engines"):
         job["engines"] = list(opts["engines"])
-    for key in ("baseline", "runs", "viewport", "timeouts", "probes", "font_parity", "neutral"):
+    names = {"font_parity": "fontParity", "host_id": "hostId"}
+    if opts.get("viewports"):
+        job["viewports"] = [dict(v) for v in opts["viewports"]]
+    for key in ("baseline", "runs", "viewport", "timeouts", "probes", "font_parity", "neutral", "host_id"):
         value = opts.get(key)
         if value is None:
             continue
-        job["fontParity" if key == "font_parity" else key] = value
+        job[names.get(key, key)] = value
     return job
 
 
@@ -115,22 +118,34 @@ def run(
     runs: int | None = None,
     out: str = "./omnisnap-out",
     viewport: dict[str, Any] | None = None,
+    viewports: Iterable[dict[str, Any]] | None = None,
     timeouts: dict[str, Any] | None = None,
     probes: bool | None = None,
     font_parity: bool | None = None,
     allow_small_pages: bool = False,
     max_browsers: int | None = None,
     neutral: bool | None = None,
+    host_id: str | None = None,
+    config: str | os.PathLike[str] | Literal[False] | None = None,
     on_progress: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
     """Capture and compare a job; returns the parsed summary.json.
 
-    allow_small_pages: do not treat a page under 50 elements as a bot wall
-    (planted and test pages are small by design).
+    allow_small_pages: no bot-wall rule for small pages and no small-page
+    warning (planted and test pages are small by design).
     max_browsers: browsers alive at once (`--max-browsers`, default 3); more
     engines run in groups. The binary validates it.
     neutral: the job's `neutral` field (fresh profiles, branded blocking
     disabled where possible).
+    viewports: the job's `viewports` field: 1 to 8 viewports, each capturing
+    every page under its own slug (`<slug>--390x844`). Not together with
+    viewport.
+    host_id: the job's `hostId` field: names this machine in host.json, each
+    result's host id and merge (default `<os>-<arch>`).
+    config: the config file (`--config`, resolved against the current
+    directory), or False for none (`--no-config`). Default: the binary reads
+    omnisnap.config.json from the current directory when it exists; the job's
+    own fields win over it.
     """
     pages = list(pages)
     if not pages:
@@ -140,7 +155,8 @@ def run(
     job_path = destination / "omnisnap-job.json"
     job_path.write_text(json.dumps(
         _job_of(pages=pages, engines=engines, baseline=baseline, runs=runs, viewport=viewport,
-                timeouts=timeouts, probes=probes, font_parity=font_parity, neutral=neutral),
+                viewports=list(viewports) if viewports is not None else None, timeouts=timeouts, probes=probes, font_parity=font_parity, neutral=neutral,
+                host_id=host_id),
         indent=1,
     ), encoding="utf-8")
     args = ["run", str(job_path), "--json", "--out", str(destination)]
@@ -150,6 +166,10 @@ def run(
     # job field. The binary validates it (exit 1 naming the flag).
     if max_browsers is not None:
         args += ["--max-browsers", str(max_browsers)]
+    if config is False:
+        args.append("--no-config")
+    elif config is not None:
+        args += ["--config", str(Path(config).resolve())]
     run_binary(args, on_progress)
     return json.loads((destination / "summary.json").read_text(encoding="utf-8"))
 

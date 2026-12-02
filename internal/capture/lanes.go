@@ -45,9 +45,9 @@ type Plan struct {
 	// FullCapture disables the failure policy (planted pages and the lab:
 	// SPEC-capture.md, "live pages only").
 	FullCapture bool
-	// AllowSmallPages keeps the timeout/navigation rules but drops the
-	// "under 50 elements means a bot wall" one (--allow-small-pages): a
-	// planted or test page is small by design.
+	// AllowSmallPages keeps the timeout/navigation rules but drops the bot-wall
+	// one, under 50 elements with an empty or challenge title
+	// (--allow-small-pages): a planted or test page is small by design.
 	AllowSmallPages bool
 
 	// Resume skips a capture whose file already exists (--resume).

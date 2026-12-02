@@ -242,3 +242,34 @@ func TestRunCommentAcceptsEitherOrder(t *testing.T) {
 		}
 	}
 }
+
+// settle-public-surface-questions group 9: with several viewports each (page,
+// viewport) is its own row, and the comment names the viewport next to the
+// URL.
+func TestRenderCommentTwoViewports(t *testing.T) {
+	s := mergedSummary(t)
+	narrow := schema.Viewport{Width: 390, Height: 844, DeviceScaleFactor: 3}
+	wide := *s.Job.Viewport
+	s.Job.Viewports = []schema.Viewport{wide, narrow}
+	var results []schema.Result
+	for _, vp := range s.Job.Viewports {
+		for _, r := range s.Results {
+			r.Viewport = &vp
+			r.Page.Slug = "home--" + map[int]string{1280: "1280x800", 390: "390x844-3x"}[vp.Width]
+			results = append(results, r)
+		}
+	}
+	s.Results = results
+	s.Pages = []schema.PageTotal{{Slug: "home--1280x800", URL: "https://example.com/"}, {Slug: "home--390x844-3x", URL: "https://example.com/"}}
+	md := RenderComment(s, CommentLinks{})
+	for _, want := range []string{
+		"| [home--1280x800](https://example.com/) at 1280×800 | ⚠️ 1 issue in",
+		"| [home--390x844-3x](https://example.com/) at 390×844 ×3 | ⚠️ 1 issue in",
+		"### home--390x844-3x\n\n<https://example.com/> at 390×844 ×3\n",
+		"**2 layout issues on 2 of 2 pages checked.**",
+	} {
+		if !strings.Contains(md, want) {
+			t.Errorf("comment missing %q:\n%s", want, md)
+		}
+	}
+}

@@ -1,0 +1,186 @@
+{
+ "$schema": "https://omnisnap.org/schema/findings/1.json",
+ "slug": "127.0.0.1-8099-01-card-width",
+ "url": "http://127.0.0.1:8099/01-card-width",
+ "pairs": [
+  {
+   "engine": "firefox",
+   "baseline": "chrome",
+   "causes": [
+    {
+     "boxes": {
+      "baseline": [
+       475.3,
+       259.9,
+       329.3,
+       272.1
+      ],
+      "engine": [
+       475.3,
+       259.9,
+       240,
+       273.6
+      ]
+     },
+     "consequences": [
+      "structural"
+     ],
+     "count": 1,
+     "delta": {
+      "dw": -89.3,
+      "dh": 0,
+      "dx": 0,
+      "dy": 0,
+      "dln": 0
+     },
+     "evidence": {
+      "mechanism": "layout",
+      "consensus": null,
+      "perception": 1,
+      "ink": 0.8905857740585774,
+      "intent": [],
+      "calibration": {
+       "explained": false,
+       "by": []
+      }
+     },
+     "fingerprint": "blink~firefox|layout|width|container|size-noticeable+spacing-changed",
+     "id": "127.0.0.1-8099-01-card-width@firefox|width|div#target",
+     "ink": {
+      "agreement": 0.8905857740585774,
+      "ink": 9560,
+      "floor": 0.9231722428748451,
+      "observable": true
+     },
+     "instances": [
+      "div#target"
+     ],
+     "kb": null,
+     "kinds": [
+      "width"
+     ],
+     "nodeId": 22,
+     "perception": {
+      "events": [
+       {
+        "type": "spacing-changed",
+        "from": 24,
+        "to": 113
+       },
+       {
+        "type": "size-noticeable"
+       }
+      ]
+     },
+     "score": 0.3745,
+     "selector": "div#target",
+     "side": "A",
+     "tier": "report",
+     "title": "Width differs"
+    }
+   ],
+   "symptoms": [],
+   "warnings": [],
+   "dynamic": {
+    "baseline": [],
+    "engine": []
+   },
+   "blocked": {
+    "baseline": [],
+    "engine": []
+   },
+   "stats": {
+    "matchRate": 1,
+    "report": 1,
+    "info": 0,
+    "ms": 178
+   },
+   "features": {
+    "127.0.0.1-8099-01-card-width@firefox|width|div#target": [
+     0.6931,
+     0,
+     89.3,
+     0,
+     0,
+     0,
+     0,
+     0.2712,
+     0,
+     11.4031,
+     5.5641,
+     1,
+     2,
+     2,
+     1,
+     0,
+     0,
+     1,
+     0,
+     1,
+     0.8906,
+     0.9232,
+     1,
+     9.1654,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     0
+    ]
+   }
+  }
+ ]
+}

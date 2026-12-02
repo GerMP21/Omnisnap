@@ -60,6 +60,7 @@ type Result struct {
 	Baseline ResultBaseline    `json:"baseline"`
 	Engine   ResultEngine      `json:"engine"`
 	Status   PageStatus        `json:"status"`
+	Viewport *Viewport         `json:"viewport,omitempty"` // the page's viewport when the job has several
 	Warnings []string          `json:"warnings"`
 	Stats    Stats             `json:"stats"`
 	Shots    *Shots            `json:"shots,omitempty"`    // absent when a capture is missing

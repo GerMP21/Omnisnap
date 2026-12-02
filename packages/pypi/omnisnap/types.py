@@ -37,6 +37,7 @@ class Result(TypedDict, total=False):
     baseline: dict[str, str]
     engine: dict[str, str]
     status: str
+    viewport: dict[str, float]
     warnings: list[str]
     stats: dict[str, float]
     shots: dict[str, Any]
@@ -59,3 +60,17 @@ Summary = TypedDict("Summary", {
     "pages": list[dict[str, Any]],
     "results": list[Result],
 }, total=False)
+
+
+class _WarningEventFields(TypedDict):
+    ts: str
+    type: str  # "warning"
+    message: str
+
+
+class WarningEvent(_WarningEventFields, total=False):
+    """The ``warning`` progress event (progress/1.json): a warning, hint or
+    skip note the human output prints. on_progress receives it with the other
+    events."""
+    engine: str
+    page: str  # the page's slug

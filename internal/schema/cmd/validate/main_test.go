@@ -91,6 +91,8 @@ func TestValidateCommand(t *testing.T) {
 		host := readFixture(t, "host", "valid")
 		summary := readFixture(t, "summary", "valid")
 		capture := readFixture(t, "capture", "valid")
+		findings := readFixture(t, "findings", "valid")
+		config := readFixture(t, "config", "valid")
 		write := func(name string, b []byte) string {
 			p := filepath.Join(dir, name)
 			if err := os.WriteFile(p, b, 0o644); err != nil {
@@ -98,7 +100,7 @@ func TestValidateCommand(t *testing.T) {
 			}
 			return p
 		}
-		files := []string{write("host.json", host), write("summary.json", summary), write("firefox-a.json", capture)}
+		files := []string{write("host.json", host), write("summary.json", summary), write("firefox-a.json", capture), write("findings.json", findings), write("omnisnap.config.json", config)}
 		// A summary under another name still validates by its $schema.
 		if bytes.Contains(summary, []byte(`"$schema"`)) {
 			files = append(files, write("renamed.json", summary))

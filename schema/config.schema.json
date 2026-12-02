@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://omnisnap.org/schema/config/1.json",
+  "title": "Omnisnap config",
+  "description": "A project's omnisnap.config.json: the job file's settings without pages and output, read from the working directory unless --config names another file or --no-config is given (SPEC-cli.md). Flags and the job file win over it, and it wins over the defaults. Unknown fields are rejected, as in a job file.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "engines": { "$ref": "https://omnisnap.org/schema/job/1.json#/properties/engines" },
+    "baseline": { "$ref": "https://omnisnap.org/schema/job/1.json#/properties/baseline" },
+    "viewport": { "$ref": "https://omnisnap.org/schema/job/1.json#/$defs/viewport" },
+    "viewports": { "$ref": "https://omnisnap.org/schema/job/1.json#/properties/viewports" },
+    "runs": { "$ref": "https://omnisnap.org/schema/job/1.json#/properties/runs" },
+    "probes": { "$ref": "https://omnisnap.org/schema/job/1.json#/properties/probes" },
+    "fontParity": { "$ref": "https://omnisnap.org/schema/job/1.json#/properties/fontParity" },
+    "neutral": { "$ref": "https://omnisnap.org/schema/job/1.json#/properties/neutral" },
+    "timeouts": { "$ref": "https://omnisnap.org/schema/job/1.json#/properties/timeouts" },
+    "hostId": { "$ref": "https://omnisnap.org/schema/job/1.json#/properties/hostId" }
+  }
+}

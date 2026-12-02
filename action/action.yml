@@ -21,6 +21,9 @@ inputs:
   runs:
     description: Captures per engine and page
     default: "2"
+  viewports:
+    description: "One viewport per line as WIDTHxHEIGHT, e.g. 390x844 (default: 1280x800, or the config file's). Each viewport captures every page again, so two viewports take about twice as long"
+    default: ""
   out:
     description: Bundle directory
     default: omnisnap-out
@@ -40,7 +43,7 @@ inputs:
     description: Path to an existing omnisnap binary; skips the release download (self-tests, air-gapped setups)
     default: ""
   allow-small-pages:
-    description: Do not treat a page under 50 elements as a bot wall (planted and lab pages)
+    description: Do not treat a small page with an empty or challenge title as a bot wall, and drop the small-page warning (planted and lab pages)
     default: "false"
   setup-timeout:
     description: "Linux: seconds the engine package downloads may take before the step gives up on the engines it could not install and captures with the rest"
@@ -173,16 +176,32 @@ runs:
         BASELINE: ${{ inputs.baseline }}
         RUNS: ${{ inputs.runs }}
         OUT: ${{ inputs.out }}
+        VIEWPORTS: ${{ inputs.viewports }}
       run: |
         set -euo pipefail
         python3 - <<'PY'
-        import json, os
+        import json, os, re, sys
         pages = [{"url": u.strip()} for u in os.environ["PAGES"].splitlines() if u.strip()]
         engines = [e.strip() for e in os.environ["ENGINES"].split(",") if e.strip()]
         job = {"pages": pages, "baseline": os.environ["BASELINE"] or "chrome",
                "runs": int(os.environ["RUNS"] or 2), "output": os.environ["OUT"] or "omnisnap-out"}
         if engines:
             job["engines"] = engines
+        # Viewports: omnisnap checks the bounds (an exit 1 is reported below);
+        # a line that is not WIDTHxHEIGHT cannot be written into the job.
+        viewports = []
+        for line in os.environ["VIEWPORTS"].splitlines():
+            if not line.strip():
+                continue
+            m = re.fullmatch(r"\s*(\d+)\s*x\s*(\d+)\s*", line)
+            if not m:
+                print(f"::error::viewports: {line.strip()!r} is not WIDTHxHEIGHT (e.g. 390x844)")
+                sys.exit(1)
+            viewports.append({"width": int(m[1]), "height": int(m[2])})
+        if len(viewports) == 1:
+            job["viewport"] = viewports[0]
+        elif viewports:
+            job["viewports"] = viewports
         json.dump(job, open("omnisnap-job.json", "w"), indent=1)
         PY
 

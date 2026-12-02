@@ -37,15 +37,13 @@ func runMerge(ctx context.Context, r *reporter, args []string) int {
 	for _, d := range dirs {
 		b, err := merge.Read(d)
 		if err != nil {
-			r.fatal(err)
-			return ExitUsage
+			return r.exitFor(ctx, err, ExitUsage)
 		}
 		bundles = append(bundles, b)
 	}
 	m, err := merge.Merge(bundles, merge.Options{Out: out, RenameHosts: rename})
 	if err != nil {
-		r.fatal(err)
-		return ExitUsage
+		return r.exitFor(ctx, err, ExitUsage)
 	}
 	err = merge.Apply(m, out, func(dir string, s schema.Summary) error {
 		if err := writeJSON(filepath.Join(dir, "summary.json"), s); err != nil {
@@ -54,8 +52,7 @@ func runMerge(ctx context.Context, r *reporter, args []string) int {
 		return viewer.Write(dir, s)
 	})
 	if err != nil {
-		r.fatal(err)
-		return ExitInternal
+		return r.exitFor(ctx, err, ExitInternal)
 	}
 	if !r.quiet {
 		fmt.Fprintf(r.out, "merged %d bundle(s), %d result(s), %d host(s): %s\n",

@@ -13,12 +13,18 @@
 | host | [`host.schema.json`](https://github.com/GerMP21/Omnisnap/blob/main/schema/host.schema.json) | [`Host`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/host.go) | the CLI, once per bundle |
 | summary | [`summary.schema.json`](https://github.com/GerMP21/Omnisnap/blob/main/schema/summary.schema.json) | [`Summary`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/summary.go) | the CLI and `merge` |
 | progress | [`progress.schema.json`](https://github.com/GerMP21/Omnisnap/blob/main/schema/progress.schema.json) | [`progress.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/progress.go) | the CLI with `--json`, one event per line |
+| findings | [`findings.schema.json`](https://github.com/GerMP21/Omnisnap/blob/main/schema/findings.schema.json) | [`FindingsFile`](https://github.com/GerMP21/Omnisnap/blob/main/internal/pipeline/findings.go) | the CLI, one `<slug>/findings.json` per page |
+| config | [`config.schema.json`](https://github.com/GerMP21/Omnisnap/blob/main/schema/config.schema.json) | [`Config`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/config.go) | the user: a project's `omnisnap.config.json`, read by the CLI |
 
 Every document carries its schema's `$id` in `$schema`: `https://omnisnap.org/schema/<name>/<major>.json`, built by [`schema.ID`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/schema.go) with the major version `1` ([`schema.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/schema.go)). The site at `omnisnap.org` is built from these files by [`tools/site/build.py`](https://github.com/GerMP21/Omnisnap/blob/main/tools/site/build.py) and served by the Worker in [`src/worker.js`](https://github.com/GerMP21/Omnisnap/blob/main/src/worker.js). It is deployed with each release, so a schema change on `main` is published with the next release ([Website](Website)).
 
 ## job.json
 
-Pages (each a `url` and an optional `slug`), `engines` (absent = every discovered engine; `webkit` names this platform's WebKit and is resolved by `makePlan`, so the bundle records the resolved id), `baseline`, `viewport`, `runs`, `probes`, `fontParity`, `neutral`, `timeouts` (`navigationMs`, `scriptMs`) and `output`. `resolve` fills the defaults: it rejects a page that is not an http(s) URL, derives a slug from the URL when none is given, and makes duplicate slugs unique with `-2`, `-3` ([`options.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/options.go)). `probes` and `fontParity` default to on, `neutral` to off ([`options.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/options.go)).
+Pages (each a `url` and an optional `slug`), `engines` (absent = every discovered engine; `webkit` names this platform's WebKit and is resolved by `makePlan`, so the bundle records the resolved id), `baseline`, `viewport` or `viewports` (1 to 8, not both in one file; every page is captured at each, [CLI and orchestration](CLI-and-Orchestration)), `runs`, `probes`, `fontParity`, `neutral`, `timeouts` (`navigationMs`, `scriptMs`) and `output`. `resolve` fills the defaults: it rejects a page that is not an http(s) URL, derives a slug from the URL when none is given, and makes duplicate slugs unique with `-2`, `-3` ([`options.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/options.go)). `probes` and `fontParity` default to on, `neutral` to off ([`options.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/options.go)).
+
+## omnisnap.config.json
+
+A project's default settings: the job's fields without `pages` and `output` ([`Config`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/config.go)), each property of `config.schema.json` a `$ref` into `job/1.json`. `TestConfigFieldsMatchSchemaAndJob` keeps `Config`'s fields equal to the schema's properties and to `Job`'s fields minus those two, so a new job setting has to be added here too. `Under` fills only what the job file leaves unset, each timeout on its own ([CLI and orchestration](CLI-and-Orchestration) has the order).
 
 ## The bundle
 
@@ -71,7 +77,7 @@ Flags are written as `1` and omitted when unset.
 
 The one file a consumer reads. Top level: `$schema`, `tool` (name and version), `generated`, the resolved `job`, `hosts`, `skipped` (engines left out, with the reason), `pages` and `results` ([`summary.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/summary.go)).
 
-One **result** per page and compared engine ([`Result`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/summary.go)): host, page, baseline, engine (with family, version and profile), `status` (`ok`, `diverged`, `failed`, `unreachable`), warnings, `stats` (`report` and `info` counts, `matchRate`, `ms`), screenshot references, the path of the page's `findings.json`, `causes`, `intent` violations, blocked hosts and dynamic regions per side, and the DOM `audit` of both captures.
+One **result** per page and compared engine ([`Result`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/summary.go)): host, page, baseline, engine (with family, version and profile), `status` (`ok`, `diverged`, `failed`, `unreachable`), `viewport` (only when the job had several viewports: the one the result was captured at, its page's slug ending in `--<w>x<h>`), warnings, `stats` (`report` and `info` counts, `matchRate`, `ms`), screenshot references, the path of the page's `findings.json`, `causes`, `intent` violations, blocked hosts and dynamic regions per side, and the DOM `audit` of both captures.
 
 A **cause** ([`Cause`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/summary.go)), as written for a planted overflow page:
 
@@ -94,7 +100,7 @@ A **cause** ([`Cause`](https://github.com/GerMP21/Omnisnap/blob/main/internal/sc
 }
 ```
 
-The summary carries **compact** evidence ([`Evidence`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/summary.go)). The full evidence of every cause, the symptoms, and the model's feature vector go to `<slug>/findings.json` (`slug`, `url`, and one entry per engine pair), which the viewer reads ([`internal/pipeline/findings.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/pipeline/findings.go)). The split keeps `summary.json` small enough for the PR comment and the wrappers.
+The summary carries **compact** evidence ([`Evidence`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/summary.go)). The full evidence of every cause, the symptoms, and the model's feature vector go to `<slug>/findings.json` (`$schema`, `slug`, `url`, and one entry per engine pair; [`internal/pipeline/findings.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/pipeline/findings.go)). Each cause there is the summary's cause plus `nodeId`, `side`, `fingerprint`, and, where the pipeline computes them, `perception` (the perceptible events and their score, from [`evidence.Events`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/evidence/perception.go)) and `ink` (`agreement`, `ink`, `floor`, `observable`: the element's pixels compared in both screenshots). Triage carries both on each cause's reference ([`CauseRef`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/types.go)), and `CausesWithRefs` copies them; a cause without both boxes or both screenshots has no `ink`. The file has its own schema, `findings/1.json`, and only gains optional fields within it (settle-public-surface-questions, backlog B7). [`evidence_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/pipeline/evidence_test.go) checks both fields on planted pages, round-trips the fixtures, and checks that the Go fields and the schema's properties agree. The split keeps `summary.json` small enough for the PR comment and the wrappers.
 
 ## Progress events
 
@@ -102,7 +108,7 @@ With `--json`, stdout is NDJSON: one object per line with `ts` and `type`. The t
 
 | Type | When |
 |---|---|
-| `job` | the plan is made: page count, engine ids, output directory |
+| `job` | the plan is made: page count (each (page, viewport) pair when the job has several viewports), engine ids, output directory, and `config`, the config file the run read, when it read one |
 | `engine` | an engine is `discovered`, `launched` or `failed` (with the error; a lost engine is reported this way too) |
 | `page-start` | a page begins |
 | `capture` | one capture finished: engine, run, ms, node count, or its error |
@@ -111,6 +117,7 @@ With `--json`, stdout is NDJSON: one object per line with `ts` and `type`. The t
 | `done` | the job finished: the path of `summary.json` |
 | `error` | a fatal error ended the run |
 | `warm` | a run builds Brave's or Edge's template before its captures: `started` (with the pages it visits), then `done` or `failed` (with the error) ([Branded browsers](Branded-Browsers)) |
+| `warning` | a message the human output prints as a warning, hint or skip note: the font check's warnings, an engine skipped before the run (with `engine`), the single-family hint, a page `--resume` skips (with `page`, once per engine group). The run goes on |
 
 A consumer must skip types it does not know: new types are additive ([`ErrUnknownEvent`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/progress.go)). A run on one page in three engines sends, in order: `engine` ×3 (discovered), `job`, `engine` ×3 (launched), `page-start`, `capture` ×6, `page-done`, `done`. A run that warms Brave or Edge sends its `warm` events after `job` and before the first `launched`.
 
@@ -152,3 +159,7 @@ Additive fields are a minor change: consumers ignore unknown fields. A removal o
 - [`schema/capture.schema.json`](https://github.com/GerMP21/Omnisnap/blob/main/schema/capture.schema.json): capture files
 - [`schema/summary.schema.json`](https://github.com/GerMP21/Omnisnap/blob/main/schema/summary.schema.json): summary.json
 - [`schema/progress.schema.json`](https://github.com/GerMP21/Omnisnap/blob/main/schema/progress.schema.json): progress events
+- [`schema/findings.schema.json`](https://github.com/GerMP21/Omnisnap/blob/main/schema/findings.schema.json): `<slug>/findings.json`
+- [`schema/config.schema.json`](https://github.com/GerMP21/Omnisnap/blob/main/schema/config.schema.json): `omnisnap.config.json`
+- [`internal/schema/config.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/config.go): `Config`, `DecodeConfig` (strict) and `Under` (the job file wins field by field)
+- [`internal/pipeline/evidence_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/pipeline/evidence_test.go): perception and ink in findings.json, and the findings schema against the Go types

@@ -11,7 +11,7 @@
 
 [`Page`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/page.go) first removes any previous attempt's files for this engine and run, so the bundle never holds a capture and an error for the same run. Then ([`page.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/page.go)):
 
-1. **Viewport.** `SetViewport` to the job's viewport (1280×800 at DPR 1 by default).
+1. **Viewport.** `SetViewport` to the page's viewport (1280×800 at DPR 1 by default; a job with several viewports runs each page once per viewport, under its own slug, and the same session is resized before each).
 2. **Navigate**, within the navigation timeout (30 s by default), then **settle**: network idle (500 ms with no request in flight, at most 8 s) where the driver can tell, a fixed 1.5 s on WebDriver Classic ([`capture.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/capture.go)). Not reaching idle is not an error: some pages poll forever.
 3. **Stabilize** with [`stabilize.js`](https://github.com/GerMP21/Omnisnap/blob/main/assets/inject/stabilize.js): hide the root scrollbar and gutter (Chrome keeps a 15 px gutter for `scrollbar-gutter: stable` even with hidden scrollbars), wait for `document.fonts.ready`, scroll in steps to trigger lazy content (a jump to the bottom skips the `IntersectionObserver` callbacks in the middle), wait for images, jump finite animations to their end and freeze infinite ones at t=0, then **freeze JavaScript timers** so the geometry and the screenshot describe the same moment. Settle again, at most 5 s.
 4. **Extract** with [`extract.js`](https://github.com/GerMP21/Omnisnap/blob/main/assets/inject/extract.js): the geometry tree, at most 20,000 nodes (`meta.truncated` when the cap is hit). The page's DOM is read through the platform's own accessors, never through properties the page can shadow: a `<form>` exposes its controls as properties (`form.id` is `<input name="id">`), and a custom element can redefine anything. Each node records its position among its same-tag siblings (`nt`), counted over every element child, including the `display: none` ones the tree leaves out, so a selector's `:nth-of-type` names the element the browser would. The children of an open shadow root carry `sr`, so a selector can name their host instead. Classes (`c`, the first six) are split on ASCII whitespace only, as HTML splits them, so a non-breaking space inside a class stays part of it; own text and names are normalized on any whitespace. An element whose computed `background-image` holds a `url()` or a gradient carries `bg`, for the appearance check ([Appearance diff](Appearance-Diff)).
@@ -32,7 +32,7 @@ The three scripts are the spike's, byte for byte: the precision results were mea
 
 [`RunPage`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/lanes.go):
 
-1. **The baseline's run a goes first, alone.** If it times out, fails to navigate, or renders fewer than 50 elements (a bot wall), the page is **unreachable**: `failed.json` is written and nothing else is captured ([`policy.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/policy.go)). `--allow-small-pages` drops the size rule only. `Plan.FullCapture` (the lab) disables this policy.
+1. **The baseline's run a goes first, alone.** If it times out, fails to navigate, or is a bot wall (fewer than 50 elements under a title that is empty or contains an entry of `wallTitles`, the challenge and error titles seen on the crawl, such as "just a moment" or "403"), the page is **unreachable**: `failed.json` is written, with the element count and the title, and nothing else is captured ([`policy.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/policy.go)). A small page under any other title is compared, and each of its results carries the warning `small page: N elements on the baseline` ([`SmallPageWarning`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/policy.go), added by `writeBundle`). `--allow-small-pages` drops the bot-wall rule and the warning, not the error rules. `Plan.FullCapture` (the lab) disables this policy.
 2. **Then the lanes, in parallel** ([`lanes`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/lanes.go)): `cdp+bidi` (Blink and Gecko engines) and `classic` (WebKit). Within a lane, captures are sequential: **every engine's run a, then every engine's run b** ([`runLane`](https://github.com/GerMP21/Omnisnap/blob/main/internal/capture/lanes.go)). A page cannot drift between engines, and run b exists to reveal dynamic content.
 3. An engine whose run a failed skips its later runs.
 
@@ -41,7 +41,7 @@ The three scripts are the spike's, byte for byte: the precision results were mea
 ```mermaid
 stateDiagram-v2
     [*] --> BaselineA: page start
-    BaselineA --> Unreachable: timeout, navigation error or fewer than 50 elements
+    BaselineA --> Unreachable: timeout, navigation error, or under 50 elements with a challenge or empty title
     Unreachable --> [*]: failed.json
     BaselineA --> Lanes: ok
     state Lanes {

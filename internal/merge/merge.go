@@ -96,6 +96,7 @@ func Merge(bundles []Bundle, o Options) (Merged, error) {
 		Job:       bundles[0].Summary.Job,
 		Generated: newestGenerated(bundles),
 	}
+	out.Job.HostID = "" // one machine's label; each host keeps its own id
 	var copies []Copy
 	for i, b := range bundles {
 		hostID := hostIDs[i]
@@ -216,8 +217,8 @@ func copyFile(src, dst string) error {
 	return nil
 }
 
-// sameJob compares the job's fields except the engines (per host) and the
-// output directory (per bundle).
+// sameJob compares the job's fields except the engines (per host), the
+// output directory (per bundle) and the host id (per machine: --host-id).
 func sameJob(a, b schema.Job) (string, bool) {
 	ca, cb := canonicalJob(a), canonicalJob(b)
 	if ca != cb {
@@ -229,6 +230,7 @@ func sameJob(a, b schema.Job) (string, bool) {
 func canonicalJob(j schema.Job) string {
 	j.Engines = nil
 	j.Output = ""
+	j.HostID = ""
 	if j.Viewport != nil {
 		vp := *j.Viewport
 		j.Viewport = &vp

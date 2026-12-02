@@ -28,6 +28,7 @@ if args[0] == "run":
             sys.stderr.write('omnisnap: invalid value "' + cap + '" for flag -max-browsers: want a whole number of 1 or more\n')
             sys.exit(1)
     progress("job", pages=1)
+    progress("warning", message="skipped brave: not installed", engine="brave")
     progress("pageStart", slug="home")
     progress("capture", slug="home", engine="chrome", run="a", nodes=42, ms=12)
     progress("pageDone", slug="home", status="ok")
@@ -73,7 +74,9 @@ def test_run_streams_progress_in_order(stub, tmp_path):
     summary = run(pages=["http://localhost:3000/"], engines=["chrome"], out=str(tmp_path / "out"),
                   on_progress=lambda e: events.append(e["type"]))
     assert summary["tool"]["name"] == "omnisnap"
-    assert events == ["job", "pageStart", "capture", "pageDone", "done"]
+    # A warning event (settle-public-surface-questions) reaches on_progress
+    # like the others.
+    assert events == ["job", "warning", "pageStart", "capture", "pageDone", "done"]
     job = json.loads((tmp_path / "out" / "omnisnap-job.json").read_text())
     assert job["pages"] == [{"url": "http://localhost:3000/"}]
     assert job["engines"] == ["chrome"]
@@ -99,6 +102,22 @@ def test_max_browsers_flag(stub, tmp_path, cap, want):
         assert args[i:i + 2] == want, args
 
 
+@pytest.mark.parametrize("config, want", [
+    ("ci.config.json", ["--config", str(Path("ci.config.json").resolve())]),
+    (False, ["--no-config"]),
+    (None, None),
+])
+def test_config_flag(stub, tmp_path, config, want):
+    out = tmp_path / f"out-{config}"
+    run(pages=["http://localhost:3000/"], out=str(out), config=config)
+    args = json.loads((out / "stub-args.json").read_text())
+    flags = [i for i, a in enumerate(args) if a in ("--config", "--no-config")]
+    if want is None:
+        assert not flags, args
+    else:
+        assert args[flags[0]:flags[0] + len(want)] == want, args
+
+
 @pytest.mark.parametrize("neutral", [True, False, None])
 def test_neutral_job_field(stub, tmp_path, neutral):
     out = tmp_path / f"out-{neutral}"
@@ -110,6 +129,28 @@ def test_neutral_job_field(stub, tmp_path, neutral):
         assert job["neutral"] is neutral, job
     args = json.loads((out / "stub-args.json").read_text())
     assert "--neutral" not in args, args
+
+
+@pytest.mark.parametrize("host_id", ["laptop", None])
+def test_host_id_job_field(stub, tmp_path, host_id):
+    out = tmp_path / f"out-{host_id}"
+    run(pages=["http://localhost:3000/"], out=str(out), host_id=host_id)
+    job = json.loads((out / "omnisnap-job.json").read_text())
+    if host_id is None:
+        assert "hostId" not in job, job
+    else:
+        assert job["hostId"] == host_id, job
+
+
+@pytest.mark.parametrize("viewports", [[{"width": 1280, "height": 800}, {"width": 390, "height": 844}], None])
+def test_viewports_job_field(stub, tmp_path, viewports):
+    out = tmp_path / f"out-{viewports is None}"
+    run(pages=["http://localhost:3000/"], out=str(out), viewports=viewports)
+    job = json.loads((out / "omnisnap-job.json").read_text())
+    if viewports is None:
+        assert "viewports" not in job, job
+    else:
+        assert job["viewports"] == viewports, job
 
 
 def test_call_without_new_options_is_unchanged(stub, tmp_path):

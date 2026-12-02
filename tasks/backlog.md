@@ -474,8 +474,7 @@ implemented.
 
 ## B7: Spec questions that would change a public surface
 
-**Status:** proposed (2026-11-25). Retargeted to `0.3.0` the same day (B3):
-each answer either lands in `0.3.0` or is recorded as "additive, later".
+**Status:** done (2026-12-01), OpenSpec change [`settle-public-surface-questions`](../openspec/changes/settle-public-surface-questions/tasks.md); ships in `v0.3.0-rc.1` (owner, 2026-11-29). Every row below is answered (owner, 2026-11-30); its CI run is still to be recorded (that change's task 10.3). (Before: proposed 2026-11-25, retargeted to `0.3.0` the same day, B3.)
 
 ### Problem
 
@@ -487,18 +486,18 @@ Open questions and `docs/status-2026-11-19.md`:
 
 | Question | Where | Surface it changes |
 |---|---|---|
-| Warnings as a first-class progress event, so `--json` consumers see them | status report | progress schema |
-| `findings.json` gains the full evidence (perception events, ink) | status report | findings schema |
-| Host ids on merge: runner OS name, or `--host-id` | `SPEC-merge.md` | CLI flag, summary hosts |
-| Merge deduplicates the same finding across hosts in the PR comment | `SPEC-merge.md` | comment format |
-| A config file (`omnisnap.json`) or job files only | `SPEC-cli.md` | CLI |
+| ~~Warnings as a first-class progress event, so `--json` consumers see them~~ answered: now, a `warning` event (progress/1.json), [`settle-public-surface-questions`](../openspec/changes/settle-public-surface-questions/tasks.md) group 4 | status report | progress schema |
+| ~~`findings.json` gains the full evidence (perception events, ink)~~ answered: now, perception and ink per cause, with a published `findings/1.json` schema, group 6 | status report | findings schema |
+| ~~Host ids on merge: runner OS name, or `--host-id`~~ answered: now, `--host-id` and the job field `hostId`, group 5 | `SPEC-merge.md` | CLI flag, summary hosts |
+| ~~Merge deduplicates the same finding across hosts in the PR comment~~ answered: yes, in code since 1ea9ef4 (2026-11-24): each Report cause once per page, with every browser and host | `SPEC-merge.md` | comment format |
+| ~~A config file (`omnisnap.json`) or job files only~~ answered: now, `omnisnap.config.json` in the working directory, with `--config` and `--no-config` and schema `config/1.json` (**breaking**: it is read), group 8 | `SPEC-cli.md` | CLI |
 | ~~With only Blink browsers, suggest `omnisnap install firefox` with exit code 2~~ answered: the hint, with exit code 0; exit 2 means no usable baseline (align-specs-with-code task 9.1, 2026-11-29) | `SPEC-cli.md` | exit codes |
-| Pages under 50 elements count as bot walls, or only with blocked requests or a challenge title | status report, `SPEC-capture.md` | which pages are compared; the comment's Not checked table |
-| Discovery lists browsers it cannot drive (Safari without `--enable`) with a note | `SPEC-discovery.md` | `browsers --json` output |
-| Viewports beyond 1280×800 | `SPEC-capture.md` | job schema, summary |
+| ~~Pages under 50 elements count as bot walls, or only with blocked requests or a challenge title~~ answered: now, by title: under 50 elements and an empty or challenge title; any other small page is compared with a `small page` warning (**breaking**), group 7 | status report, `SPEC-capture.md` | which pages are compared; the comment's Not checked table |
+| ~~Discovery lists browsers it cannot drive (Safari without `--enable`) with a note~~ answered: in code: listed with a note where discovery can tell; a Safari without its driver enabled is listed without one and its launch fails as a skipped engine | `SPEC-discovery.md` | `browsers --json` output |
+| ~~Viewports beyond 1280×800~~ answered: now, several per job (`viewports`, `--viewport` repeated), a slug per (page, viewport), group 9 | `SPEC-capture.md` | job schema, summary |
 | ~~WebKitGTK as a "same-engine only" engine, or a CLI change~~ answered: no, it is compared, with the viewport note (B19, won't do, 2026-11-29) | B19 (was `SPEC-capture-webkit-viewport.md`) | CLI, summary |
 | ~~Selectors that count hidden siblings (B2)~~ answered: in `0.2.0` (B2) | backlog B2 | capture schema or selector text |
-| An interrupt (Ctrl-C) exits 4, the code for "a bug, please report it": give interrupts their own code (130, as shells do)? Found 2026-11-26 | `SPEC-cli.md` | exit codes |
+| ~~An interrupt (Ctrl-C) exits 4, the code for "a bug, please report it": give interrupts their own code (130, as shells do)? Found 2026-11-26~~ answered: now, 130 (**breaking**), group 3 | `SPEC-cli.md` | exit codes |
 | ~~`labels.json` carries cause ids~~ answered: it writes `causes` (finding ids) since 545f049 (2026-11-18) | `SPEC-ground-truth.md`, Open questions (was `SPEC-ground-truth-mutant-policy.md`) | lab output (not public: can wait) |
 
 ### What to do

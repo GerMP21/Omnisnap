@@ -1,0 +1,6 @@
+{
+ "$schema": "https://omnisnap.org/schema/findings/1.json",
+ "slug": "example.com",
+ "url": "https://example.com/",
+ "pairs": []
+}

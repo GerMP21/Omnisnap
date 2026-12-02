@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire, syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { browsers, merge, report, resolveBinary, run, runBinary, OmnisnapError } from '../index.js';
 
@@ -51,7 +51,9 @@ test('run() writes a job, streams progress in order and returns the summary', as
     onProgress: (e) => types.push(e.type),
   });
   assert.equal(summary.tool.name, 'omnisnap');
-  assert.deepEqual(types, ['job', 'pageStart', 'capture', 'pageDone', 'done']);
+  // A warning event (settle-public-surface-questions) reaches onProgress
+  // like the others.
+  assert.deepEqual(types, ['job', 'warning', 'pageStart', 'capture', 'pageDone', 'done']);
   const job = JSON.parse(readFileSync(join(out, 'omnisnap-job.json'), 'utf8'));
   assert.deepEqual(job.pages, [{ url: 'http://localhost:3000/' }]);
   assert.deepEqual(job.engines, ['chrome']);
@@ -101,6 +103,17 @@ test('maxBrowsers passes --max-browsers, and only when set', async () => {
   }
 });
 
+test('config passes --config with an absolute path, false passes --no-config', async () => {
+  for (const [config, want] of [['ci.config.json', ['--config', resolve('ci.config.json')]], [false, ['--no-config']], [undefined, null]]) {
+    const out = mkdtempSync(join(tmpdir(), 'omnisnap-out-'));
+    await run({ pages: ['http://localhost:3000/'], out, config });
+    const args = JSON.parse(readFileSync(join(out, 'stub-args.json'), 'utf8'));
+    const i = args.findIndex((a) => a === '--config' || a === '--no-config');
+    if (want === null) assert.equal(i, -1, `config unset: ${args}`);
+    else assert.deepEqual(args.slice(i, i + want.length), want, `config=${config}: ${args}`);
+  }
+});
+
 test('neutral writes the job field, and only when set', async () => {
   for (const neutral of [true, false, undefined]) {
     const out = mkdtempSync(join(tmpdir(), 'omnisnap-out-'));
@@ -110,6 +123,27 @@ test('neutral writes the job field, and only when set', async () => {
     assert.equal('neutral' in job, neutral !== undefined);
     const args = JSON.parse(readFileSync(join(out, 'stub-args.json'), 'utf8'));
     assert.ok(!args.includes('--neutral'), `neutral goes in the job, not the flags: ${args}`);
+  }
+});
+
+test('hostId writes the job field, and only when set', async () => {
+  for (const hostId of ['laptop', undefined]) {
+    const out = mkdtempSync(join(tmpdir(), 'omnisnap-out-'));
+    await run({ pages: ['http://localhost:3000/'], out, hostId });
+    const job = JSON.parse(readFileSync(join(out, 'omnisnap-job.json'), 'utf8'));
+    assert.equal(job.hostId, hostId, `hostId=${hostId}: ${JSON.stringify(job)}`);
+    assert.equal('hostId' in job, hostId !== undefined);
+  }
+});
+
+test('viewports writes the job field, and only when set', async () => {
+  const two = [{ width: 1280, height: 800 }, { width: 390, height: 844 }];
+  for (const viewports of [two, undefined]) {
+    const out = mkdtempSync(join(tmpdir(), 'omnisnap-out-'));
+    await run({ pages: ['http://localhost:3000/'], out, viewports });
+    const job = JSON.parse(readFileSync(join(out, 'omnisnap-job.json'), 'utf8'));
+    assert.deepEqual(job.viewports, viewports, JSON.stringify(job));
+    assert.equal('viewports' in job, viewports !== undefined);
   }
 });
 

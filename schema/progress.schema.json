@@ -18,7 +18,8 @@
     { "if": { "$ref": "#/$defs/is/diff" }, "then": { "$ref": "#/$defs/diff" } },
     { "if": { "$ref": "#/$defs/is/done" }, "then": { "$ref": "#/$defs/done" } },
     { "if": { "$ref": "#/$defs/is/error" }, "then": { "$ref": "#/$defs/error" } },
-    { "if": { "$ref": "#/$defs/is/warm" }, "then": { "$ref": "#/$defs/warm" } }
+    { "if": { "$ref": "#/$defs/is/warm" }, "then": { "$ref": "#/$defs/warm" } },
+    { "if": { "$ref": "#/$defs/is/warning" }, "then": { "$ref": "#/$defs/warning" } }
   ],
   "$defs": {
     "is": {
@@ -30,7 +31,8 @@
       "diff": { "required": ["type"], "properties": { "type": { "const": "diff" } } },
       "done": { "required": ["type"], "properties": { "type": { "const": "done" } } },
       "error": { "required": ["type"], "properties": { "type": { "const": "error" } } },
-      "warm": { "required": ["type"], "properties": { "type": { "const": "warm" } } }
+      "warm": { "required": ["type"], "properties": { "type": { "const": "warm" } } },
+      "warning": { "required": ["type"], "properties": { "type": { "const": "warning" } } }
     },
     "slug": { "$ref": "https://omnisnap.org/schema/job/1.json#/$defs/slug" },
     "engineId": { "$ref": "https://omnisnap.org/schema/job/1.json#/$defs/engineId" },
@@ -41,7 +43,8 @@
       "properties": {
         "pages": { "type": "integer", "minimum": 1 },
         "engines": { "type": "array", "items": { "$ref": "#/$defs/engineId" } },
-        "output": { "type": "string" }
+        "output": { "type": "string" },
+        "config": { "description": "The config file the run read (omnisnap.config.json, or --config's path), as given; absent when it read none.", "type": "string", "minLength": 1 }
       }
     },
     "engine": {
@@ -114,6 +117,15 @@
       },
       "if": { "properties": { "status": { "const": "failed" } } },
       "then": { "required": ["error"] }
+    },
+    "warning": {
+      "description": "A message the human output prints as a warning, hint or skip note, and that does not stop the run: the font check's warnings, an engine skipped before the run (engine), the single-family hint, a page --resume skips (page).",
+      "required": ["message"],
+      "properties": {
+        "message": { "type": "string", "minLength": 1 },
+        "engine": { "$ref": "#/$defs/engineId" },
+        "page": { "$ref": "#/$defs/slug" }
+      }
     }
   }
 }

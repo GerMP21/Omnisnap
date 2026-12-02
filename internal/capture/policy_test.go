@@ -86,7 +86,7 @@ func TestPolicyBaselineTimeoutMarksUnreachable(t *testing.T) {
 func TestPolicyBotWallMarksUnreachable(t *testing.T) {
 	out := t.TempDir()
 	var baseCalls, otherCalls int
-	base := scriptedEngine("chrome", &baseCalls, func(f *fakeSession) { f.nodes = botWallNodes - 1 })
+	base := scriptedEngine("chrome", &baseCalls, func(f *fakeSession) { f.nodes, f.title = BotWallNodes-1, "Just a moment..." })
 	other := scriptedEngine("firefox", &otherCalls, nil)
 	page := schema.PageRef{Slug: "p", URL: "https://example.com/"}
 	err := RunPage(context.Background(), Plan{Out: out, Baseline: "chrome", Runs: 2, Engines: []Engine{base, other}}, page, func(Outcome) {})
@@ -150,8 +150,9 @@ func TestUnreachableReasonPrefersNavigations(t *testing.T) {
 		want bool
 	}{
 		{Result{Nodes: 100}, drivers.ErrNavigation, true},
-		{Result{Nodes: botWallNodes}, nil, false},
-		{Result{Nodes: botWallNodes - 1}, nil, true},
+		{Result{Nodes: BotWallNodes}, nil, false},
+		{Result{Nodes: BotWallNodes - 1}, nil, true},
+		{Result{Nodes: BotWallNodes - 1, Title: "Fast.com"}, nil, false},
 		{Result{Nodes: 0}, errors.New("other"), false},
 	} {
 		if _, got := unreachable(tc.res, tc.err, false); got != tc.want {
@@ -242,5 +243,77 @@ func TestAllowSmallPages(t *testing.T) {
 	}
 	if _, bad := unreachable(Result{Nodes: 12}, drivers.ErrTimeout, true); !bad {
 		t.Error("a timed-out page is reachable with allowSmall")
+	}
+}
+
+// settle-public-surface-questions group 7 (backlog B7 row 7): a small page is
+// a bot wall only when its title is empty or a challenge or error title;
+// another small page is compared, and its results say how small it is.
+func TestBotWallByTitle(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		res        Result
+		allowSmall bool
+		wall       bool
+		reason     string // part of the failure reason
+		warning    string // SmallPageWarning(res.Nodes) for a compared page
+	}{
+		{"a listed title", Result{Nodes: 12, Title: "Just a moment..."}, false, true, `12 elements titled "Just a moment..."`, ""},
+		{"a listed title in another case", Result{Nodes: 8, Title: "403 FORBIDDEN"}, false, true, "8 elements", ""},
+		{"an empty title", Result{Nodes: 4, Title: "  "}, false, true, "4 elements with no title", ""},
+		{"a real title under 50", Result{Nodes: 23, Title: "Fast.com"}, false, false, "", "small page: 23 elements on the baseline"},
+		{"50 elements, a listed title", Result{Nodes: BotWallNodes, Title: "Access Denied"}, false, false, "", ""},
+		{"--allow-small-pages", Result{Nodes: 4, Title: ""}, true, false, "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			reason, wall := unreachable(tc.res, nil, tc.allowSmall)
+			if wall != tc.wall || !strings.Contains(reason, tc.reason) {
+				t.Errorf("unreachable = %q, %v; want %v with %q", reason, wall, tc.wall, tc.reason)
+			}
+			if wall {
+				if !strings.Contains(reason, "bot wall") {
+					t.Errorf("reason %q does not say bot wall", reason)
+				}
+				return
+			}
+			want := tc.warning
+			if tc.allowSmall {
+				want = "" // the CLI adds no warning under --allow-small-pages (bundle.go)
+			} else if got := SmallPageWarning(tc.res.Nodes); got != want {
+				t.Errorf("SmallPageWarning(%d) = %q; want %q", tc.res.Nodes, got, want)
+			}
+		})
+	}
+}
+
+// Every entry of the list is lower case (wallTitle lowers the title, not the
+// list) and catches its own title.
+func TestWallTitlesAreLowerCase(t *testing.T) {
+	for _, w := range wallTitles {
+		if w != strings.ToLower(w) || strings.TrimSpace(w) != w {
+			t.Errorf("wallTitles entry %q is not lower case and trimmed", w)
+		}
+		if !wallTitle(" Prefix " + strings.ToUpper(w) + " suffix ") {
+			t.Errorf("%q does not catch its own title", w)
+		}
+	}
+}
+
+// End to end through RunPage: a small page with a real title is captured in
+// every engine; no failed.json.
+func TestPolicySmallRealPageIsCompared(t *testing.T) {
+	out := t.TempDir()
+	var baseCalls, otherCalls int
+	base := scriptedEngine("chrome", &baseCalls, func(f *fakeSession) { f.nodes, f.title = 23, "Fast.com" })
+	other := scriptedEngine("firefox", &otherCalls, nil)
+	page := schema.PageRef{Slug: "p", URL: "https://example.com/"}
+	if err := RunPage(context.Background(), Plan{Out: out, Baseline: "chrome", Runs: 2, Engines: []Engine{base, other}}, page, func(Outcome) {}); err != nil {
+		t.Fatal(err)
+	}
+	if baseCalls != 2 || otherCalls != 2 {
+		t.Errorf("sessions: baseline %d, other %d; want both runs of both", baseCalls, otherCalls)
+	}
+	if _, err := ReadFailure(out, "p"); !os.IsNotExist(err) {
+		t.Errorf("failed.json written for a small real page: %v", err)
 	}
 }

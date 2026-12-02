@@ -85,5 +85,5 @@ Per conventions. Each source is a small type implementing `source.scan(ctx) ([]B
 
 ## Open questions
 
-- Should discovery report browsers it found but can't drive (e.g. Safari without `--enable`) as entries with a note, or omit them? Proposed: include with a note; `capture` skips them with a warning.
+- ~~Should discovery report browsers it found but can't drive (e.g. Safari without `--enable`) as entries with a note, or omit them? Proposed: include with a note; `capture` skips them with a warning.~~ Answered by the code, confirmed by the owner 2026-11-30 (backlog B7, change settle-public-surface-questions): listed, with a note where discovery can tell ("safaridriver not found", "WebKitWebDriver not found: cannot be driven"); a Safari whose driver is not enabled is listed without one, because finding out would mean running `safaridriver`, and its launch failure is reported as a failed and skipped engine.
 - Opera and Vivaldi: drive as Blink via CDP like Chrome (assumed); verify on Windows.

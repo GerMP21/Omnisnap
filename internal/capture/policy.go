@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/GerMP21/Omnisnap/internal/drivers"
@@ -18,13 +19,62 @@ import (
 // always fully captured: Plan.FullCapture):
 //
 //   - the baseline's run a fails with a timeout or a network error, or returns
-//     fewer than botWallNodes elements (a challenge page) -> the page is
-//     unreachable: failed.json, no other engine captures it, run b is skipped;
+//     fewer than BotWallNodes elements under a title that is empty or a
+//     challenge or error title (a bot wall) -> the page is unreachable:
+//     failed.json, no other engine captures it, run b is skipped;
+//   - a small page under any other title is compared, and its results say so
+//     (SmallPageWarning);
 //   - an engine that failed run a skips its run b.
 
-// botWallNodes: below this element count the baseline did not get the page
-// (the spike: challenge pages render a handful of nodes).
-const botWallNodes = 50
+// BotWallNodes: below this element count a page may be a bot wall (the
+// spike: challenge pages render a handful of nodes). The count alone is not
+// enough: on the 500-site crawl 20 of the 78 baselines under it were real
+// small pages (backlog B7, row 7).
+const BotWallNodes = 50
+
+// wallTitles are case-insensitive substrings of the titles challenge and
+// error pages use, each seen on the crawl (settle-public-surface-questions,
+// design Row 7). A wall this list misses is compared and may report noise;
+// adding a title is a fix, not a change of meaning.
+var wallTitles = []string{
+	"just a moment",      // chatgpt.com
+	"attention required", // sourceforge.net
+	"access denied",      // adobe.com
+	"forbidden", "403",   // launchpad.net
+	"429", "too many requests", // torob.com
+	"503", "service unavailable", // lookmovie2.to
+	"captcha",                        // 2gis.com
+	"are you a robot",                // redfin.com
+	"confirm you are human",          // siemens.com
+	"client challenge",               // slideshare.net
+	"request could not be satisfied", // checkpoint.com
+	"has been blocked",               // uidai.gov.in
+	"temporarily unavailable",        // sedo.com
+}
+
+// wallTitle reports whether a small page's title marks it as a bot wall:
+// empty (a blank shell), or containing an entry of wallTitles.
+func wallTitle(title string) bool {
+	t := strings.ToLower(strings.TrimSpace(title))
+	if t == "" {
+		return true
+	}
+	for _, w := range wallTitles {
+		if strings.Contains(t, w) {
+			return true
+		}
+	}
+	return false
+}
+
+// SmallPageWarning is the warning a compared page's results carry when the
+// baseline rendered fewer than BotWallNodes elements, "" otherwise.
+func SmallPageWarning(nodes int) string {
+	if nodes >= BotWallNodes {
+		return ""
+	}
+	return fmt.Sprintf("small page: %d elements on the baseline", nodes)
+}
 
 // Failure is <slug>/failed.json: why a page is unreachable.
 type Failure struct {
@@ -36,11 +86,15 @@ type Failure struct {
 
 // unreachable reports whether the baseline's run a means the page cannot be
 // compared: a timeout or navigation error, or a bot wall. allowSmall drops the
-// size rule, not the error rules (a small page still has to load).
+// bot-wall rule, not the error rules (a small page still has to load).
 func unreachable(res Result, err error, allowSmall bool) (string, bool) {
 	switch {
-	case err == nil && !allowSmall && res.Nodes < botWallNodes:
-		return fmt.Sprintf("baseline rendered %d elements: a bot wall or a broken page", res.Nodes), true
+	case err == nil && !allowSmall && res.Nodes < BotWallNodes && wallTitle(res.Title):
+		title := "with no title"
+		if t := strings.TrimSpace(res.Title); t != "" {
+			title = fmt.Sprintf("titled %q", t)
+		}
+		return fmt.Sprintf("baseline rendered %d elements %s: a bot wall or an error page", res.Nodes, title), true
 	case errors.Is(err, drivers.ErrTimeout):
 		return "baseline timed out: " + err.Error(), true
 	case errors.Is(err, drivers.ErrNavigation):

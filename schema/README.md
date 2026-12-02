@@ -1,8 +1,8 @@
 # JSON Schemas
 
 `job.schema.json`, `capture.schema.json`, `summary.schema.json`,
-`progress.schema.json` and `host.schema.json` are the contracts of
-`SPEC-bundle-schema.md`. Their `$id`s point at the published location:
+`progress.schema.json`, `host.schema.json`, `findings.schema.json` and
+`config.schema.json` are the contracts of `SPEC-bundle-schema.md`. Their `$id`s point at the published location:
 
 ```
 https://omnisnap.org/schema/<name>/1.json

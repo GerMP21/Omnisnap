@@ -29,6 +29,9 @@ type env struct {
 	// none; warm builds one (SPEC-branded.md). nil hooks mean no warming.
 	template func(discovery.Browser) *branded.Template
 	warm     func(context.Context, discovery.Browser, func(string, ...any)) (branded.Template, error)
+	// installBase replaces Mozilla's release host for `omnisnap install`
+	// (tests only; "" is Mozilla's).
+	installBase string
 }
 
 // launchOptions are the job's choices that change how a browser starts

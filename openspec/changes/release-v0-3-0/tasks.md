@@ -87,6 +87,16 @@
   - The README status block names the candidate for `v0.3.0`; it says "the candidate for `v0.2.0`" today. `--pre` stays, since a candidate needs it.
   - Add the rc.1 entry to the decision log in `SPEC-ci-action.md`: no `v0.2.0` stable, and why (proposal).
   - Write `docs/release-notes/v0.3.0-rc.1.md` from the hand-off lines. The stable's notes are task 4.1.
+  - Hand-off from `settle-public-surface-questions` (2026-12-01, its task 10.4; backlog B7, every row answered). Release-note lines:
+    - **BREAKING: an interrupt exits 130**, not 4 (Ctrl-C, SIGTERM, SIGHUP; every command). What to do: a script or CI step that treated 4 as "interrupted" checks for 130; 4 now always means a bug to report. The wrappers' typed error carries 130.
+    - **BREAKING: a small page is a bot wall only by its title.** Under 50 elements, a page is unreachable only when its title is empty or names a challenge or error page ("Just a moment...", "Access denied", …); any other small page is compared, and each of its results carries `small page: N elements on the baseline`. What to do: nothing for most users; a page that came back unreachable before may now be compared, and `--allow-small-pages` drops the warning for test pages.
+    - **BREAKING: `omnisnap.config.json` is read** from the working directory when it exists (schema `config/1.json`: the job's settings without `pages` and `output`; flags > job file > config file > defaults). What to do: a project with a file of that name that is not an Omnisnap config passes `--no-config` (or `config: false` / `config=False`); an invalid file exits 1 before discovery, naming the file and the field. The Action's `baseline` and `runs` inputs still win over it.
+    - New: several viewports per job (`viewports`, `--viewport` repeated, the Action's and `report.yml`'s `viewports` input, the wrappers' `viewports`); each (page, viewport) gets its own slug (`<slug>--390x844`), each result its `viewport`, and the report and comment show it. One viewport changes nothing.
+    - New: a `warning` progress event under `--json` (and `WarningEvent` in the wrappers' types).
+    - New: `--host-id` and the job field `hostId` name the machine in `host.json`, every result and `omnisnap merge`.
+    - New: `findings.json` carries perception and ink per cause, and has a published schema, `findings/1.json`, under the `0.3.x` promise.
+    - `omnisnap version` lists seven schemas: `capture/1 config/1 findings/1 host/1 job/1 progress/1 summary/1`.
+  - Checks on the tag, from that change: `e2e-report.yml` rejects `bot-wall.html` on every OS (the comment's Not checked table names it) and compares `03-overflow` on every host; `01-card-width` (47 elements, a real title) should come back compared with a small-page warning on every host, which a pull request's run cannot show because it uses the newest published binary, so look for it on this tag's run; the Windows unit job runs the interrupt tests (exit 130).
 
   Verify: `go run ./tools/release --version v0.3.0-rc.1 --dry-run --stage` passes; `git grep -n -e 'v0\.2\.0-rc\.5' -e '0\.2\.0rc5'` finds only history text; the bump pull request's CI is green.
 - [ ] 3.11 The owner merges the bump, pushes `v0.3.0-rc.1`, and dispatches "Install (network)" on the tag. Verify, and record each run ID here and in each change's CI or hand-off task:
