@@ -73,7 +73,7 @@
 <section class="engines" aria-label="Engines">
   <div class="wrap engines-grid">
     <p class="engines-intro">Every engine family your visitors use, with the browsers you already have.</p>
-    <dl class="engine"><dt>Blink</dt><dd>Chrome, Edge, Brave, Opera, Vivaldi</dd></dl>
+    <dl class="engine"><dt>Blink</dt><dd>Chrome, Chromium, Edge, Brave, Opera, Vivaldi</dd></dl>
     <dl class="engine"><dt>Gecko</dt><dd>Firefox, Firefox ESR</dd></dl>
     <dl class="engine"><dt>WebKit</dt><dd>Safari on macOS, WebKitGTK and WPE on Linux</dd></dl>
   </div>
@@ -96,7 +96,7 @@
       <li class="card ticked">
         <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3C9.5 5.6 8.2 8.6 8.2 12s1.3 6.4 3.8 9"/></svg></span>
         <h3>The browsers you have</h3>
-        <p>Chrome, Edge, Brave, Firefox, Safari, WebKitGTK: found on Linux, macOS and Windows,
+        <p>Chrome, Chromium, Edge, Brave, Firefox, Safari, WebKitGTK: found on Linux, macOS and Windows,
         launched with clean profiles, closed when the run ends.</p>
       </li>
       <li class="card ticked">
@@ -182,8 +182,10 @@
         <h3>Binary</h3>
         <p>On Linux x64:</p>
         <pre tabindex="0"><code>curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/{{version}}/omnisnap_{{version}}_linux_amd64
+curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/{{version}}/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
 chmod +x omnisnap_{{version}}_linux_amd64 &amp;&amp; sudo mv omnisnap_{{version}}_linux_amd64 /usr/local/bin/omnisnap</code></pre>
-        <p>macOS and Windows binaries, and their checksums, are on the
+        <p>On macOS the check is <code>shasum -a 256 -c --ignore-missing SHA256SUMS</code>. macOS and Windows binaries are on the
         <a href="https://github.com/GerMP21/Omnisnap/releases/tag/{{version}}">release page</a>.</p>
       </section>
       <section class="tab-panel" id="install-npm">
@@ -215,7 +217,9 @@ chmod +x omnisnap_{{version}}_linux_amd64 &amp;&amp; sudo mv omnisnap_{{version}
       </ul>
       <p class="actions"><a class="button" href="/docs/github-action/">Set up the Action</a></p>
     </div>
-    <pre tabindex="0"><code>on: pull_request
+    <pre tabindex="0"><code>name: Omnisnap report
+
+on: pull_request
 
 permissions:
   contents: read

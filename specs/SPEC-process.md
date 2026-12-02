@@ -18,11 +18,13 @@ Why it matters (spike evidence): killed runs left orphaned Firefox profiles in `
 
 | Family | Flags / prefs (from the spike, `lib/engines.mjs`) |
 |---|---|
-| Blink | `--headless=new`, `--hide-scrollbars`, `--no-first-run`, `--no-default-browser-check`, `--force-device-scale-factor=1`, `--disk-cache-size=1`, `--media-cache-size=1`, `--remote-debugging-port=0`, `--user-data-dir=<temp>`. `OMNISNAP_NO_SANDBOX=1` adds `--no-sandbox --disable-dev-shm-usage` for restricted hosts such as containers and CI runners (`blink.go`); the product never sets it itself |
+| Blink | `--headless=new`, `--hide-scrollbars`, `--no-first-run`, `--no-default-browser-check`, `--force-device-scale-factor=1`, `--disk-cache-size=1`, `--media-cache-size=1`, `--remote-debugging-port=0`, `--user-data-dir=<temp>` |
 | Gecko | `--headless`, `--remote-debugging-port=0`, profile in `<temp>` with prefs: `ui.useOverlayScrollbars=1`, `widget.gtk.overlay-scrollbars.enabled=true`, `layout.css.devPixelsPerPx=1.0`, `browser.cache.disk.enable=false`, `browser.cache.disk.capacity=0`, font-parity prefs (`font.name.<generic>.<lang>`) |
 | WebKitGTK | `WebKitWebDriver --port=<free>`; MiniBrowser `--automation` with font-parity args (`--default-font-family`, `--serif-font-family`, `--sans-serif-font-family`, `--monospace-font-family`); `GDK_BACKEND=wayland`, `WAYLAND_DISPLAY=<private weston socket>`, `DISPLAY` unset. Headless Weston has no GPU: `GSK_RENDERER=cairo` and `WEBKIT_DISABLE_DMABUF_RENDERER=1`, or the browser dumps core before the first frame. It has no desktop session either: `GDK_DEBUG=no-portals` (appended to any inherited `GDK_DEBUG`), or GDK waits 25 s per portal query on a session bus whose xdg-desktop-portal never answers (CI runners) and `POST /session` times out |
 | WPE (optional) | `WPEWebDriver --port=<free>`; MiniBrowser `--automation --headless --size=<viewport>` and `--config-file` with a `[websettings]` block carrying the same four font families (WPE has no `--*-font-family` flags). No compositor needed. `OMNISNAP_WEBKIT=wpe` selects it over WebKitGTK; discovery lists both and the id is `wpe` |
 | Safari | `safaridriver --port=<free>` (macOS); visible window by design (no headless mode) |
+
+The Blink row is exactly what `blinkArgs` returns (`TestBlinkArgsMatchTheSpec` reads it, so the row holds only the flags, in order). `OMNISNAP_NO_SANDBOX=1` adds `--no-sandbox --disable-dev-shm-usage` for restricted hosts such as containers and CI runners (`blink.go`); the product never sets it itself.
 
 A neutral launch (`--neutral`, `SPEC-branded.md`) uses `process.StartBlinkWith`: the per-browser switches of `branded.NeutralLaunch` go after the Blink row's, and its preferences are written as `<temp>/profile/Default/Preferences` before the browser starts. Today only Brave has an entry, and it is preferences only, so no Blink switch changes. Empty options are the Blink row exactly.
 

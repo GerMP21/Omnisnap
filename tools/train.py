@@ -1,22 +1,25 @@
 """Train the cause classifier (gradient-boosted trees, LightGBM).
 
-Data: out/dataset.csv from dataset.mjs. Label 1 = a cause produced by a bug
-injected into a real page (mutation testing), label 0 = a natural cause of a
-clean page (engine differences; unlabeled, mostly expected; positive-
-unlabeled). Precision on this table depends on how many bugs were injected,
-so it is not reported as a result. The metrics that transfer are RECALL on
-injected bugs and FALSE ALARMS on natural causes: the share reported and
-Report causes per clean page pair. Methods are compared at equal recall.
+Data: <data>/dataset.csv (and dataset-meta.json) from `omnisnap-lab dataset`.
+Label 1 = a cause produced by a bug injected into a real page (mutation
+testing), label 0 = a natural cause of a clean page (engine differences;
+unlabeled, mostly expected; positive-unlabeled). Precision on this table
+depends on how many bugs were injected, so it is not reported as a result. The
+metrics that transfer are RECALL on injected bugs and FALSE ALARMS on natural
+causes: the share reported and Report causes per clean page pair. Methods are compared at equal recall.
 
 Evaluation never sees a site twice: GroupKFold by site, out-of-fold scores.
 Reported next to the rules tier on the same rows. The threshold tau is the
 largest score that keeps out-of-fold recall >= TARGET_RECALL.
 
-Outputs (models/):
-  gbdt.txt        LightGBM native model (Booster.model_to_string)
-  gbdt.json       Booster.dump_model(): read by lib/gbdt.mjs and, later, Go
-  gbdt-meta.json  features, tau, cross-validated metrics, importances
-  parity.csv      rows + LightGBM predictions, for the JS evaluator's parity test
+Outputs:
+  --models (default assets/model):
+    gbdt.txt        LightGBM native model (Booster.model_to_string)
+    gbdt.json       Booster.dump_model(), evaluated by internal/triage
+    gbdt-meta.json  features, tau, cross-validated metrics, importances
+  --parity (default testdata/model/parity.json): rows + LightGBM predictions,
+    the Go evaluator's parity fixture (go test ./internal/triage/ -run ModelParity)
+  <data>/parity.csv: the same rows and predictions as CSV
 
 usage: python tools/train.py --data <dataset dir> [--models assets/model]
 """

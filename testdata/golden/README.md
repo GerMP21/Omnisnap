@@ -23,8 +23,8 @@ Block boxes, every horizontal coordinate and the tree structure must match withi
 ## Layout
 
 ```
-planted/<slug>/          the 31 pages of testdata/planted/        committed
-real/<slug>/             10 real sites (corpus.json "real")       NOT committed
+planted/<slug>/          the 31 pages of testdata/planted/expectations.json   committed
+real/<slug>/             10 real sites (corpus.json "real")                 NOT committed
 ```
 
 Per page:
@@ -38,6 +38,15 @@ Per page:
 | `findings-<engine>.json` | the spike's causes for Chrome vs that engine: kinds, selector, side, deltas, tier, evidence, plus `features` (the tree model's input, `lib/features.mjs`) |
 
 Pairs: firefox and webkit. The chromium/brave/edge pairs of round 3 used older captures and are not exported.
+
+## Tests that read these fixtures
+
+- `TestGoldenPlantedCoversTheSuite` and `TestGoldenRealSites` (`internal/groundtruth`): every planted page has its golden captures, and the 10 real sites are complete when exported locally.
+- `TestGoldenAlignParity` (`internal/layoutdiff`): the pre-triage causes (selectors, sides, kinds) against the spike's findings; `TestGoldenRealWarnings` and `TestGoldenRealPairingMasks` on the real sites.
+- `TestGoldenTriageParity` (`internal/triage`): tier, consequences, knowledge-base entry and selector against the spike's findings.
+- `TestGoldenGeometry` and `TestGoldenCauseParity` (`test/e2e`, `e2e` tag): the binary's captures match the goldens box for box, and the pipeline's causes on the goldens match the spike's.
+
+The directory `testdata/planted/` also holds the Go port's own pages (`audit-*`, `appearance-*`, `selector-*`, `bot-wall.html`), which have no golden captures.
 
 ## Size
 

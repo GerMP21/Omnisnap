@@ -81,7 +81,7 @@ func runFlags(o *options) *flag.FlagSet {
 	fs := flag.NewFlagSet("omnisnap", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	fs.StringVar(&o.engines, "engines", "", "engines to capture, comma separated (default: every discovered one)")
-	fs.StringVar(&o.baseline, "baseline", "", "baseline engine, a Blink browser (default chrome)")
+	fs.StringVar(&o.baseline, "baseline", "", "baseline engine, a Blink browser (default chrome, else the first Blink)")
 	fs.StringVar(&o.out, "out", "", "output directory (default ./omnisnap-out)")
 	fs.IntVar(&o.runs, "runs", 0, "captures per engine and page (default 2)")
 	fs.Func("viewport", "viewport WIDTHxHEIGHT, repeatable (default 1280x800)", func(s string) error {

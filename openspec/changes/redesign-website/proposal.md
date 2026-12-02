@@ -59,8 +59,9 @@ None.
   - `site/site.css` (rewritten);
   - new `site/site.js`, `site/fonts/` (Plex woff2 files and `OFL.txt`) and `site/img/` (the report screenshot);
   - `tools/site/build.py`: the page template, the docs layout with sidebar and table of contents, the schema cards, the 404 page, and copying the new assets;
-  - `tools/site/test_build.py`.
-- **Size:** about 120 KB of fonts and one screenshot (target under 150 KB), all cached; `site.js` under about 3 KB.
+  - `tools/site/test_build.py`;
+  - `THIRD-PARTY-NOTICES.md`: the IBM Plex fonts' SIL Open Font License notice (`release-v0-3-0` task 5.5; added to this list 2026-12-02).
+- **Size** (corrected 2026-12-02, `update-records-and-user-docs` 1.5; measured with `du -cb site/fonts/*.woff2 site/img/*`): 84.7 KB of fonts and the 123.0 KB `report.webp`, 207.7 KB together (213.3 KB with the 5.6 KB `site.js`), against the design goal and task 5.4's "under about 300 KB" for fonts, script and screenshot on first load, all cached. This line first said "about 120 KB of fonts and one screenshot (target under 150 KB)", and `site.js` "under about 3 KB", which contradicted the design and the files.
 - **Dependencies:** no new build dependency (still the Python standard library) and no new runtime service. The worker and `wrangler.json` serve the new static files unchanged.
 - **Docs:**
   - `specs/SPEC-website.md` ("Code style", the page table, "Testing strategy");

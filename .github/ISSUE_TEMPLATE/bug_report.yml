@@ -100,10 +100,10 @@ body:
       label: Environment
       description: Where and how you run Omnisnap.
       placeholder: |
-        - Omnisnap version (`bin/omnisnap version`) and how it was built or installed:
+        - Omnisnap version (`omnisnap version`; `bin/omnisnap` from a source build) and how it was installed or built:
         - OS and version:
-        - Engines and versions (`bin/omnisnap browsers`):
-        - Font parity (`bin/omnisnap check-fonts`):
+        - Engines and versions (`omnisnap browsers`):
+        - Font parity (`omnisnap check-fonts`):
         - Job file, if you used one (`runs`, `engines`, `baseline`, `viewport`):
         - Run from a terminal, the GitHub Action, or a wrapper:
     validations:

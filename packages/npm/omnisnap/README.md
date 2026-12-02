@@ -32,8 +32,8 @@ it.
 captures every page at each viewport, each under its own slug
 (`<slug>--390x844`), and each result then names its `viewport`.
 
-The binary comes from the platform package (`@omnisnap/<os>-<arch>`), then
-`OMNISNAP_BINARY`, then `PATH`. Errors are `OmnisnapError` with `code` and
+The binary is `OMNISNAP_BINARY` when it is set, else the one in the platform
+package (`@omnisnap/<os>-<arch>`), else `omnisnap` on `PATH`. Errors are `OmnisnapError` with `code` and
 `stderr`; findings never throw.
 
 ## Command line

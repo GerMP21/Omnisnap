@@ -43,10 +43,11 @@ be verified and fixed.
     that spec changed in the same contribution.
   - The **Status** note at the top of the [README](README.md) says what is
     verified now and where the open items are.
-  - [`tasks/plan.md`](tasks/plan.md) (the v1 plan, with the 2026-11-08
-    one-pager) and [`tasks/todo.md`](tasks/todo.md) (its closed task record)
-    are history: they explain why things are the way they are, but new work
-    is not added to them.
+  - [`tasks/plan.md`](tasks/plan.md) (the original plan, written as v1, whose
+    M2 ships as 0.3.0; with the 2026-11-08 one-pager) and
+    [`tasks/todo.md`](tasks/todo.md) (its closed task record) are history:
+    they explain why things are the way they are, but new work is not added
+    to them.
   - [`docs/status-2026-11-19.md`](docs/status-2026-11-19.md) is a dated
     implementation report, frozen as written on 2026-11-19. It is not updated;
     for what is verified today, use the README's Status note.
@@ -158,7 +159,7 @@ You need:
 | Driver conformance (one suite, every installed engine family) | `go test -tags browsers ./internal/drivers/... -run Conformance -count=1` |
 | Integration (real engines) | `go test -tags browsers ./internal/...` |
 | End-to-end (the planted suite through the binary) | `go test -tags e2e ./test/e2e/...` |
-| Ground-truth tooling | `go run ./cmd/omnisnap-lab` (`serve`, `sites`, `crawl`, `mutate`, `diff`, `dataset`) |
+| Ground-truth tooling | `go run ./cmd/omnisnap-lab` (`version`, `serve`, `sites`, `crawl`, `fingerprints`, which writes the shipped `assets/model/fingerprints.json`, `mutate`, `diff`, `dataset`) |
 | Lane costs and wall time | `OMNISNAP_COST=1` on the capture tests that measure them |
 
 Notes on the environment-specific lanes:
@@ -174,7 +175,8 @@ Notes on the environment-specific lanes:
   user namespaces. Chrome's sandbox crashes before DevTools opens, and
   WebKitGTK's bubblewrap sandbox fails with `bwrap: Creating new namespace
   failed`, which the driver reports only as a session that ended without a
-  reply. The switch drops Chrome's `--no-sandbox` and sets
+  reply. The switch adds `--no-sandbox` and `--disable-dev-shm-usage` to every
+Blink browser's flags and sets
   `WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1` for the WebKit lanes. CI sets it
   on Linux; the product never sets it.
 - **Golden geometry** for Blink and Gecko is asserted to 0.1 px for boxes and
@@ -228,7 +230,8 @@ specification is a reviewed artifact, not a comment in a pull request.
 Planned work lives in one place: its OpenSpec change under
 [`openspec/changes/`](openspec/changes/). A problem that nobody has planned yet
 is an item in [`tasks/backlog.md`](tasks/backlog.md). `tasks/plan.md` and
-`tasks/todo.md` are the record of the v1 plan and don't take new work.
+`tasks/todo.md` are the record of the original plan (written as v1; its M2
+ships as 0.3.0) and don't take new work.
 
 1. **Discuss first.** Describe the problem, who it affects, what already exists
    in the codebase, and the alternatives you considered. A feature proposal can
@@ -296,7 +299,7 @@ git rebase upstream/main
 Write the subject line in the imperative mood ("Add", "Fix", not "Added" or
 "Fixes"), in sentence case, without a trailing period, and under 72
 characters. If the commit implements a task, name it: an OpenSpec task by its
-change and number, a task of the v1 plan in `tasks/todo.md` by its number:
+change and number, a task of the original plan in `tasks/todo.md` by its number:
 
 ```
 release-v0-2-0 3.9: record PR #26's CI result

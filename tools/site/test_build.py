@@ -313,6 +313,8 @@ class Site(unittest.TestCase):
         self.build(render=None)
         page = (self.out / "index.html").read_text()
         self.assertIn(f"curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/{TAG}/omnisnap_{TAG}_linux_amd64", page)
+        self.assertIn(f"curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/{TAG}/SHA256SUMS", page)
+        self.assertIn("sha256sum -c --ignore-missing SHA256SUMS", page)
         self.assertIn("npm install -g omnisnap@0.1.0-rc.7", page)
         self.assertIn("pip install omnisnap==0.1.0rc7", page)
         for panel in re.findall(r'<section class="tab-panel"[^>]*>', page):

@@ -4,7 +4,7 @@
 
 **Status (2026-11-07, round 5):**
 - **Detection works.** 24/24 planted bugs (16 realistic cross-engine bug patterns added this round) are found at the right element; bug-free control pages produce nothing; 97–100% of elements are matched. Design intent catches 6/6 planted intent bugs with no false alarm on controls.
-- **Precision is the open problem.** Round 3 moved it from per-element findings to **causes in two tiers** (Report / Info), checked against a **catalog of expected engine differences**. Round 4 adds the eight concepts of [SCIENTIFIC_GROUNDING.md](../../docs/SCIENTIFIC_GROUNDING.md) as evidence per cause plus a label-model judge, run on a 24-site unlabeled crawl. **The evidence is solid; precision on real sites is not measured yet.** Manual labels were withdrawn as unreliable; measuring precision now needs automated ground truth (mutation testing and a locally trained model, PRD changelog 1.4.0). See [Results](#results) and the PRD changelog ([docs/prd.md](../../docs/prd.md)).
+- **Precision is the open problem.** Round 3 moved it from per-element findings to **causes in two tiers** (Report / Info), checked against a **catalog of expected engine differences**. Round 4 adds the eight concepts of `SCIENTIFIC_GROUNDING.md` (removed 2026-11-20 in `286943a`) as evidence per cause plus a label-model judge, run on a 24-site unlabeled crawl. **The evidence is solid; precision on real sites is not measured yet.** Manual labels were withdrawn as unreliable; measuring precision now needs automated ground truth (mutation testing and a locally trained model, PRD changelog 1.4.0). See [Results](#results) and the PRD changelog (`docs/prd.md`, removed 2026-11-20 in `286943a`).
 
 > **Throwaway code.** `puppeteer-core` and the small WebDriver client stand in for the future Go drivers. What survives is listed below.
 
@@ -15,14 +15,14 @@
 | `lib/align.mjs` | Element matching across engines and root-cause analysis | **Ported to Go** |
 | `lib/triage.mjs` | Catalog of expected engine differences (the knowledge base, "KB"), visible consequences, Report/Info tiers, impact | **Ported to Go** |
 | `inject/probes.js` | Causal probes: re-measures the page with line-height pinned, one font forced, form controls neutralized | Embedded unchanged in the Go core |
-| `lib/mechanism.mjs`, `perception.mjs`, `calibrate.mjs`, `consensus.mjs`, `ink.mjs`, `intent.mjs`, `novelty.mjs`, `judge.mjs` | The eight concepts of [docs/SCIENTIFIC_GROUNDING.md](../../docs/SCIENTIFIC_GROUNDING.md), one module each (round 4) | Evidence modules ported to Go; the judge stays experimental (see Round 4) |
+| `lib/mechanism.mjs`, `perception.mjs`, `calibrate.mjs`, `consensus.mjs`, `ink.mjs`, `intent.mjs`, `novelty.mjs`, `judge.mjs` | The eight concepts of `docs/SCIENTIFIC_GROUNDING.md` (removed 2026-11-20 in `286943a`), one module each (round 4) | Evidence modules ported to Go; the judge stays experimental (see Round 4) |
 | `lib/webdriver.mjs` | Minimal W3C WebDriver Classic client (WebKit/Safari), headless through Weston | Reference for the Go client |
 | `planted/pages.mjs` | Pages with known answers: planted bugs, controls, knowledge-base fixtures | **Regression suite** |
 | `inject/mutate.js` | Mutation testing: injects one realistic cross-engine bug (19 operators) into a real page, in one engine | Embedded unchanged in the Go test tooling |
-| `lib/features.mjs`, `lib/gbdt.mjs` | Feature vector of a cause; evaluator for the LightGBM model | **Ported to Go** (the model loads through `leaves`) |
-| `models/` | The trained tree model (`gbdt.txt`, `gbdt.json`) and its cross-validated metrics (`gbdt-meta.json`) | **Shipped** (retrained as the corpus grows) |
+| `lib/features.mjs`, `lib/gbdt.mjs` | Feature vector of a cause; evaluator for the LightGBM model | **Ported to Go**: `internal/triage` evaluates `gbdt.json` |
+| `models/` | The trained tree model (`gbdt.txt`, `gbdt.json`) and its cross-validated metrics (`gbdt-meta.json`) | Kept as the spike's record; the shipped model is `assets/model/` |
 | `sites.mjs`, `dataset.mjs`, `train/` | Automated crawl list (Tranco), training table, LightGBM training, parity test, full-run script | Reference for the training pipeline |
-| everything else | Capture (`capture.mjs`, `lib/engines.mjs`), report (`diff.mjs`, `lib/report.mjs`), scoring, experiments | Deleted after the spike |
+| everything else | Capture (`capture.mjs`, `lib/engines.mjs`), report (`diff.mjs`, `lib/report.mjs`), scoring, experiments | Kept as the spike's record (not built or shipped) |
 
 ## Setup (Linux; tested on AlmaLinux 10 / WSL2)
 
@@ -114,7 +114,7 @@ Add your own pages to `corpus.json` under `"own"`. Options: `capture.mjs … --o
    - the headline is the most impactful instance;
    - ranked by `impact = max(weight × visibility) × (1 + log2(instances))`.
 
-10. **Evidence** (round 4, one module per concept of [SCIENTIFIC_GROUNDING.md](../../docs/SCIENTIFIC_GROUNDING.md)), per cause:
+10. **Evidence** (round 4, one module per concept of `SCIENTIFIC_GROUNDING.md`, removed 2026-11-20 in `286943a`), per cause:
     - **mechanism** (`mechanism.mjs`): does the difference survive each probe captured with the run (`lh`, `font`, `controls`, `all`)? The probe that removes it names the mechanism and verifies its fix. A font probe that removes a difference between *different* requested fonts is `author-font`;
     - **perception** (`perception.mjs`): relation changes the eye notices against siblings and among children (alignment broken, overlap created, order flipped, spacing changed), and Weber's law for sizes (≥ 8% and ≥ 2 px);
     - **calibration** (`calibrate.mjs`): the page's own systematic engine model (text advance ratio, line pitch per typography, control sizes; median/MAD) and whether it predicts the change;

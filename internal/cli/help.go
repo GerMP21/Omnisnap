@@ -32,7 +32,7 @@ var commands = []command{
 const runFlagsHelp = `Flags (for <url> and run; they override the job file, which overrides
 omnisnap.config.json in the working directory):
   --engines a,b,c     engines to capture (default: every discovered one)
-  --baseline id       baseline engine, a Blink browser (default chrome)
+  --baseline id       baseline engine, a Blink browser (default chrome, else the first Blink)
   --out dir           output directory (default ./omnisnap-out)
   --runs n            captures per engine and page (default 2)
   --viewport WxH      viewport (default 1280x800); repeat it for several

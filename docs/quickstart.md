@@ -2,11 +2,15 @@
 
 ## From the release (a candidate for now)
 
-One binary, no runtime to install. Check the SHA-256 against `SHA256SUMS` on
-the [release page](https://github.com/GerMP21/Omnisnap/releases/tag/v0.2.0-rc.5).
+One binary, no runtime to install. `SHA256SUMS` on the
+[release page](https://github.com/GerMP21/Omnisnap/releases/tag/v0.2.0-rc.5)
+lists every asset's SHA-256; the second and third lines check the download
+against it (on macOS, `shasum -a 256 -c --ignore-missing SHA256SUMS`).
 
 ```sh
 curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.2.0-rc.5/omnisnap_v0.2.0-rc.5_linux_amd64
+curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.2.0-rc.5/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
 chmod +x omnisnap_v0.2.0-rc.5_linux_amd64 && sudo mv omnisnap_v0.2.0-rc.5_linux_amd64 /usr/local/bin/omnisnap
 
 omnisnap http://localhost:3000 --out ./omnisnap-out
@@ -18,8 +22,11 @@ macOS is `omnisnap_v0.2.0-rc.5_darwin_arm64` (or `_darwin_amd64`), Windows is
 
 ## From source
 
-Requires Go 1.27+ and at least one installed browser (Chrome, Chromium, Edge,
-Brave, Opera, Vivaldi, Firefox, WebKitGTK; Safari on macOS).
+Requires Go 1.27.4+. A run needs a Blink browser for the baseline (Chrome,
+Chromium, Edge, Brave, Opera or Vivaldi; without one it exits 2) and a browser
+of another family to compare it with (Firefox, WebKitGTK, or Safari on macOS):
+with one family only, it captures and prints a hint, but finds no cross-engine
+difference. `omnisnap install firefox` adds Firefox.
 
 ```sh
 go build -o bin/omnisnap ./cmd/omnisnap
@@ -57,7 +64,8 @@ verifies its SHA-512 **and** Mozilla's OpenPGP signature, and keeps it in the
 Omnisnap cache; `uninstall firefox` removes it. A run that includes Brave or
 Edge visits example.com and wikipedia.org once per browser every 7 days, or
 after a major version change, to prepare its profile, unless the job is neutral
-or you pass `--no-warm`. Nothing else goes to the network.
+or you pass `--no-warm`; `bin/omnisnap warm brave` (or `edge`) visits the same
+two pages when you run it. Nothing else goes to the network.
 
 **Memory.** By default Omnisnap uses every browser it finds, but keeps at
 most three open at once: with more, it captures every page with the first
@@ -70,6 +78,24 @@ all together), and `--engines` runs fewer browsers, for example
 WebKitGTK, else WPE, on Linux and Safari on macOS). On Linux, if
 memory still runs out, the system closes one of Omnisnap's browsers before
 your own programs; Omnisnap retries that capture or reports the engine.
+
+**Chrome or WebKitGTK dies at startup in a container or on Ubuntu 24.04+?**
+Set `OMNISNAP_NO_SANDBOX=1`; it and the other switches are in the README's
+[Environment list](../README.md#browsers-and-platforms).
+
+## From a package manager
+
+The npm and PyPI packages carry the same binary, for Linux and macOS (x64 and
+arm64) and Windows (x64):
+
+```sh
+npx omnisnap http://localhost:3000 --out ./omnisnap-out    # or npm install omnisnap
+
+pip install --pre omnisnap                                # --pre while the release is a candidate
+omnisnap http://localhost:3000 --out ./omnisnap-out
+```
+
+Each install also gives you the library below.
 
 ## From a test suite
 
@@ -93,7 +119,14 @@ cd packages/pypi && python -m pytest
 ## In CI
 
 ```yaml
+name: Omnisnap report          # the fork follow-up matches this string exactly
+
 on: pull_request
+
+permissions:
+  contents: read
+  pull-requests: write         # to post the comment
+
 jobs:
   omnisnap:
     uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.2.0-rc.5
@@ -120,4 +153,5 @@ Omnisnap cache. There is no service and no upload. `install firefox` downloads
 only when invoked. A run that includes Brave or Edge visits example.com and
 wikipedia.org once per browser every 7 days, or after a major version change,
 so the browser fetches its blocking lists; `--no-warm` or a neutral job turns
-that off. No page content or result is sent anywhere.
+that off. `omnisnap warm brave` (or `edge`) visits the same two pages when you
+run it. No page content or result is sent anywhere.

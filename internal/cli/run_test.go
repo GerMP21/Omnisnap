@@ -79,6 +79,29 @@ func TestNoBaselineIsExit2(t *testing.T) {
 	}
 }
 
+// Without --baseline the baseline is chrome when it is installed, else the
+// first Blink browser discovery found (README's --baseline row).
+func TestDefaultBaselineIsChromeElseFirstBlink(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		found []discovery.Browser
+		want  string
+	}{
+		{"chrome installed", []discovery.Browser{gecko("firefox"), blink("edge"), blink("chrome")}, "chrome"},
+		{"no chrome", []discovery.Browser{gecko("firefox"), blink("brave"), blink("edge")}, "brave"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p, err := makePlan(&schema.Job{Output: t.TempDir()}, tc.found, "linux")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if p.baseline.ID != tc.want {
+				t.Errorf("baseline %s; want %s", p.baseline.ID, tc.want)
+			}
+		})
+	}
+}
+
 func TestEveryCaptureFailedIsExit3(t *testing.T) {
 	m := &fakeMachine{browsers: nil, failNav: map[string]bool{"chromium": true}}
 	m.browsers = append(m.browsers, blink("chromium"))

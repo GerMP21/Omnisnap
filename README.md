@@ -61,7 +61,7 @@ curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.2.0-rc.5/om
 curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.2.0-rc.5/SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
 chmod +x omnisnap_v0.2.0-rc.5_linux_amd64 && sudo mv omnisnap_v0.2.0-rc.5_linux_amd64 /usr/local/bin/omnisnap
-omnisnap version                       # the tag, then the schema and model versions
+omnisnap version                       # the tag, the schema versions and the model
 ```
 
 `omnisnap <command> --help` prints one command's usage.
@@ -85,7 +85,7 @@ npm install --save-dev omnisnap         # the JavaScript API for a project's tes
 pip install --pre omnisnap              # the Python API and the omnisnap command, in the active environment
 ```
 
-**From source** (Go 1.27+):
+**From source** (Go 1.27.4+):
 
 ```sh
 git clone https://github.com/GerMP21/Omnisnap && cd Omnisnap
@@ -129,14 +129,18 @@ Everything behind the report stays in the output directory (the *bundle*):
 omnisnap-out/
   report.html                  the viewer
   summary.json                 every result: status, causes, tiers, warnings
-  host.json                    the machine: OS, fonts resolved, engines and versions
+  host.json                    the machine: OS, fonts resolved, engines and versions, a warmed profile's blocking-list versions
   <page>/page.json             url, slug, captured-at
   <page>/findings.json         the full evidence of every cause
   <page>/<engine>-<run>.json   geometry of every rendered element
   <page>/<engine>-<run>.png    full-page screenshot
+  <page>/<engine>-<run>.probes.json.gz   the re-measurements with each probe (mechanism evidence)
   <page>/<engine>-<run>.error.txt   why a capture failed
   <page>/failed.json           the page was unreachable (baseline failed or a bot wall)
 ```
+
+The npm and PyPI wrappers also write the job they ran there, as
+`omnisnap-job.json`.
 
 `summary.json`, the capture files and the progress stream follow published
 JSON Schemas ([`schema/`](schema/README.md)), so other tools can read a
@@ -164,7 +168,7 @@ Flags for `<url>` and `run` (they override the job file, which overrides the
 | Flag | Default | Meaning |
 |---|---|---|
 | `--engines a,b,c` | every discovered engine | engines to capture; `webkit` names this platform's WebKit (Safari, WebKitGTK or WPE) |
-| `--baseline id` | `chrome` | the engine every other one is compared with (a Blink browser) |
+| `--baseline id` | `chrome`, else the first Blink browser found | the engine every other one is compared with (a Blink browser) |
 | `--out dir` | `./omnisnap-out` | output directory |
 | `--runs n` | `2` | captures per engine and page; the second run reveals dynamic content |
 | `--viewport WxH` | `1280x800` | viewport; repeat it to capture every page at each viewport (`--viewport 1280x800 --viewport 390x844`), each under its own slug |
@@ -286,15 +290,19 @@ it.
 | WebKit | Safari (macOS), WebKitGTK and WPE MiniBrowser (Linux) | WebDriver Classic |
 
 - **Safari** needs its driver enabled once: `sudo safaridriver --enable`.
-- **WebKitGTK** runs on a private, headless Weston display (install `weston`);
-  WPE needs no display.
+- **WebKitGTK** runs on a private, headless Weston display. On Ubuntu or
+  Debian: `sudo apt-get install webkitgtk-webdriver weston fonts-liberation
+  fonts-noto-mono` (the package is `webkit2gtk-driver` before Ubuntu 26.04);
+  the two font packages are the parity fonts. WPE needs no display.
 - **Branded browsers run as shipped**: Brave's Shields and Edge's tracking
   prevention act as they do for your users, from a profile prepared on first
   use. Differences they cause are explained by the requests they blocked.
   `--neutral` captures them without it: each browser starts from a new
   profile, Brave with its ad and tracker blocking off (Edge's tracking
   prevention has blocked nothing in our tests, so it has nothing to turn off
-  yet), and `host.json` records `neutral` for each Blink browser.
+  yet), and `host.json` records `neutral` for each Blink browser. For a
+  warmed profile it also lists the blocking lists and other components the
+  profile held, with their versions (`components`).
   `omnisnap warm brave` rebuilds the prepared profile now.
 - **No Firefox?** `omnisnap install firefox` downloads Mozilla's official
   build, verifies its SHA-512 and Mozilla's OpenPGP signature on
@@ -302,7 +310,8 @@ it.
   removes it, and downloads only when you run it. A run that includes Brave
   or Edge visits example.com and wikipedia.org once per browser every 7 days,
   or after a major version change, to prepare its profile, unless the job is
-  neutral or you pass `--no-warm`.
+  neutral or you pass `--no-warm`; `omnisnap warm <browser>` visits the same
+  two pages when you run it.
 - **Memory.** By default Omnisnap uses every browser it finds, but keeps at
   most three open at once: with more, it captures every page with the first
   three (the baseline among them), closes them, and goes on with the next
@@ -316,6 +325,18 @@ it.
 
 Supported OSes: Linux (x64, arm64), macOS 13 or newer (Apple silicon, Intel),
 Windows 10 or newer (x64).
+
+**Environment.**
+
+- `OMNISNAP_WEBKIT=wpe` or `gtk` picks the Linux WebKit when both WPE and
+  WebKitGTK are installed (unset, both are listed).
+- `OMNISNAP_NO_SANDBOX=1` passes Blink browsers `--no-sandbox
+  --disable-dev-shm-usage` and turns off WebKit's sandbox, for containers and
+  Ubuntu 24.04 or newer, which deny unprivileged user namespaces. It weakens
+  isolation, so keep it to CI; Omnisnap never sets it itself.
+- `WEBKIT_HEADLESS=0` shows the WebKitGTK windows instead of the private
+  headless display, for debugging.
+- `OMNISNAP_BINARY`, for the npm and PyPI wrappers, names the binary to run.
 
 ## From a test suite (npm, PyPI)
 
@@ -350,10 +371,12 @@ for r in summary["results"]:
     print(r["page"]["slug"], r["engine"]["engine"], r["stats"]["report"], "to report")
 ```
 
-Also `browsers()`, `merge(bundles, out)` and `report(bundle)`. Options:
-`engines`, `baseline`, `runs`, `out`, `viewport`, `viewports`, `timeouts`,
-`probes`, `fontParity`, and `allowSmallPages` / `allow_small_pages` to turn the bot-wall
-rule off for small test pages (snake_case in Python). A non-zero exit raises a typed error carrying the exit code and
+Also `browsers()`, `merge(bundles, out)` and `report(bundle)`. Options
+(snake_case in Python): `engines`, `baseline`, `runs`, `out`, `viewport`,
+`viewports`, `timeouts`, `probes`, `fontParity`, `neutral`, `hostId`;
+`allowSmallPages` to turn the bot-wall rule off for small test pages;
+`maxBrowsers` for `--max-browsers`; `config` to name the config file, or
+`false` for none; and, in npm only, `cwd`, the directory the binary starts in. A non-zero exit raises a typed error carrying the exit code and
 stderr; findings do not. Set `OMNISNAP_BINARY` to use a binary of your own.
 The TypeScript declarations ship with the npm package.
 
@@ -363,6 +386,8 @@ The reusable workflow runs the job on Ubuntu, Windows and macOS runners. That
 gives Linux and Windows developers real Safari. It merges the three bundles
 into one report and posts one comment on the pull request, updated in place
 on every push. It is **report-only: every job succeeds, whatever it finds.**
+The Action runs `--max-browsers 4`, so `macos-latest` captures Chrome, Edge,
+Firefox and Safari in one group.
 
 > **Slow Linux setup: use `v0.1.0-rc.5` or later.** The Ubuntu job installs
 > WebKitGTK, Weston and the parity fonts from the Ubuntu package mirror, which
@@ -403,13 +428,14 @@ jobs:
 | `start` | | the command that builds and serves your site; the Action backgrounds it, so do not end it with `&` |
 | `wait-on` | | a URL polled until the server answers |
 | `engines` | every installed | comma-separated engine ids |
-| `baseline` | `chrome` | the engine the others are compared with |
+| `baseline` | `chrome` | the engine the others are compared with; the Action passes `chrome` unless set, so a self-hosted runner without Chrome sets a Blink browser it has |
 | `runs` | `2` | captures per engine and page |
 | `viewports` | `1280x800` | one viewport per line as `WIDTHxHEIGHT` (`390x844`); with more than one, every page is captured at each, under its own slug, and the job takes about that many times as long |
 | `macos` | `every` | `labelled` runs the macOS job only on PRs labelled `omnisnap:safari`; `never` drops it |
 | `version` | `v0.2.0-rc.5` | the release the binary is downloaded from |
 | `setup-timeout` | `300` | Linux: seconds the engine package downloads may take |
-| `artifact-prefix` | `omnisnap` | artifact names `<prefix>-<os>` and `<prefix>-merged`; only for a run that calls `report.yml` more than once |
+| `artifact-prefix` | `omnisnap` | artifact names `<prefix>-<runner label>` (`omnisnap-ubuntu-latest`) and `<prefix>-merged`; only for a run that calls `report.yml` more than once. With a custom prefix, pass `artifact: <prefix>-merged` to `report-comment.yml` in the fork follow-up |
+| `artifact-retention-days` | `7` | printed in the log only; retention is a repository setting |
 
 Pull requests from forks get their comment from a follow-up workflow that
 never runs fork code. The setup, a `start` command for each common stack and
@@ -596,7 +622,7 @@ The task list with every check and what backs it is [`tasks/todo.md`](tasks/todo
 | [`docs/`](docs/) | [quickstart](docs/quickstart.md), [Action setup](docs/github-action-setup.md); the [one-pager](tasks/plan.md#the-one-pager-2026-11-08) is in the plan |
 | [`docs/internals/`](docs/internals/Home.md) | the developer wiki: how every module works inside, published to the [GitHub Wiki](https://github.com/GerMP21/Omnisnap/wiki) |
 | [`specs/`](specs/CAPABILITY-MAP.md) | the module specs and their shared [conventions](specs/CONVENTIONS.md) |
-| [`tasks/`](tasks/plan.md) | the v1 plan, its closed task list, and the [backlog](tasks/backlog.md) of problems not planned yet; planned work is in [`openspec/changes/`](openspec/changes) |
+| [`tasks/`](tasks/plan.md) | the original plan (written as v1; its M2 ships as 0.3.0), its closed task list, and the [backlog](tasks/backlog.md) of problems not planned yet; planned work is in [`openspec/changes/`](openspec/changes) |
 | [`testdata/planted/`](testdata/planted) | the planted pages and their expectations |
 | [`tools/release/`](tools/release) | release builds, staging for the packages, the platform wheels |
 | [`spikes/layout-diff/`](spikes/layout-diff/README.md) | the throwaway Node.js prototype: results, lessons, and the pieces the Go core keeps |

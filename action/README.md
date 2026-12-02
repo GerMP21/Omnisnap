@@ -20,7 +20,14 @@ report and one PR comment) and this composite action for custom matrices.
 fork path.
 
 ```yaml
+name: Omnisnap report          # the fork follow-up matches this string exactly
+
 on: pull_request
+
+permissions:
+  contents: read
+  pull-requests: write         # to post the comment
+
 jobs:
   omnisnap:
     uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.2.0-rc.5
@@ -31,6 +38,11 @@ jobs:
         http://localhost:3000/
         http://localhost:3000/pricing
 ```
+
+The macOS job carries Safari and is on by default (`macos: every`); `labelled`
+runs it only on PRs labelled `omnisnap:safari` and `never` drops it. The
+Action runs `--max-browsers 4`, so `macos-latest` captures Chrome, Edge,
+Firefox and Safari in one group.
 
 The job never fails the build. Before a release exists, `binary` points the
 action at an executable you built yourself (this is how `e2e-action.yml` tests
@@ -71,10 +83,31 @@ path, because the repository root has no `action.yml`:
       http://localhost:3000/
 ```
 
- Fork PRs get their comment from a `workflow_run`
-follow-up that never runs fork code (see [Pull requests from forks](#pull-requests-from-forks)). The macOS job
-carries Safari and is on by default (`macos: every`); `labelled` runs it only
-on PRs labelled `omnisnap:safari` and `never` drops it.
+### Inputs and outputs of the composite action
+
+| Input | Default | What it does |
+|---|---|---|
+| `version` | `v0.2.0-rc.5` | Release tag whose binary is downloaded |
+| `pages` | (required) | One URL per line |
+| `engines` | every installed one | Comma-separated engine ids |
+| `baseline` | `chrome` | Baseline engine, a Blink browser; passed as `chrome` unless set, so a self-hosted runner without Chrome names one it has |
+| `runs` | `2` | Captures per engine and page |
+| `viewports` | `1280x800`, or the config file's | One `WIDTHxHEIGHT` per line; each one captures every page again |
+| `out` | `omnisnap-out` | Bundle directory |
+| `start` | none | Shell command that starts the app under test |
+| `wait-on` | none | URL to wait for before capturing (120 tries, 1 s apart) |
+| `upload` | `true` | Upload the bundle as an artifact |
+| `artifact-name` | `omnisnap-<runner.os>` (`omnisnap-Linux`, …) | The artifact's name |
+| `binary` | none | Path to an existing `omnisnap` binary; skips the release download |
+| `allow-small-pages` | `false` | Turn off the bot-wall rule for small pages and drop the small-page warning |
+| `setup-timeout` | `300` | Linux: seconds the engine package downloads may take |
+
+| Output | What it is |
+|---|---|
+| `bundle` | Where the bundle was written |
+
+The reusable workflow's inputs are listed in
+[docs/github-action-setup.md](../docs/github-action-setup.md).
 
 ## Pull requests from forks
 

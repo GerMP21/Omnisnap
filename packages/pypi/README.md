@@ -26,8 +26,8 @@ when it exists; the options you pass win over it.
 captures every page at each viewport, each under its own slug
 (`<slug>--390x844`), and each result then names its `viewport`.
 
-The binary comes from the wheel for this platform, then `OMNISNAP_BINARY`, then
-`PATH`. Errors are `OmnisnapError` with `code` and `stderr`; findings never
+The binary is `OMNISNAP_BINARY` when it is set, else the one in the wheel for
+this platform, else `omnisnap` on `PATH`. Errors are `OmnisnapError` with `code` and `stderr`; findings never
 raise.
 
 ## Command line

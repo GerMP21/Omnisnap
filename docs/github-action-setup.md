@@ -15,10 +15,11 @@ then [comments on pull requests from forks](#comments-on-pull-requests-from-fork
 
 - **A published release.** The Action downloads its binary from the GitHub
   release (`releases/download/<version>/…`). Until the candidate
-  `v0.2.0-rc.5` is published, every job fails at the download step. There is
-  no way around it from a consumer repository: the `binary` input that lets the
-  self-test use a locally built binary only works from inside the Omnisnap
-  repository.
+  `v0.2.0-rc.5` is published, every job fails at the download step. The
+  reusable workflow has no way around it. The composite action does: its
+  `binary` input takes a path to an `omnisnap` binary you built or downloaded
+  yourself and skips the download, in any repository
+  ([a custom matrix](#a-custom-matrix-instead)).
 - **A site that can be served on the runner.** You tell the Action how to
   build and start it; it does not know your stack.
 - **No secrets.** The capture jobs need none, and no secret is exposed to the
@@ -26,7 +27,8 @@ then [comments on pull requests from forks](#comments-on-pull-requests-from-fork
 
 > The tables below are the **starting point**, not a recipe that is guaranteed
 > to work: they are written for the versions the hosted runner images ship
-> (Node 22, Python 3.12, Ruby 3.2, PHP 8.3), and your project may pin others.
+> (Node 24, Python 3.14, Ruby 3.3, PHP 8.5 on `ubuntu-latest`), and your project
+> may pin others.
 
 ## The workflow on a pull request
 
@@ -68,43 +70,53 @@ Two details that are easy to get wrong:
 | `pages` | (required) | one URL per line, as the runner sees them |
 | `start` | — | the shell command that builds and starts your site |
 | `wait-on` | — | the URL the Action polls until the server answers (120 tries, one second apart) |
-| `engines` | every installed | comma-separated engine ids (`chrome`, `chromium`, `edge`, `firefox`, `webkitgtk`, `wpe`, `safari`) |
-| `baseline` | `chrome` | the engine every other one is compared against |
+| `engines` | every installed | comma-separated engine ids (`chrome`, `chromium`, `edge`, `firefox`, `webkitgtk`, `safari`; `wpe` only on a self-hosted runner with WPE installed, since the Action installs only WebKitGTK); `webkit` names each runner's WebKit: Safari on macOS, WebKitGTK on Linux, skipped with a reason on Windows |
+| `baseline` | `chrome` | the engine every other one is compared against. The Action passes `chrome` unless this is set (the CLI's own fallback to the first Blink browser does not apply), so a self-hosted runner without Chrome sets `baseline` to a Blink browser it has |
 | `runs` | `2` | captures per engine and page |
 | `viewports` | `1280x800` | one viewport per line as `WIDTHxHEIGHT` (`390x844`); with more than one, every page is captured at each under its own slug (`pricing--390x844`), and the job takes about that many times as long, so mind the 30-minute job limit. A line that is not `WIDTHxHEIGHT` fails the step; a viewport out of bounds (width 200 to 2560, height 200 to 16000) makes the binary exit 1, which the step reports as a warning |
 | `version` | `v0.2.0-rc.5` | the release tag the binary is downloaded from |
 | `macos` | `every` | `every` runs the macOS job (and its Safari capture) on every pull request; `labelled` runs it only on pull requests labelled `omnisnap:safari`; `never` drops it |
 | `artifact-retention-days` | `7` | printed in the log; the retention itself is a repository setting |
 | `setup-timeout` | `300` | Linux: seconds the engine package downloads may take; past it the job captures without the engines it could not install |
-| `artifact-prefix` | `omnisnap` | prefix of the artifact names (`<prefix>-<os>`, `<prefix>-merged`); set it only when one workflow run calls `report.yml` more than once, a different prefix per call, none of them another one followed by `-` |
+| `artifact-prefix` | `omnisnap` | prefix of the artifact names (`<prefix>-<runner label>`, `<prefix>-merged`); set it only when one workflow run calls `report.yml` more than once, a different prefix per call, none of them another one followed by `-`. With a custom prefix, pass `artifact: <prefix>-merged` to `report-comment.yml` in the fork follow-up |
 
 ### What the runner gives you
 
-The hosted Ubuntu image (24.04) ships, among others:
+`ubuntu-latest` is Ubuntu 26.04. Its image (version 20261122.9, the
+[runner image's software list](https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md))
+ships, among others:
 
 | Runtime | Version | Package manager |
 |---|---|---|
-| Node.js | 22.23.4 | npm 10.9.9, Yarn 1.22.22 |
-| Python | 3.12.3 | pip 24.0, Miniconda 26.9.4 |
-| Ruby | 3.2.3 | RubyGems 3.4.20 |
-| PHP | 8.3.6 | Composer 2.11.2 |
+| Node.js | 24.22.3 | npm 11.19.1, Yarn 1.22.22 |
+| Python | 3.14.4 | pip 25.1.1, pipx 1.17.10 |
+| Ruby | 3.3.8 | RubyGems 3.6.7 |
+| PHP | 8.5.4 | Composer 2.11.2 |
 
-The Windows image ships Node and Python as well. Two consequences:
+The Windows image ships Node and Python as well. The macOS image
+(`macos-latest` is macOS 26 on arm64;
+[its software list](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md))
+ships Node 24.22.3 and Ruby 3.4.13, Python 3.15.2 only as `python3` and
+`pip3`, and no PHP. Two consequences:
 
 - **A `start` command that works on your machine usually works here**, as long
   as it does not depend on a version you do not have. If your project needs
   Node 18 or Python 3.9, the build will fail on the runner.
 - **You cannot add setup steps to the capture job.** The reusable workflow owns
   that job, so `actions/setup-node` or `actions/setup-python` cannot run before
-  it. Two ways out: bootstrap the version inside `start` (nvm and pyenv are on
-  the image), or use [the composite action in your own matrix](#a-custom-matrix-instead),
+  it. Two ways out: bootstrap the version inside `start` (nvm is on the Ubuntu
+  image; for Python, `uv`, which `start` fetches itself), or use [the composite action in your own matrix](#a-custom-matrix-instead),
   where the build is a step of your job and you control everything before it.
 
 ### The `start` command, by stack
 
-The command runs under `bash` on both runners (Git Bash on Windows), so keep it
-portable: use `python` rather than `python3` if you need an interpreter, and
-avoid absolute POSIX paths.
+The command runs under `bash` on all three runners (Git Bash on Windows, Bash
+3.2 on macOS), so keep it portable: avoid absolute POSIX paths and Bash 4
+features. The tables use `python` and `pip`, which the Linux and Windows images
+have; the macOS image has only `python3` and `pip3`, and no PHP. For a Python or
+PHP stack, set `macos: never` (Safari is then left out), or use
+[the composite action in your own matrix](#a-custom-matrix-instead) and set the
+runtime up in the macOS job.
 
 #### JavaScript and TypeScript
 
@@ -202,15 +214,19 @@ If your project needs a version the image does not have, bootstrap it inside
 `start`:
 
 ```yaml
-      # Node 20 on an image that ships 22
+      # Node 20 on an image that ships 24
       start: source $NVM_DIR/nvm.sh && nvm install 20 && nvm use 20 && npm ci && npm run build && npx serve -l 3000 dist
 ```
 
-`NVM_DIR` is `/usr/local/nvm` on the Ubuntu image. For Python, `pyenv` or
-`uv` work the same way. Keep in mind that the same command also runs on
-Windows, where nvm and pyenv are not installed — so the portable answer for a
-project with two runtimes is [your own matrix](#a-custom-matrix-instead), with
-one job per operating system.
+`NVM_DIR` is `$HOME/.nvm` on the Ubuntu image (set in `/etc/environment`).
+For Python the image has no pyenv. Run `uv` inside `start` (`pipx run uv run
+--python 3.12 …` needs nothing installed first, since pipx is on the image, and
+fetches that Python), or use the composite action after `actions/setup-python`
+in [your own matrix](#a-custom-matrix-instead). Keep in mind that the same
+command also runs on Windows and macOS, where nvm is not installed, so the
+portable answer for a project with two runtimes is
+[your own matrix](#a-custom-matrix-instead), with one job per operating
+system.
 
 ### The two-minute budget
 
@@ -229,7 +245,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v6
         with:
           node-version: 20
       - run: npm ci && npm run build
@@ -261,7 +277,9 @@ the binary exits 1 before capturing anything: the step warns ("omnisnap exited
 - Use real content pages. A page with fewer than 50 DOM elements and an empty
   or challenge title ("Just a moment...", "Access denied", "403 Forbidden") is
   treated as a bot wall and comes back not checked; any other small page is
-  compared with a `small page` warning.
+  compared with a `small page` warning. The composite action's
+  `allow-small-pages` input (the CLI's `--allow-small-pages`) turns the rule
+  off; `report.yml` has no such input.
 - The same list on every OS job: the merge step requires one job per host.
 - Pointing the list at your public URLs captures the live site instead of your
   branch. That is a legitimate smoke test, but it will not see your changes.
@@ -291,17 +309,25 @@ operating system its own `start` command.
 
 ## What happens when you open a pull request
 
-Three jobs appear in the Actions tab:
+Four jobs appear in the Actions tab (`macos` defaults to `every`; with
+`never`, or `labelled` and no `omnisnap:safari` label, there is no macOS job):
 
 ```
-capture (ubuntu-latest)     → artifact omnisnap-Linux
-capture (windows-latest)    → artifact omnisnap-Windows
+capture (ubuntu-latest)     → artifact omnisnap-ubuntu-latest
+capture (windows-latest)    → artifact omnisnap-windows-latest
+capture (macos-latest)      → artifact omnisnap-macos-latest
 merge and comment           → artifact omnisnap-merged + the comment on the PR
 ```
 
-Every engine installed on the runner is captured on each runner — Chrome,
-Firefox and WebKitGTK on Linux; Chrome, Edge and Firefox on Windows — which is
-the point: the comment shows where your page renders differently per engine.
+The artifacts are named `<artifact-prefix>-<runner label>`, and the prefix
+defaults to `omnisnap`.
+
+Every engine installed on the runner is captured on each runner, which is the
+point: the comment shows where your page renders differently per engine.
+Linux discovers Chrome, Chromium, Edge, Firefox and WebKitGTK; Chromium and
+Edge do not start on the hosted Ubuntu image, so it captures Chrome, Firefox
+and WebKitGTK. Windows captures Chrome, Edge and Firefox, and macOS Chrome,
+Edge, Firefox and Safari.
 
 The comment is one markdown block, updated in place on every push. The hidden
 marker `<!-- omnisnap-report -->` is what identifies it, so a second push never
@@ -334,10 +360,10 @@ minutes on it.
 ## How to test it
 
 1. Put the workflow on a branch and open a pull request.
-2. Watch the three jobs. The comment lands when the merge job finishes.
+2. Watch the four jobs. The comment lands when the merge job finishes.
 3. **Push another commit to the same branch.** The run repeats and the comment
    is *updated* — exactly one comment, not two.
-4. If a page shows as failed, open the `omnisnap-Linux` artifact: `summary.json`
+4. If a page shows as failed, open that runner's artifact (`omnisnap-ubuntu-latest`, for example): `summary.json`
    says what happened and `omnisnap-progress.ndjson` has the progress lines.
 
 ## What usually bites

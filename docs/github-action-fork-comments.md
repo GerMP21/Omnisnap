@@ -19,10 +19,11 @@ fork pushes a branch
         ▼
 pull_request run  (read-only token)          ← "Omnisnap report"
    └─ calls report.yml
-        ├─ capture (ubuntu-latest)   ──► artifact omnisnap-Linux
-        ├─ capture (windows-latest)  ──► artifact omnisnap-Windows
+        ├─ capture (ubuntu-latest)   ──► artifact omnisnap-ubuntu-latest
+        ├─ capture (windows-latest)  ──► artifact omnisnap-windows-latest
+        ├─ capture (macos-latest)    ──► artifact omnisnap-macos-latest
         └─ merge                     ──► artifact omnisnap-merged
-                                        (the comment step fails here: read-only)
+                                        (the comment step is skipped here: the head is a fork)
         │
         │  workflow_run: completed
         ▼
@@ -48,9 +49,9 @@ privileged run never sees the untrusted code.
 > — [Events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)
 
 Posting a comment is a write. The capture jobs are unaffected — they read the
-code and write into their own workspace — but the merge job's comment step
-either fails with `Resource not accessible by integration` or is skipped, and
-the run ends without a comment.
+code and write into their own workspace — but `report.yml` skips the merge job's
+comment step when the pull request's head is in another repository, and the
+run ends green without a comment.
 
 The report is not lost: the merge job uploaded `omnisnap-merged` before the
 comment step. A later run can download that artifact and post it. That is the
@@ -80,8 +81,9 @@ A commit on a feature branch does not enable it.
 > "You can't use `workflow_run` to chain together more than three levels of
 > workflows."
 
-The pull request workflow → `report.yml` → the follow-up is the last hop that
-can exist.
+The pull request workflow and the follow-up are two levels of the three;
+`report.yml` and `report-comment.yml` are called workflows inside those runs
+and do not count.
 
 **The follow-up must not check out the fork's code.**
 
@@ -225,7 +227,7 @@ fork to the original repository**.
 Two runs appear:
 
 1. **Omnisnap report** — the capture jobs run; the comment step of the merge
-   job fails or is skipped, which is expected. On a first-time contributor's
+   job is skipped, which is expected. On a first-time contributor's
    pull request GitHub may require a maintainer to approve the run.
 2. **Omnisnap fork comment** — downloads `omnisnap-merged` and posts the
    comment.
@@ -245,7 +247,7 @@ duplicated.
 | `Resource not accessible by integration` | the follow-up lost `pull-requests: write` | the `permissions:` block | restore it from the template |
 | Comment on the wrong pull request | two open pull requests share the head branch name | compare branch names | pass `pr:` explicitly |
 | The report run failed at the first step | the release assets are missing (the binary is downloaded from the release) | the first step of the capture job | publish the release, or check `version:` |
-| The comment is empty | no page was captured | `omnisnap-merged` → `summary.json` | the comment's Not checked table says why |
+| The comment says **Nothing was compared** | every capture failed or no browser was available on the runners | the comment's Not checked table, and `summary.json` in `omnisnap-merged` | fix what the Not checked table names |
 
 ---
 
@@ -274,8 +276,8 @@ The cost is one file and one extra run.
   to (it renders the pages) and runs with a read-only token and no secrets.
 - **Same-repository pull requests are commented by `report.yml` itself**, and
   the guard keeps the follow-up away from them.
-- **Runner minutes:** each fork pull request costs two capture jobs plus the
-  merge. Restrict the report workflow if the repository takes many fork pull
+- **Runner minutes:** each fork pull request costs three capture jobs (two
+  with `macos: never`) plus the merge. Restrict the report workflow if the repository takes many fork pull
   requests, or keep the macOS lane off with the `macos` input.
 - **Private repositories:** the mechanism is the same, but forks of a private
   repository are only possible for collaborators, so the fork path is rare

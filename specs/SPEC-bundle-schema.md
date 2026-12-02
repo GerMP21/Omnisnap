@@ -114,7 +114,7 @@ Each engine in `host.json` has its own `profile`: `warm` when its browser ran fr
       "count": 1,
       "instances": ["main > section > div#card"]
     }],
-    "intent": [{ "engine": "engine", "selector": "...", "relations": ["equal-height"], "px": 24, "keptBy": ["chrome", "webkit"] }],
+    "intent": [{ "engine": "engine", "selector": "...", "relations": ["equal-height"], "px": 24, "keptBy": ["chrome", "webkitgtk"] }],
     "blocked": { "baseline": [], "engine": ["ads.example.net"] },
     "dynamic": { "baseline": ["div.carousel"], "engine": [] }
   }]

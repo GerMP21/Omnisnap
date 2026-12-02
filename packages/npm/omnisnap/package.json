@@ -20,6 +20,7 @@
   },
   "scripts": { "test": "node --test \"test/*.test.mjs\"" },
   "license": "AGPL-3.0-or-later",
+  "keywords": ["cross-browser", "visual-testing", "layout", "browser-testing", "webkit", "firefox", "safari", "chrome", "regression", "ci"],
   "repository": { "type": "git", "url": "git+https://github.com/GerMP21/Omnisnap.git", "directory": "packages/npm/omnisnap" },
   "homepage": "https://omnisnap.org",
   "bugs": { "url": "https://github.com/GerMP21/Omnisnap/issues" }
