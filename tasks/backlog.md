@@ -612,7 +612,7 @@ only `firefox/` and `downloads/`. The window is short.
 
 ## B12: A class value with a non-breaking space becomes two classes in the selector
 
-**Status:** done in code (2026-11-29), OpenSpec change [`fix-selector-and-triage-noise`](../openspec/changes/fix-selector-and-triage-noise/tasks.md) group 1 (planned since 2026-11-29), for `v0.3.0-rc.1`. Closes with the `v0.3.0-rc.1` tag.
+**Status:** done (2026-12-02), OpenSpec change [`fix-selector-and-triage-noise`](../openspec/changes/fix-selector-and-triage-noise/tasks.md) group 1; shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819).
 
 ### Problem
 
@@ -631,7 +631,7 @@ the selector says `.btn.primary`, which matches nothing.
 
 ## B13: With many engines, the design-intent check floods a planted page with Report causes
 
-**Status:** done in code (2026-11-29), OpenSpec change [`fix-selector-and-triage-noise`](../openspec/changes/fix-selector-and-triage-noise/tasks.md) group 2 (planned since 2026-11-29), for `v0.3.0-rc.1`. Closes with the `v0.3.0-rc.1` tag. The open questions below are answered by the change's design Decision 3.
+**Status:** done (2026-12-02), OpenSpec change [`fix-selector-and-triage-noise`](../openspec/changes/fix-selector-and-triage-noise/tasks.md) group 2; shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). The open questions below are answered by the change's design Decision 3.
 
 ### Problem
 
