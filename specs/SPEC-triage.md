@@ -70,7 +70,7 @@ The round-4 weak-supervision judge (label model) is **not ported**: as a tier it
 
 ### 6. Grouping and ranking
 
-Findings with the same KB entry or the same structural signature (element, parent and grandparent tag + first classes, kinds, rounded deltas) merge into one cause; the headline is the most impactful instance. Rank: tier, then score, then `impact = max(weight × visibility) × (1 + log2 instances)`.
+Findings with the same KB entry or the same structural signature (element, parent and grandparent tag + first classes, kinds, rounded deltas) merge into one cause; the headline is the most impactful instance. Rank: tier, then score, then `impact = max(weight × visibility) × (1 + log2 instances)`, where instances is the number of elements. The cause's `count` is that number; its `instances` lists their distinct selectors, at most 50, since elements inside one shadow tree share their host's selector (change `dedupe-shadow-tree-output`).
 
 ## Commands
 

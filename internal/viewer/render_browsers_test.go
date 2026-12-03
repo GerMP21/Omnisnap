@@ -64,6 +64,10 @@ func TestRenderInChrome(t *testing.T) {
 	// settle-public-surface-questions group 9: a result's viewport is shown
 	// next to its URL.
 	s.Results[0].Viewport = &schema.Viewport{Width: 390, Height: 844, DeviceScaleFactor: 3}
+	// dedupe-shadow-tree-output: three elements inside one shadow tree, one
+	// selector. The instances list says why it is shorter than the count.
+	s.Results[0].Causes[0].Count = 3
+	s.Results[0].Causes[0].Instances = []string{"main > my-card"}
 	// Different heights: the panes must keep the same fraction, not the same px.
 	writePNG(t, filepath.Join(dir, "example/chrome-a.png"), 1280, 2000)
 	writePNG(t, filepath.Join(dir, "example/firefox-a.png"), 1280, 4000)
@@ -114,6 +118,10 @@ func TestRenderInChrome(t *testing.T) {
 	}
 	if shown, _ := sess.Evaluate(ctx, `document.querySelector('#r1 .muted').textContent.includes(' · at ')`); shown != "false" {
 		t.Errorf("r1 has no viewport, but shows one")
+	}
+	if note, _ := sess.Evaluate(ctx, `(document.querySelector('#r0 .instances') || {}).textContent || ''`); !strings.Contains(note, "3 instances") ||
+		!strings.Contains(note, "some elements share a selector: elements inside one shadow tree are named by their host") {
+		t.Errorf("r0's instances list lacks the count or the shared-selector note: %q", note)
 	}
 	if n, _ := sess.Evaluate(ctx, "document.querySelectorAll('.result').length"); n != "3" {
 		t.Errorf("%s result sections; want 3", n)

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/GerMP21/Omnisnap/internal/schema"
@@ -131,8 +132,10 @@ func topMasked(t *Tree, mask map[int]bool) ([]string, [][4]float64) {
 		if !mask[n.UID] || (n.Parent != nil && mask[n.Parent.UID]) || n.N.B[2]*n.N.B[3] == 0 {
 			continue
 		}
-		if len(selectors) < 5 {
-			selectors = append(selectors, Selector(n))
+		// Elements inside one shadow tree share their host's selector:
+		// name it once (backlog B15). The boxes stay one per element.
+		if sel := Selector(n); len(selectors) < 5 && !slices.Contains(selectors, sel) {
+			selectors = append(selectors, sel)
 		}
 		if len(boxes) < 20 {
 			boxes = append(boxes, n.N.B)

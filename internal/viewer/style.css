@@ -124,6 +124,7 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .kb-detail p { margin: 4px 0; font-size: 12px; }
 .instances { margin-top: 8px; font-size: 12px; }
 .instances summary { cursor: pointer; color: var(--muted); }
+.instances-note { margin: 4px 0 0; color: var(--muted); }
 
 .intent { margin: 12px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--pane); }
 .intent summary { font-weight: 600; cursor: pointer; color: var(--fg); }

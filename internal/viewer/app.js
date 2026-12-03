@@ -270,6 +270,11 @@
       renderKBDetail(cause.kbDetail),
       cause.count > 1 ? h('details', { class: 'instances' },
         h('summary', {}, cause.count + ' instances'),
+        // Elements inside one shadow tree share their host's selector, which
+        // instances lists once (backlog B15).
+        cause.instances.length < Math.min(cause.count, 50)
+          ? h('p', { class: 'instances-note' }, 'some elements share a selector: elements inside one shadow tree are named by their host')
+          : null,
         h('ul', {}, cause.instances.slice(0, 50).map((s) => h('li', {}, h('code', {}, s))))) : null);
     item.addEventListener('click', () => activateCause(resultIdx, cause.id));
     item.addEventListener('keydown', (e) => {

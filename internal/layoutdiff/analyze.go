@@ -3,6 +3,7 @@ package layoutdiff
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 )
 
@@ -32,6 +33,16 @@ type Analysis struct {
 	Symptoms  []Symptom
 	Explained int
 	Masked    int
+}
+
+// addSymptom appends s unless the same selector and kind is already listed.
+// Elements inside one shadow tree share their host's selector, so two of them
+// would otherwise give the same symptom twice (backlog B15).
+func (a *Analysis) addSymptom(s Symptom) {
+	if slices.Contains(a.Symptoms, s) {
+		return
+	}
+	a.Symptoms = append(a.Symptoms, s)
 }
 
 // Analyze decides which changed elements are causes and which only moved or
@@ -315,20 +326,20 @@ func Analyze(a, b *Tree, m *Match, maskA, maskB map[int]bool) *Analysis {
 			f := descFlags(n)
 			sel := Selector(n)
 			if n.N.T == "html" {
-				res.Symptoms = append(res.Symptoms, Symptom{Selector: sel, Kind: "page-overflow-" + d.Ovf})
+				res.addSymptom(Symptom{Selector: sel, Kind: "page-overflow-" + d.Ovf})
 			} else {
 				if d.ovfIncludes("x") {
 					if !f.w && !f.ox {
 						kinds = append(kinds, "overflow-x")
 					} else {
-						res.Symptoms = append(res.Symptoms, Symptom{Selector: sel, Kind: "overflow-x"})
+						res.addSymptom(Symptom{Selector: sel, Kind: "overflow-x"})
 					}
 				}
 				if d.ovfIncludes("y") {
 					if !f.h && !f.oy {
 						kinds = append(kinds, "overflow-y")
 					} else {
-						res.Symptoms = append(res.Symptoms, Symptom{Selector: sel, Kind: "overflow-y"})
+						res.addSymptom(Symptom{Selector: sel, Kind: "overflow-y"})
 					}
 				}
 			}

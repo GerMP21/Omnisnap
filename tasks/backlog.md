@@ -698,7 +698,7 @@ browser on a network share listed in `PATH` is never found.
 
 ## B15: Lab labels key shadow-tree causes by their host's selector
 
-**Status:** half done. Success criterion 1 (lab labels key shadow-tree causes by node identity) is done in OpenSpec change [`fix-lab-labels`](../openspec/changes/fix-lab-labels/tasks.md) (group 2) and shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). Criterion 2, deduplicating the shipped output inside one shadow tree, is still open: that change's design (Open Questions) recommends splitting it into its own item, which the owner has not answered. Found in the release review before `v0.2.0-rc.1`.
+**Status:** in progress. Success criterion 1 (lab labels key shadow-tree causes by node identity) is done in OpenSpec change [`fix-lab-labels`](../openspec/changes/fix-lab-labels/tasks.md) (group 2) and shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). Criterion 2, deduplicating the shipped output inside one shadow tree, is in progress in OpenSpec change [`dedupe-shadow-tree-output`](../openspec/changes/dedupe-shadow-tree-output/tasks.md), for `v0.3.0-rc.2` (owner, 2026-12-02: kept in B15, not split; two causes inside one component stay two rows in the PR comment). Found in the release review before `v0.2.0-rc.1`.
 
 ### Problem
 

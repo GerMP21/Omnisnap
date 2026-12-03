@@ -246,15 +246,7 @@ func BuildWithFeatures(res *layoutdiff.Analysis, A, B *layoutdiff.Tree, slugBase
 			kb = &id
 			kbDetail = &schema.KBEntry{ID: head.KB.ID, Title: head.KB.Title, Explanation: head.KB.Explanation, Fix: head.KB.Fix}
 		}
-		var instances []string
-		for _, f := range inst {
-			if len(instances) < 50 {
-				instances = append(instances, f.Sel)
-			}
-		}
-		if instances == nil {
-			instances = []string{}
-		}
+		instances := distinctSelectors(inst, 50)
 		headInk := head.Ink
 		var calEvidence *schema.CalibrationEvidence
 		if head.Calibration != nil {
@@ -417,4 +409,23 @@ func BuildWithFeatures(res *layoutdiff.Analysis, A, B *layoutdiff.Tree, slugBase
 		refs[c.c.ID] = CauseRef{Side: c.side, Node: c.node, Fingerprint: c.fingerprint, Perception: c.perception, Ink: c.ink}
 	}
 	return out, features, refs
+}
+
+// distinctSelectors lists the findings' selectors in order, each once, at
+// most limit. Elements inside one open shadow tree share their host's selector
+// (SPEC-layout-diff, "Selectors"), so a cause's count can exceed the number
+// of selectors it lists (backlog B15).
+func distinctSelectors(inst []Finding, limit int) []string {
+	out := []string{}
+	seen := map[string]bool{}
+	for _, f := range inst {
+		if len(out) == limit {
+			break
+		}
+		if !seen[f.Sel] {
+			seen[f.Sel] = true
+			out = append(out, f.Sel)
+		}
+	}
+	return out
 }

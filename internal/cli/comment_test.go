@@ -273,3 +273,42 @@ func TestRenderCommentTwoViewports(t *testing.T) {
 		}
 	}
 }
+
+// Change dedupe-shadow-tree-output (backlog B15): two Report causes of one
+// result with the same title and selector (two elements inside one shadow
+// tree, named by their host) are two rows; each still folds with its
+// counterpart in the other browser.
+func TestRenderCommentTwoCausesInOneComponent(t *testing.T) {
+	s := mergedSummary(t)
+	card := func(id string, dw float64) schema.Cause {
+		return schema.Cause{
+			ID: id, Tier: schema.TierReport, Title: "Width differs",
+			Kinds: []string{"width"}, Consequences: []string{}, Selector: "main > my-card",
+			Delta: schema.Delta{DW: dw}, Evidence: schema.Evidence{}, Count: 1, Instances: []string{"main > my-card"},
+		}
+	}
+	s.Results[0].Causes = []schema.Cause{card("a|width|main > my-card", 12), card("a|width|main > my-card|2", 30)}
+	s.Results[1].Causes = []schema.Cause{card("b|width|main > my-card", 12), card("b|width|main > my-card|2", 30)}
+	md := RenderComment(s, CommentLinks{})
+	for _, want := range []string{
+		"**1. Width differs** at `main > my-card`",
+		"**2. Width differs** at `main > my-card`",
+		"- **Seen in** (compared with Chrome):\n  - Safari on macOS, Firefox on Linux: 12 px wider\n",
+		"- **Seen in** (compared with Chrome):\n  - Safari on macOS, Firefox on Linux: 30 px wider\n",
+	} {
+		if !strings.Contains(md, want) {
+			t.Errorf("comment missing %q:\n%s", want, md)
+		}
+	}
+	if n := strings.Count(md, "Width differs"); n != 2 {
+		t.Errorf("the component's causes appear %d times; want 2 (one row per cause):\n%s", n, md)
+	}
+
+	// Only one browser has the second cause: the first still folds.
+	s.Results[0].Causes = s.Results[0].Causes[:1]
+	md = RenderComment(s, CommentLinks{})
+	if !strings.Contains(md, "  - Safari on macOS, Firefox on Linux: 12 px wider\n") ||
+		!strings.Contains(md, "  - Firefox on Linux: 30 px wider\n") {
+		t.Errorf("want the first cause in both browsers and the second in Firefox only:\n%s", md)
+	}
+}
