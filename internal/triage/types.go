@@ -23,6 +23,10 @@ type Context struct {
 	Evidence *evidence.Context
 	Thirds   []layoutdiff.Third
 	M        *layoutdiff.Match
+	// Recolored holds the A uids of graphics drawn as the same shape in
+	// another colour (appearance.Recolored), which the media rule keeps in
+	// Report.
+	Recolored map[int]bool
 }
 
 // Options are the extra inputs of Build.
@@ -32,6 +36,8 @@ type Options struct {
 	M        *layoutdiff.Match
 	// Ink is the ink evidence per A uid (Task 49); nil without screenshots.
 	Ink map[int]*InkFeature
+	// Recolored is Context.Recolored; nil without screenshots.
+	Recolored map[int]bool
 	// IntentVerdicts maps an A uid to B-violates / A-violates / none, and
 	// HasThirds says whether a third family was available at all (Task 56).
 	IntentVerdicts map[int]string

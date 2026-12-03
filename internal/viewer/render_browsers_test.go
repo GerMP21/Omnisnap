@@ -68,6 +68,10 @@ func TestRenderInChrome(t *testing.T) {
 	// selector. The instances list says why it is shorter than the count.
 	s.Results[0].Causes[0].Count = 3
 	s.Results[0].Causes[0].Instances = []string{"main > my-card"}
+	// align-triage-and-viewer-with-specs (B37): the Info cause comes first in
+	// the summary, but the list shows Report first, and the numbers follow
+	// the list: the Report cause is 1 on its boxes and in its header.
+	s.Results[0].Causes[0], s.Results[0].Causes[1] = s.Results[0].Causes[1], s.Results[0].Causes[0]
 	// Different heights: the panes must keep the same fraction, not the same px.
 	writePNG(t, filepath.Join(dir, "example/chrome-a.png"), 1280, 2000)
 	writePNG(t, filepath.Join(dir, "example/firefox-a.png"), 1280, 4000)
@@ -123,6 +127,12 @@ func TestRenderInChrome(t *testing.T) {
 		!strings.Contains(note, "some elements share a selector: elements inside one shadow tree are named by their host") {
 		t.Errorf("r0's instances list lacks the count or the shared-selector note: %q", note)
 	}
+	if nums, _ := sess.Evaluate(ctx, `JSON.stringify({
+    list: [...document.querySelectorAll('#r0 .cause-item')].map((c) => c.dataset.causeId.split('|')[1] + '=' + c.querySelector('.cause-num').textContent),
+    boxes: [...document.querySelectorAll('#r0 .pane')].map((p) => [...p.querySelectorAll('.box')].map((b) => b.dataset.causeId.split('|')[1] + '=' + b.querySelector('.box-num').textContent + (getComputedStyle(b.querySelector('.box-num')).display === 'none' ? ' hidden' : '')))
+  })`); nums != `{"list":["width=1","only-in-baseline=2"],"boxes":[["only-in-baseline=2","width=1"],["width=1"]]}` {
+		t.Errorf("r0's boxes do not carry the numbers its list shows: %s", nums)
+	}
 	if n, _ := sess.Evaluate(ctx, "document.querySelectorAll('.result').length"); n != "3" {
 		t.Errorf("%s result sections; want 3", n)
 	}
@@ -156,6 +166,22 @@ func TestRenderInChrome(t *testing.T) {
 	}
 	if focused, _ := sess.Evaluate(ctx, `document.activeElement && document.activeElement.id === 'r1'`); focused != "true" {
 		t.Errorf("keyboard navigation did not focus r1; activeElement=%s", focused)
+	}
+	// B36: Ctrl+End is the browser's, and End on a focused pane scrolls the
+	// pane; neither moves the focus to another result.
+	if focused, _ := sess.Evaluate(ctx, `(() => {
+    document.dispatchEvent(new KeyboardEvent('keydown', {key: 'End', ctrlKey: true, bubbles: true}));
+    return document.activeElement && document.activeElement.id;
+  })()`); focused != "r1" {
+		t.Errorf("Ctrl+End moved the focus: activeElement=%s", focused)
+	}
+	if kept, _ := sess.Evaluate(ctx, `(() => {
+    const pane = document.querySelector('#r0 .pane');
+    pane.focus();
+    pane.dispatchEvent(new KeyboardEvent('keydown', {key: 'End', bubbles: true}));
+    return document.activeElement === pane;
+  })()`); kept != "true" {
+		t.Errorf("End on a focused pane moved the focus to a result")
 	}
 
 	// Scroll the first result's left pane to 30%: the right one follows.
@@ -466,6 +492,16 @@ func TestMergedReportHostFilterInChrome(t *testing.T) {
 	}
 	if restoreOut.RestoredResults != initOut.InitialSections {
 		t.Errorf("restored results %d; want %d", restoreOut.RestoredResults, initOut.InitialSections)
+	}
+	// B36: j typed into the focused host select is the select's type-ahead,
+	// not the next-result shortcut.
+	if kept, _ := sess.Evaluate(ctx, `(() => {
+    const select = document.getElementById('host-select');
+    select.focus();
+    select.dispatchEvent(new KeyboardEvent('keydown', {key: 'j', bubbles: true}));
+    return document.activeElement === select;
+  })()`); kept != "true" {
+		t.Errorf("j on the focused host select moved the focus to a result")
 	}
 
 	// Click a cause and check active boxes are within image bounds.

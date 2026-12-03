@@ -28,6 +28,7 @@ type fakeMachine struct {
 	cacheDir   string          // the browser cache for install/uninstall tests
 	failLaunch map[string]bool // engine id -> launching it fails
 	failURL    map[string]bool // url -> every navigation to it fails
+	timeoutNav map[string]bool // engine id -> every navigation times out
 	// cancel is called (once) when cancelAt happens: "launch <id>" or
 	// "nav <id>", as a Ctrl-C at that moment.
 	cancel   context.CancelFunc
@@ -209,7 +210,11 @@ func (s *fakeSession) Navigate(_ context.Context, url string) error {
 	s.e.m.cancelIf("nav " + s.e.id)
 	fail := s.e.m.failNav[s.e.id] || s.e.m.failURL[url]
 	crash := s.e.m.crash[s.e.id]
+	timeout := s.e.m.timeoutNav[s.e.id]
 	s.e.m.mu.Unlock()
+	if timeout {
+		return fmt.Errorf("fake: %w: load did not finish", drivers.ErrTimeout)
+	}
 	if crash {
 		s.e.dead = true
 		return fmt.Errorf("cdp: connection closed: %w (EOF)", drivers.ErrCrashed)

@@ -95,6 +95,7 @@ func BuildWithFeatures(res *layoutdiff.Analysis, A, B *layoutdiff.Tree, slugBase
 	ctx.Evidence = opts.Evidence
 	ctx.Thirds = opts.Thirds
 	ctx.M = opts.M
+	ctx.Recolored = opts.Recolored
 	var findings []Finding
 	seen := map[string]bool{}
 	for _, c := range res.Causes {

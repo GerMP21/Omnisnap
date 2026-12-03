@@ -212,7 +212,10 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 		}
 		job := capture.Plan{Out: p.out, Viewport: *j.Viewport, Timeouts: *j.Timeouts, Runs: *j.Runs, Engines: engines,
 			Resume: o.resume, RetryFailed: o.retryFailed, NoProbes: !*j.Probes,
-			AllowSmallPages: o.allowSmall, Lost: lost}
+			AllowSmallPages: o.allowSmall, Lost: lost,
+			// After each page loads too, not only when a tab opens: loading
+			// can fork or reprioritize content processes (backlog B30).
+			AfterLoad: afterSession}
 		if first {
 			// The baseline's run a decides reachability, once (later groups
 			// skip what it found unreachable).
@@ -529,6 +532,11 @@ func engineVersion(p *plan, id string) string {
 }
 
 func pageStatus(p *plan, slug string) schema.PageStatus {
+	// The capture marked the page unreachable (backlog B29): a bot wall, a
+	// baseline timeout or a navigation error, not a failed capture.
+	if _, err := os.Stat(filepath.Join(p.out, slug, "failed.json")); err == nil {
+		return schema.StatusUnreachable
+	}
 	for _, b := range p.engines {
 		if _, err := os.Stat(filepath.Join(p.out, slug, b.ID+"-a.json")); err != nil {
 			return schema.StatusFailed

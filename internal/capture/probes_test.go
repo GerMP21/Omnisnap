@@ -15,6 +15,33 @@ import (
 
 // Task 27: the probes run after the main capture, one re-extract each, and are
 // written gzipped with the applied probe recorded in their meta.
+// backlog B30: AfterLoad runs once, after the navigation and before the page
+// is stabilized and extracted.
+func TestAfterLoadRunsAfterNavigateBeforeExtract(t *testing.T) {
+	f := newFake()
+	o := opts(t)
+	calls := 0
+	o.AfterLoad = func() {
+		calls++
+		f.record("after-load")
+	}
+	if _, err := Page(context.Background(), f, o); err != nil {
+		t.Fatal(err)
+	}
+	at := func(name string) int {
+		for i, c := range f.calls {
+			if c == name || strings.HasPrefix(c, name+" ") {
+				return i
+			}
+		}
+		return -1
+	}
+	nav, after, stab, ext := at("navigate"), at("after-load"), at("stabilize"), at("extract")
+	if calls != 1 || nav < 0 || !(nav < after && after < stab && stab < ext) {
+		t.Errorf("AfterLoad ran %d times; calls %v; want once, after navigate and before stabilize and extract", calls, f.calls)
+	}
+}
+
 func TestProbesAreWritten(t *testing.T) {
 	f := newFake()
 	o := opts(t)

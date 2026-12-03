@@ -69,6 +69,9 @@ func page(ctx context.Context, s drivers.Session, o Options, base string) (Resul
 	if err := settle(ctx, s, o, idleAfterLoad); err != nil {
 		return Result{}, err
 	}
+	if o.AfterLoad != nil {
+		o.AfterLoad()
+	}
 	// 3. Stabilize: fonts, lazy content, animations, frozen timers.
 	var stab schema.Stabilize
 	if err := evaluateJSON(ctx, s, o, inject.Stabilize, &stab); err != nil {

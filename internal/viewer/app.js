@@ -183,19 +183,30 @@
         v.keptBy && v.keptBy.length ? ' · kept by ' + v.keptBy.join(', ') : ''))));
   };
 
-  const renderBox = (cause, side, box, shot, resultIdx) => {
+  // A cause's number is its place in the list the report shows: Report
+  // causes first, then Info, each in the summary's order (backlog B37).
+  const causeNumbers = (causes) => {
+    const nums = new Map();
+    [...causes.filter((c) => c.tier === 'report'), ...causes.filter((c) => c.tier === 'info')]
+      .forEach((c, k) => nums.set(c.id, k + 1));
+    return nums;
+  };
+
+  const renderBox = (cause, side, box, shot, resultIdx, num) => {
     if (!box || !shot) return null;
     const [x, y, w, h_] = box;
     const style = 'left:' + (x / shot.w * 100) + '%;top:' + (y / shot.h * 100) + '%;width:' + (w / shot.w * 100) + '%;height:' + (h_ / shot.h * 100) + '%;';
     const el = h('div', {
-      class: 'box',
+      // A box under 12 px hides its label, which would cover it.
+      class: 'box' + (w < 12 || h_ < 12 ? ' box-small' : ''),
       'data-cause-id': cause.id,
       'data-side': side,
-      title: cause.title,
+      'data-num': num ? String(num) : null,
+      title: (num ? num + '. ' : '') + cause.title,
       role: 'button',
       tabindex: '0',
       style
-    });
+    }, num ? h('span', { class: 'box-num', 'aria-hidden': 'true' }, String(num)) : null);
     el.addEventListener('click', () => activateCause(resultIdx, cause.id));
     el.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -213,14 +224,14 @@
       h('span', {}, 'Dynamic: ' + selectors.join(', ')));
   };
 
-  const pane = (label, side, shot, dynamic, causes, resultIdx) => {
+  const pane = (label, side, shot, dynamic, causes, resultIdx, nums) => {
     const hasDynamic = dynamic && (dynamic.baseline.length || dynamic.engine.length);
     // Built with h, which skips nulls: the native append would turn a null
     // (no dynamic regions, a cause without a box on this side) into a "null"
     // text node drawn over the screenshot (backlog B18).
     const overlays = h('div', { class: 'overlays' + (hasDynamic ? ' dynamic-shade' : '') },
       shot ? renderDynamicOverlay(dynamic, side) : null,
-      shot ? causes.map((c) => renderBox(c, side, c.boxes[side], shot, resultIdx)) : null);
+      shot ? causes.map((c) => renderBox(c, side, c.boxes[side], shot, resultIdx, nums.get(c.id))) : null);
     return h('div', { class: 'pane', tabindex: '0', 'aria-label': label + ' screenshot' },
       h('h3', {}, label),
       shot
@@ -255,9 +266,10 @@
     controller.setFraction(panes[1], frac);
   };
 
-  const renderCauseItem = (cause, resultIdx) => {
+  const renderCauseItem = (cause, resultIdx, num) => {
     const item = h('div', { class: 'cause-item cause-' + cause.tier, 'data-cause-id': cause.id, 'data-result-idx': String(resultIdx), role: 'button', tabindex: '0' },
       h('div', { class: 'cause-header' },
+        h('span', { class: 'cause-num', 'aria-label': 'cause ' + num }, String(num)),
         h('span', { class: 'tier tier-' + cause.tier }, cause.tier),
         h('strong', { class: 'cause-title' }, cause.title),
         chips(cause.kinds, 'kind')),
@@ -286,25 +298,26 @@
     return item;
   };
 
-  const renderCauses = (causes, resultIdx) => {
+  const renderCauses = (causes, resultIdx, nums) => {
     const report = causes.filter((c) => c.tier === 'report');
     const info = causes.filter((c) => c.tier === 'info');
     const children = [];
     if (report.length) {
       children.push(h('div', { class: 'cause-group cause-group-report' },
         h('h3', {}, 'Report causes (' + report.length + ')'),
-        ...report.map((c) => renderCauseItem(c, resultIdx))));
+        ...report.map((c) => renderCauseItem(c, resultIdx, nums.get(c.id)))));
     }
     if (info.length) {
       children.push(h('details', { class: 'cause-group cause-group-info' },
         h('summary', {}, 'Info causes (' + info.length + ')'),
-        ...info.map((c) => renderCauseItem(c, resultIdx))));
+        ...info.map((c) => renderCauseItem(c, resultIdx, nums.get(c.id)))));
     }
     return children.length ? h('div', { class: 'causes' }, children) : null;
   };
 
   const renderResultSection = (r, i) => {
     const s = r.stats;
+    const nums = causeNumbers(r.causes);
     const sec = h('section', { id: anchor(i), class: 'result', tabindex: '-1' },
       h('h2', { class: 'result-title' }, r.page.slug + ' · ' + r.baseline.engine + ' vs ' + r.engine.engine + ' · ' + hostLabel(r)),
       h('p', { class: 'muted' }, link(r.page.url), viewportText(r.viewport), ' · ', h('span', { class: 'status ' + r.status }, r.status),
@@ -312,13 +325,13 @@
         + ' · ' + s.report + ' report, ' + s.info + ' info · ' + s.ms + ' ms'),
       ...r.warnings.map((w) => h('p', { class: 'warn' }, w)),
       renderAudit(r),
-      renderCauses(r.causes, i),
+      renderCauses(r.causes, i, nums),
       renderIntent(r.intent));
     if (r.engine.engine === r.baseline.engine) {
-      sec.append(h('div', { class: 'viewer single' }, pane(r.baseline.engine + ' (one engine: nothing to compare)', 'baseline', r.shots && r.shots.baseline, r.dynamic, r.causes, i)));
+      sec.append(h('div', { class: 'viewer single' }, pane(r.baseline.engine + ' (one engine: nothing to compare)', 'baseline', r.shots && r.shots.baseline, r.dynamic, r.causes, i, nums)));
     } else {
-      const a = pane('baseline · ' + r.baseline.engine, 'baseline', r.shots && r.shots.baseline, r.dynamic, r.causes, i);
-      const b = pane(r.engine.engine, 'engine', r.shots && r.shots.engine, r.dynamic, r.causes, i);
+      const a = pane('baseline · ' + r.baseline.engine, 'baseline', r.shots && r.shots.baseline, r.dynamic, r.causes, i, nums);
+      const b = pane(r.engine.engine, 'engine', r.shots && r.shots.engine, r.dynamic, r.causes, i, nums);
       sec.append(h('div', { class: 'viewer' }, a, b));
       syncs.set(sec, syncPanes(a, b));
     }
@@ -428,7 +441,12 @@
     return best;
   };
   document.addEventListener('keydown', (e) => {
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) return;
+    // The shortcuts leave a focused control alone: a text field, a select
+    // (its type-ahead and Home/End), a scrolling pane (its End key), and any
+    // Ctrl, Meta or Alt combination (backlog B36). Shift is allowed.
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    if (t && t.nodeType === 1 && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable || t.closest('.pane'))) return;
     const secs = resultSections();
     if (!secs.length) return;
     let next = -1;

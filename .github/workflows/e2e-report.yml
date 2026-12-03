@@ -168,24 +168,36 @@ jobs:
           PY
       # Settle-public-surface-questions, task 7.3: the bot-wall rule rejects
       # the challenge page on every host, and the comment lists it in Not
-      # checked. Its results say `failed` ("capture failed") until backlog B29
-      # makes them `unreachable`, so either is accepted; compared is not.
+      # checked. Its results say `unreachable` ("page could not be loaded")
+      # with the reason the capture gives (backlog B29, v0.3.0-rc.2). A run
+      # without a tag (a pull request) tests the newest published binary,
+      # which can predate B29 and say `failed` ("capture failed"): that run
+      # accepts either; a tagged run (the release) requires `unreachable`.
       - name: Every OS rejected bot-wall.html, and the comment says so
         shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          grep -E '^\| [^|]+ \| 127\.0\.0\.1-8099-bot-wall\.html \| (capture failed|page could not be loaded)' merged/comment.md
+          if [ -n "$TAG" ]; then reason='page could not be loaded'; else reason='(capture failed|page could not be loaded)'; fi
+          grep -E "^\| [^|]+ \| 127\.0\.0\.1-8099-bot-wall\.html \| $reason" merged/comment.md
           python3 - merged/summary.json <<'PY'
-          import json, sys
+          import json, os, sys
+          strict = bool(os.environ.get("TAG"))
           results = json.load(open(sys.argv[1]))["results"]
           bad = 0
           for os_ in ("linux", "windows", "darwin"):
-              statuses = sorted({r["status"] for r in results
-                                 if r["host"]["os"] == os_ and r["page"]["url"].endswith("/bot-wall.html")})
-              if statuses and set(statuses) <= {"failed", "unreachable"}:
-                  print(f"{os_}: bot-wall.html not compared ({', '.join(statuses)})")
+              mine = [r for r in results
+                      if r["host"]["os"] == os_ and r["page"]["url"].endswith("/bot-wall.html")]
+              statuses = sorted({r["status"] for r in mine})
+              walled = all(any("a bot wall or an error page" in w for w in r.get("warnings", [])) for r in mine)
+              if statuses == ["unreachable"] and walled:
+                  print(f"{os_}: bot-wall.html unreachable, a bot wall")
                   continue
-              print(f"::error::{os_}: bot-wall.html is {', '.join(statuses) or 'missing'}; want it rejected as a bot wall")
+              if not strict and statuses == ["failed"]:
+                  print(f"{os_}: bot-wall.html not compared (failed: a binary from before backlog B29)")
+                  continue
+              print(f"::error::{os_}: bot-wall.html is {', '.join(statuses) or 'missing'}; want unreachable with the bot-wall reason")
               bad += 1
           sys.exit(1 if bad else 0)
           PY

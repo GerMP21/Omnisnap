@@ -77,6 +77,21 @@ func TestConsequences(t *testing.T) {
 	}
 }
 
+// structural is for non-inline elements, the element itself as well as a
+// children-moved parent's children (backlog B34): an inline span that moves
+// 20 px is not a structural change, a block that moves 20 px is.
+func TestStructuralSkipsInlineElement(t *testing.T) {
+	span := causeNode(1, [4]float64{0, 0, 100, 20}, func(n *schema.Node) { n.T, n.D = "span", "inline" })
+	div := causeNode(2, [4]float64{0, 0, 100, 20}, nil)
+	moved := &layoutdiff.Delta{DY: 20}
+	if got := consequences(layoutdiff.Cause{Side: "A", Node: span, Other: span, D: moved}, Context{VWA: 1280, VWB: 1280}); slices.Contains(got, "structural") {
+		t.Errorf("inline span moved 20 px: consequences = %v, want no structural", got)
+	}
+	if got := consequences(layoutdiff.Cause{Side: "A", Node: div, Other: div, D: moved}, Context{VWA: 1280, VWB: 1280}); !slices.Contains(got, "structural") {
+		t.Errorf("block div moved 20 px: consequences = %v, want structural", got)
+	}
+}
+
 // The hard set is always Report with weight 3; a KB-expected soft consequence
 // is Info and down-weighted.
 func TestConsequenceTiers(t *testing.T) {
@@ -189,5 +204,16 @@ func TestLineHeightOnMediaDemotion(t *testing.T) {
 	}
 	if a := tierOf(media("img"), nil, []string{"appearance", "clipped"}, "lh", ctx); a.Tier != schema.TierReport {
 		t.Errorf("appearance+clipped: tier %v; want report", a.Tier)
+	}
+	// The same shape drawn in another colour is the engine's drawing, not
+	// what was loaded or when (backlog B28): it stays in Report.
+	img := media("img")
+	recolored := ctx
+	recolored.Recolored = map[int]bool{img.Node.UID: true}
+	if a := tierOf(img, nil, []string{"appearance"}, "lh", recolored); a.Tier != schema.TierReport {
+		t.Errorf("recoloured img: tier %v; want report", a.Tier)
+	}
+	if a := tierOf(img, nil, []string{"appearance"}, "lh", ctx); a.Tier != schema.TierInfo {
+		t.Errorf("img not recoloured: tier %v; want info", a.Tier)
 	}
 }

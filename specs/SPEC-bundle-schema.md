@@ -121,7 +121,7 @@ Each engine in `host.json` has its own `profile`: `warm` when its browser ran fr
 }
 ```
 
-`status`: `ok` | `diverged` (engines rendered different page states) | `failed` (capture missing) | `unreachable`. `host` is **per result** (PRD 1.1.0) so `merge` can combine machines.
+`status`: `ok` | `diverged` (engines rendered different page states) | `failed` (the baseline or this engine's capture is missing while the page loaded) | `unreachable` (the capture marked the page unreachable in `<slug>/failed.json`: the baseline timed out, could not load the page, or showed a bot wall; the reason is the result's warning). The page's `page-done` progress event carries the same status. `host` is **per result** (PRD 1.1.0) so `merge` can combine machines.
 
 Also part of v1 (added 2026-11-17 for the consumers' needs, Task 8):
 

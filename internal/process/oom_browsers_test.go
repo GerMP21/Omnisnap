@@ -112,22 +112,50 @@ func TestOOMScoreOnRealBrowsers(t *testing.T) {
 	if err := ApplyOOMScore(); err != nil {
 		t.Fatalf("ApplyOOMScore: %v", err)
 	}
-	checked := 0
-	liveHandles.Range(func(k, _ any) bool {
-		h := k.(*Handle)
-		for _, pid := range append([]int{h.PID()}, descendants(t, h.PID())...) {
-			got, ok := readScore(pid)
-			if !ok {
-				continue // exited since the scan
+	// A process below the maximum is re-applied and read again 200 ms later
+	// before the test fails (backlog B30): a fork after the scan inherits the
+	// score or is caught by the second scan, so only a process whose score is
+	// lowered again, by the browser or something else, fails. The failure
+	// says who it is, so a CI run names the writer.
+	type low struct {
+		pid, root, first int
+	}
+	scan := func() (checked int, lows []low) {
+		liveHandles.Range(func(k, _ any) bool {
+			h := k.(*Handle)
+			for _, pid := range append([]int{h.PID()}, descendants(t, h.PID())...) {
+				got, ok := readScore(pid)
+				if !ok {
+					continue // exited since the scan
+				}
+				checked++
+				if got != oomScoreMax {
+					lows = append(lows, low{pid: pid, root: h.PID(), first: got})
+				}
 			}
-			checked++
-			if got != oomScoreMax {
-				t.Errorf("%s (pid %d, tree of %s): oom_score_adj %d; want %d", comm(pid), pid, comm(h.PID()), got, oomScoreMax)
-			}
+			return true
+		})
+		return checked, lows
+	}
+	checked, lows := scan()
+	if len(lows) > 0 {
+		for _, l := range lows {
+			t.Logf("%s (pid %d, tree of %s): oom_score_adj %d after the first apply; re-applying", comm(l.pid), l.pid, comm(l.root), l.first)
 		}
-		return true
-	})
-	t.Logf("%s open: %d processes checked", strings.Join(opened, ", "), checked)
+		if err := ApplyOOMScore(); err != nil {
+			t.Fatalf("ApplyOOMScore again: %v", err)
+		}
+		time.Sleep(200 * time.Millisecond)
+		for _, l := range lows {
+			got, ok := readScore(l.pid)
+			if !ok || got == oomScoreMax {
+				continue
+			}
+			t.Errorf("%s (pid %d, parent %s, tree of %s): oom_score_adj %d, then %d after re-applying; want %d\n  cmdline: %s\n  status: %s",
+				comm(l.pid), l.pid, comm(parent(l.pid)), comm(l.root), l.first, got, oomScoreMax, cmdline(l.pid), procStatus(l.pid))
+		}
+	}
+	t.Logf("%s open: %d processes checked, %d below %d at the first read", strings.Join(opened, ", "), checked, len(lows), oomScoreMax)
 	if got := oomScore(t, os.Getpid()); got != orig {
 		t.Errorf("the test process: %d; want %d", got, orig)
 	}
@@ -160,4 +188,38 @@ func readScore(pid int) (int, bool) {
 func comm(pid int) string {
 	b, _ := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/comm")
 	return strings.TrimSpace(string(b))
+}
+
+func parent(pid int) int {
+	for _, l := range strings.Split(procStatus(pid), "; ") {
+		if v, ok := strings.CutPrefix(l, "PPid:"); ok {
+			n, _ := strconv.Atoi(strings.TrimSpace(v))
+			return n
+		}
+	}
+	return 0
+}
+
+// cmdline is the process's command line, cut to 300 bytes.
+func cmdline(pid int) string {
+	b, _ := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/cmdline")
+	s := strings.TrimSpace(strings.ReplaceAll(string(b), "\x00", " "))
+	if len(s) > 300 {
+		s = s[:300] + "…"
+	}
+	return s
+}
+
+// procStatus is the lines of /proc/<pid>/status that say who a process is.
+func procStatus(pid int) string {
+	b, _ := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/status")
+	var keep []string
+	for _, l := range strings.Split(string(b), "\n") {
+		for _, k := range []string{"Name:", "PPid:", "Uid:", "CapEff:"} {
+			if strings.HasPrefix(l, k) {
+				keep = append(keep, strings.Join(strings.Fields(l), " "))
+			}
+		}
+	}
+	return strings.Join(keep, "; ")
 }

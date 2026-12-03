@@ -58,6 +58,9 @@ type Plan struct {
 	// NoProbes skips the causal probes ("probes": false).
 	NoProbes bool
 
+	// AfterLoad runs in every capture once its page has loaded (Options).
+	AfterLoad func()
+
 	// Lost carries the engines lost to crashes from page to page (crash.go).
 	// Nil: RunPage keeps them for one page only.
 	Lost *Lost
@@ -242,6 +245,6 @@ func captureOne(ctx context.Context, p Plan, page schema.PageRef, e Engine, run 
 	defer func() { _ = s.Close(context.WithoutCancel(ctx)) }()
 	return Page(ctx, s, Options{
 		Out: p.Out, Slug: page.Slug, URL: page.URL, Engine: e.ID, Version: e.Version, Run: run,
-		Viewport: p.Viewport, Timeouts: p.Timeouts, NoProbes: p.NoProbes,
+		Viewport: p.Viewport, Timeouts: p.Timeouts, NoProbes: p.NoProbes, AfterLoad: p.AfterLoad,
 	})
 }

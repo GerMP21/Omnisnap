@@ -8,13 +8,13 @@
 omnisnap merge <bundle-dir>... -o <merged-dir> [--rename-hosts]
 ```
 
-[`Merge`](https://github.com/GerMP21/Omnisnap/blob/main/internal/merge/merge.go) is a pure function over the input summaries that returns the merged summary and a copy plan; [`Apply`](https://github.com/GerMP21/Omnisnap/blob/main/internal/merge/merge.go) writes them.
+[`Merge`](https://github.com/GerMP21/Omnisnap/blob/main/internal/merge/merge.go) is a pure function over the input summaries that returns the merged summary and a copy plan (it leaves its inputs unchanged: each result's `shots` is copied before its paths are rewritten); [`Apply`](https://github.com/GerMP21/Omnisnap/blob/main/internal/merge/merge.go) writes them, and refuses, before writing anything, a plan with two copies to one destination (backlog B33). `Merge` first sorts its inputs by host id and then directory, so every later step sees one order whatever order the command line gave (backlog B32).
 
 1. **Same job.** Every input must have run the same job (engines may differ by host); otherwise an error names both bundles and says their jobs differ, without naming the field. Different schema major versions are an error.
-2. **Host ids.** Each input is one machine, identified by its host id (`machine.id`, which `--host-id` or the job's `hostId` sets), or `<os>-<arch>` when there is none ([`hostID`](https://github.com/GerMP21/Omnisnap/blob/main/internal/merge/merge.go)). Two inputs from the same host id are an error unless `--rename-hosts`, which names the second `<id>-2`, the third `<id>-3`, and so on. `canonicalJob` leaves the engines, the output and `hostId` out of the job comparison, and the merged job has no `hostId`.
+2. **Host ids.** Each input is one machine, identified by its host id (`machine.id`, which `--host-id` or the job's `hostId` sets), or `<os>-<arch>` when there is none ([`hostID`](https://github.com/GerMP21/Omnisnap/blob/main/internal/merge/merge.go)). Two inputs from the same host id are an error unless `--rename-hosts`: the first keeps the id, and each repeat gets the smallest `<id>-N` (N ≥ 2) that is neither an input's own id nor one already given, so `a`, `a`, `a-2` become `a`, `a-3`, `a-2` (backlog B33). `canonicalJob` leaves the engines, the output and `hostId` out of the job comparison, and the merged job has no `hostId`.
 3. **Results are concatenated, never cross-host diffed.** Each host keeps its own baseline: a Chrome-on-Linux versus Safari-on-macOS comparison would mostly report OS font differences.
 4. **Files.** The page directories the results reference are copied whole (captures, screenshots, probes and findings stay together), hard-linked when on the same file system, under `<merged>/<host-id>/<slug>/`; the paths in the merged summary are rewritten.
-5. **Deterministic.** Results sorted by page, host and engine; hosts by id; the newest input timestamp as `generated`. The same inputs, in the same order, give a byte-identical `summary.json`: the schema, the tool and the job (with its engines and output) come from the first input, so a different order can change them (backlog B32).
+5. **Deterministic.** Results sorted by page, host and engine; hosts by id; the newest input timestamp as `generated`. The same inputs, in any order, give a byte-identical `summary.json`. The merged job is the inputs' common job with the union of their engines, in the order first seen over the sorted inputs, and the merge's `-o` as its `output`; the `tool` is the input tool with the highest version (`compareVersions`: numeric parts, then a release after its prereleases, then the prerelease parts, then the whole string) and `schema` the highest schema id (owner, 2026-12-02; backlog B32).
 
 The output is a valid bundle, so the [Viewer](Viewer) shows it with a host selector.
 
@@ -36,13 +36,8 @@ The comment starts with the marker `<!-- omnisnap-report -->` ([`comment.go`](ht
 
 ## Tests
 
-- [`merge_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/merge/merge_test.go): three hosts, order independence, the conflicts, two Linux machines told apart by their host ids (`TestMergeTwoLinuxMachinesByHostID`), bundles at two viewports giving one page per viewport with each result's viewport kept, and a one-viewport bundle conflicting with them (`TestMergeTwoViewports`), `Apply` writing files and the summary. The bundles are built in the test.
+- [`merge_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/merge/merge_test.go): three hosts, order independence over inputs with different engines, outputs and tool versions in four orders (`TestMergeOrderIndependent`), the version order (`TestCompareVersions`), the conflicts, renamed ids that skip the inputs' own (`TestRenameHostsReservesInputIDs`), `Apply` refusing a duplicate destination (`TestApplyRefusesADuplicateDestination`), two Linux machines told apart by their host ids (`TestMergeTwoLinuxMachinesByHostID`), bundles at two viewports giving one page per viewport with each result's viewport kept, and a one-viewport bundle conflicting with them (`TestMergeTwoViewports`), `Apply` writing files and the summary. The bundles are built in the test.
 - [`comment_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/comment_test.go): the rendering (one issue across two browsers, listed once; two causes inside one component, two rows, `TestRenderCommentTwoCausesInOneComponent`), the clean, not-checked, diverged and empty cases, two viewports (`TestRenderCommentTwoViewports`), `describeDelta`, truncation, flags before or after the bundle.
-
-## Where the code differs from the spec
-
-- **Merge depends on input order** (backlog B32). The spec promises byte-identical output "for the same inputs in any order". `Merge` takes the schema, the tool and the job (with its engines and output) from the first input, so inputs that differ in those give a different `summary.json` in a different order. `TestMergeOrderIndependent` does not cover it: its inputs share one job and one tool.
-- **`--rename-hosts` can collide** (backlog B33). A renamed id is not recorded as used, so inputs with host ids `a`, `a` and `a-2` give two hosts named `a-2`, whose files overwrite each other. The spec lists host id collisions among the unit tests.
 
 ## Spec
 

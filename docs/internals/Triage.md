@@ -21,7 +21,7 @@ For every cause, in this order:
 | K2 | `pitch-normal` | `line-height: normal`, pitch from font metrics | yes | an explicit line-height |
 | K4 | `text-advance` | a `width` cause, same font and line count, own-text width ratio in (0.95, 1.05), and the text's change accounts for the box's (at most Δtext + 2 px); table cells exempt | yes | none, unless it wraps, clips or overflows |
 | K5 | `long-token` | a wrap difference on an unbreakable token (a URL, or 25+ characters without a space) | no | `overflow-wrap: anywhere` or `<wbr>` |
-| K8 | `form-control-size` | a native form control (`input`, `select`, `textarea`, `button`) whose width or height differs; SPEC-triage adds "no explicit size", which the rule does not check (backlog B35) | yes | an explicit control size and `box-sizing` |
+| K8 | `form-control-size` | a native form control (`input`, `select`, `textarea`, `button`) whose width or height differs (engine defaults for padding, border and size; the capture does not record whether a size is explicit) | yes | an explicit control size and `box-sizing` |
 
 An **expected** entry explains the difference away (Info, unless a hard consequence). K5 is not expected: it names the cause and its fix but does not demote it. K4's box-change bound was found by mutation testing: without it, a shrunken paragraph was explained away as text advance ([`TestK4Bound`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kb_test.go)).
 
@@ -42,7 +42,7 @@ The entries were Go code until align-specs-with-code moved them to data. The mat
 | `truncation` | truncated (ellipsis, line clamp) in one engine only |
 | `line-count` | the text wraps onto a different number of lines |
 | `interactive-moved` | an interactive, non-inline element (or a child of a `children-moved` parent) moved by 4 px or more |
-| `structural` | `columns`, or a baseline element whose size or position changes by at least `max(8 px, 10%)` of its width (x, width) or height (y, height), inline or not (SPEC-triage says non-inline: backlog B34); for a `children-moved` parent, a non-inline child that moves that much |
+| `structural` | `columns`, or a baseline element whose size or position changes by at least `max(8 px, 10%)` of its width (x, width) or height (y, height), when it is not `display: inline` (backlog B34); for a `children-moved` parent, a non-inline child that moves that much |
 | `intent-broken` | an `intent-*` kind |
 | `content-moved` | `text-shifted` |
 | `appearance` | an `appearance` kind |
@@ -55,7 +55,7 @@ The entries were Go code until align-specs-with-code moved them to data. The mat
 
 1. a hard consequence → **Report** (never demoted);
 2. an expected KB entry → **Info**;
-3. **line-box metrics on a media box** → Info: the only kind and only consequence are `appearance`, the element is `img`, `svg`, `video`, `canvas`, `picture` or `iframe`, and the `lh` probe removes the difference. Blink and Firefox lay out the strut around an inline image differently; nothing visible changes. On the 457-site crawl this class was 4,414 of 6,142 Report causes (72%), and demoting it took the rules from 13.4 to 3.8 Report causes per clean page;
+3. **a media box drawn differently** → Info: the only kind and only consequence are `appearance`, the element is `img`, `svg`, `video`, `canvas`, `picture` or `iframe`, and the mechanism is `lh`, unless the pipeline marked it **recoloured** (`Options.Recolored`, from [`appearance.Recolored`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/ink.go): the same shape in another colour, backlog B28). An appearance cause has no geometry difference, so its mechanism is always `lh`; on live pages these causes are mostly a lazy image's placeholder, rotating content or an overlay, not the strut around an inline image the rule was first named for. On the 457-site crawl this class was 4,414 of 6,142 Report causes (72%), and demoting it took the rules from 13.4 to 3.8 Report causes per clean page; the recoloured clause moved 70 of the crawl's 4,413 such causes (24 of 457 clean pages; 3.48 to 3.64 Report causes per clean page), mostly icons under an overlay or a fade caught mid-way in one engine;
 4. **deliberate hiding** → Info: the only consequence is `overflow`, and a `hidden`/`clip` box has content pushed a whole viewport beyond it (image replacement: `text-indent: 100%`, `-9999px`);
 5. any other consequence → **Report**;
 6. no consequence → **Info**.
@@ -91,15 +91,10 @@ The summary carries a compact form (the perception score, the ink agreement); `f
 - [`TestGoldenTriageParity`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/golden_test.go): the spike's tiers and explanations on the golden captures.
 - [`kb_data_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kb_data_test.go): the shipped entries load in order (`TestKnowledgeBaseLoads`), each malformed entry is rejected (`TestKnowledgeBaseRejects`), and `TestKBDataParity` against the replaced matcher; [`kb_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kb_test.go): `TestK4Bound`.
 - [`group_sig_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/group_sig_test.go): two siblings whose class holds a non-breaking space get one signature that names one class. [`instances_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/instances_test.go): four elements, three sharing one selector, give `count` 4 and two instances; the cap of 50 counts distinct selectors.
-- [`consequences_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/consequences_test.go): consequences, tiers, the image-replacement demotion, the line-height-on-media demotion.
+- [`consequences_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/consequences_test.go): consequences, tiers, an inline element gets no `structural` (`TestStructuralSkipsInlineElement`), the image-replacement demotion, the media demotion and its recoloured exception.
 - [`model_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/model_test.go): `TestModelParity` (the same probabilities as LightGBM on [`testdata/model/parity.json`](https://github.com/GerMP21/Omnisnap/blob/main/testdata/model/parity.json)), the metadata's feature names, a model with different features refused.
 - [`features_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/features_test.go): the feature vector matches the spike's. [`novelty_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/novelty_test.go): stable fingerprints, a bad table, the shipped table.
 - The planted gates on the golden captures: [Ground truth and the model](Ground-Truth-and-the-Model).
-
-## Where the code differs from the spec
-
-- **`structural` counts inline elements** (backlog B34). The spec's consequence list gives `structural` as "non-inline". In [`consequences.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/consequences.go) only the children of a `children-moved` parent skip inline elements; the element's own check does not.
-- **K8 does not check for an explicit size** (backlog B35). The spec's KB table says "native control, no explicit size". The `form-control-size` rule ([`kbrules.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kbrules.go)) matches any native control whose width or height differs.
 
 ## Spec
 

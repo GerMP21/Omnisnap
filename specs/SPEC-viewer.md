@@ -12,15 +12,15 @@ One self-contained `report.html` in the bundle that a developer opens from disk 
 - **Summary table:** pages × engines with status (ok / diverged / failed / unreachable), Report and Info counts, match rate, warnings.
 - **Per page and pair:**
   - two panes, baseline and engine, synced proportional scrolling;
-  - boxes on both screenshots for every cause (and its other instances), numbered; clicking a cause highlights and scrolls both panes to it;
-  - Report causes listed first: title, ×count, consequence chips, selector, delta in px, the KB explanation and fix, the evidence (mechanism and its verified fix, which engine is odd, perception events, ink vs noise floor, intent relations), the score;
+  - a box on each screenshot where the cause's own element has one, numbered: the number is the cause's place in the list (Report first, then Info) and shows on the box and in the cause's header; a box under 12 px hides its label; clicking a cause or a box highlights it and scrolls both panes to it;
+  - Report causes listed first: number, title, ×count (with the selectors of the other instances), consequence chips, selector, delta in px, the KB explanation and fix, the evidence (mechanism, consensus, perception, ink, intent relations), the score;
   - Info causes collapsed;
   - dynamic regions shaded (hatched) on both panes; warnings shown above the panes (different page states, page changed during capture, blocked hosts, fonts);
   - intent violations listed with the engines that keep the relation.
 - **M0** (no diff yet): the same panes without findings, plus `dom-audit` findings.
 - **Merged bundles** (`SPEC-merge.md`): a host selector; results grouped by host.
 - **No network:** no external scripts, fonts or stylesheets; works from `file://`; no tracking.
-- **Theming and accessibility:** light and dark follow `prefers-color-scheme`, and a toggle overrides it, kept in `localStorage`; keyboard navigation: `j` and `k` move to the next and previous result, Home and End to the first and last, and Enter or Space activates a focused cause (`app.js`; there are no arrow-key handlers); boxes have text equivalents in the list; contrast AA.
+- **Theming and accessibility:** light and dark follow `prefers-color-scheme`, and a toggle overrides it, kept in `localStorage`; keyboard navigation: `j` and `k` move to the next and previous result, Home and End to the first and last, and Enter or Space activates a focused cause or box (`app.js`; there are no arrow-key handlers); the shortcuts leave a focused text field, select or screenshot pane alone, and ignore Ctrl, Meta and Alt combinations; boxes have text equivalents in the list; contrast AA.
 
 ## Commands
 

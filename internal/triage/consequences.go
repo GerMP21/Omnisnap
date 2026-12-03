@@ -161,7 +161,9 @@ func consequences(c layoutdiff.Cause, ctx Context) []string {
 	big := func(delta, size float64) bool {
 		return math.Abs(delta) >= math.Max(8, 0.1*size)
 	}
-	if a != nil && (big(d.DW, a.N.B[2]) || big(d.DH, a.N.B[3]) || big(d.DX, a.N.B[2]) || big(d.DY, a.N.B[3])) {
+	// structural is for non-inline elements (SPEC-triage §2), the element
+	// itself as well as a children-moved parent's children (backlog B34).
+	if a != nil && a.N.D != "inline" && (big(d.DW, a.N.B[2]) || big(d.DH, a.N.B[3]) || big(d.DX, a.N.B[2]) || big(d.DY, a.N.B[3])) {
 		add("structural")
 	}
 	if a != nil && contains(kinds, "children-moved") {
