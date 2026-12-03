@@ -138,7 +138,7 @@ func TestModelVersion(t *testing.T) {
 	if got := ModelVersion(); got != want {
 		t.Errorf("ModelVersion() = %q; want %q", got, want)
 	}
-	if !strings.HasPrefix(ModelVersion(), "trained 2026-11-19, 82 features, gbdt.json sha256 ") {
-		t.Errorf("ModelVersion() = %q; the shipped model is trained 2026-11-19 with 82 features", ModelVersion())
+	if !strings.HasPrefix(ModelVersion(), "trained 2026-12-03, 82 features, gbdt.json sha256 ") {
+		t.Errorf("ModelVersion() = %q; the shipped model is trained 2026-12-03 with 82 features", ModelVersion())
 	}
 }

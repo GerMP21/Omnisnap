@@ -25,7 +25,7 @@ It finds the installed browsers, captures every engine, compares them, writes th
 | `omnisnap install firefox [--channel release\|esr] [--version V]` / `omnisnap uninstall firefox [--channel release\|esr]` | opt-in download (`install`): `--version` pins a Firefox version instead of the channel's latest. `uninstall` checks `--channel` and otherwise ignores it, since it removes every cached build (`internal/cli/install.go`) | M0 |
 | `omnisnap warm <browser>` | build a warmed template profile (`branded`) | M1 |
 | `omnisnap check-fonts` | font-parity pre-flight | M0 |
-| `omnisnap version` | three lines: `omnisnap <tag>`; `schemas: capture/1 config/1 findings/1 host/1 job/1 progress/1 summary/1`; `model: trained 2026-11-19, 82 features, gbdt.json sha256 <12 hex>`. The first line never changes shape, since scripts and `tools/release` read it | M0 |
+| `omnisnap version` | three lines: `omnisnap <tag>`; `schemas: capture/1 config/1 findings/1 host/1 job/1 progress/1 summary/1`; `model: trained 2026-12-03, 82 features, gbdt.json sha256 <12 hex>`. The first line never changes shape, since scripts and `tools/release` read it | M0 |
 
 Every command answers `--help` or `-h`, anywhere among its arguments, with its own usage on stdout and exit 0, before anything else runs (no leftover sweep, no discovery). `omnisnap help`, `omnisnap --help` and a URL with `--help` print the top-level usage, which lists every command and every flag.
 

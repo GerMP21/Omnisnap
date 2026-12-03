@@ -182,10 +182,10 @@ func ModelVersion() string {
 // set the tier, and does not when it has not.
 //
 // Zero means no switch: the score ranks the findings, and the rules keep the
-// tier. The corpus gate of 2026-11-19 did not approve the switch (the model
-// reaches 62% recall on the planted suite where the rules reach 100%, and at
-// equal recall on the corpus it is no quieter than the rules), so the shipped
-// metadata carries no "tier_tau".
+// tier. No gate has approved the switch, so the shipped metadata carries no
+// "tier_tau". The model retrained on 2026-12-03 (backlog B31) is far quieter
+// than the rules at their recall on the corpus, but reaches 21/24 on the
+// planted suite there, under success criterion 5's 90%.
 func ShippedTierTau() float64 {
 	var meta struct {
 		TierTau *float64 `json:"tier_tau"`

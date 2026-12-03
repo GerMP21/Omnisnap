@@ -178,7 +178,7 @@
     - `align-triage-and-viewer-with-specs`: an inline element's own move or resize no longer gets the `structural` consequence; the report numbers each cause on its boxes and in its list; `j`, `k`, Home and End leave a focused select, a screenshot pane and Ctrl, Meta or Alt combinations alone.
     - `reapply-oom-score`: on Linux the browsers' out-of-memory score is re-applied after each page loads, not only when a tab opens.
     - `keep-image-swaps-in-report`: an image, SVG, canvas or filter that one engine draws as the same shape in another colour stays in Report; it was Info on a live run. A media element whose picture differs in shape (a lazy image's placeholder, rotating content) stays Info.
-    - `retrain-model-on-fixed-labels`: a line only if the owner replaces `assets/model/gbdt.json`.
+    - `retrain-model-on-fixed-labels` (the owner replaced the model, 2026-12-03): the ranking model is retrained on the corrected lab labels (trained 2026-12-03); the order of causes within a tier changes, the tiers do not.
 
     Nothing is **BREAKING**: `summary/1` and `findings/1` only reword `instances`' description, an rc.1 bundle still validates, and `unreachable` was always a documented status.
 

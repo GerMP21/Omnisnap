@@ -1358,7 +1358,7 @@ pick it after the user's own processes, not before them.
 
 ## B31: Retrain the ranking model on the corrected lab labels
 
-**Status:** in progress in OpenSpec change [`retrain-model-on-fixed-labels`](../openspec/changes/retrain-model-on-fixed-labels/tasks.md), for `v0.3.0-rc.2` (owner, 2026-12-02: measure first; the owner decides whether `assets/model/gbdt.json` is replaced). The owner decided to retrain (`fix-lab-labels` task 3.2, design Open Question 2). Not in `v0.3.0-rc.1`.
+**Status:** in progress in OpenSpec change [`retrain-model-on-fixed-labels`](../openspec/changes/retrain-model-on-fixed-labels/tasks.md), for `v0.3.0-rc.2` (owner, 2026-12-02: measure first; 2026-12-03, from the numbers below: "The new model is better, switch it", so `assets/model` carries the model trained 2026-12-03). The owner decided to retrain (`fix-lab-labels` task 3.2, design Open Question 2). Not in `v0.3.0-rc.1`.
 
 ### Problem
 
@@ -1409,7 +1409,8 @@ causes on 457 clean pages. Both models on the same rows, folds by site:
 No control page leaks for either model. The candidate meets criterion 2 at
 its 90% threshold (23/24) but not at the rules' recall (21/24). The model
 only ranks (no `tier_tau`), so shipping it changes the order of causes
-within a tier, not which are reported. Criterion 3 is the owner's call.
+within a tier, not which are reported. Criterion 3: the owner replaced the
+shipped model with the candidate on 2026-12-03, for `v0.3.0-rc.2`.
 
 ## B32: `omnisnap merge` takes the tool and the job from its first input, so the result depends on input order
 
