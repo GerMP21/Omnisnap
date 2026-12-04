@@ -37,7 +37,7 @@ func TestAfterLoadRunsAfterNavigateBeforeExtract(t *testing.T) {
 		return -1
 	}
 	nav, after, stab, ext := at("navigate"), at("after-load"), at("stabilize"), at("extract")
-	if calls != 1 || nav < 0 || !(nav < after && after < stab && stab < ext) {
+	if calls != 1 || nav < 0 || nav >= after || after >= stab || stab >= ext {
 		t.Errorf("AfterLoad ran %d times; calls %v; want once, after navigate and before stabilize and extract", calls, f.calls)
 	}
 }
