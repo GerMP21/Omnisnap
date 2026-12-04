@@ -696,9 +696,9 @@ browser on a network share listed in `PATH` is never found.
   cannot block it (OpenSpec change `harden-install`, task 4.1 and design
   decision 4).
 
-## B15: Lab labels key shadow-tree causes by their host's selector
+## ~~B15: Lab labels key shadow-tree causes by their host's selector~~
 
-**Status:** in progress. Success criterion 1 (lab labels key shadow-tree causes by node identity) is done in OpenSpec change [`fix-lab-labels`](../openspec/changes/fix-lab-labels/tasks.md) (group 2) and shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). Criterion 2, deduplicating the shipped output inside one shadow tree, is in progress in OpenSpec change [`dedupe-shadow-tree-output`](../openspec/changes/dedupe-shadow-tree-output/tasks.md), for `v0.3.0-rc.2` (owner, 2026-12-02: kept in B15, not split; two causes inside one component stay two rows in the PR comment). Found in the release review before `v0.2.0-rc.1`.
+**Status:** done. Criterion 2 shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980), OpenSpec change [`dedupe-shadow-tree-output`](../openspec/changes/dedupe-shadow-tree-output/tasks.md). Before: in progress. Success criterion 1 (lab labels key shadow-tree causes by node identity) is done in OpenSpec change [`fix-lab-labels`](../openspec/changes/fix-lab-labels/tasks.md) (group 2) and shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). Criterion 2, deduplicating the shipped output inside one shadow tree, is in progress in OpenSpec change [`dedupe-shadow-tree-output`](../openspec/changes/dedupe-shadow-tree-output/tasks.md), for `v0.3.0-rc.2` (owner, 2026-12-02: kept in B15, not split; two causes inside one component stay two rows in the PR comment). Found in the release review before `v0.2.0-rc.1`.
 
 ### Problem
 
@@ -1228,9 +1228,9 @@ failing.
 
 ---
 
-## B28: A live run demotes a real image swap to Info
+## ~~B28: A live run demotes a real image swap to Info~~
 
-**Status:** in progress in OpenSpec change [`keep-image-swaps-in-report`](../openspec/changes/keep-image-swaps-in-report/tasks.md), for `v0.3.0-rc.2` (owner, 2026-12-02: B28 to B37 before the stable). Proposed 2026-11-29 (found by `align-specs-with-code` task 4.6's live planted run; History ZANZIBAR-121).
+**Status:** done in OpenSpec change [`keep-image-swaps-in-report`](../openspec/changes/keep-image-swaps-in-report/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: B28 to B37 before the stable). Proposed 2026-11-29 (found by `align-specs-with-code` task 4.6's live planted run; History ZANZIBAR-121).
 
 ### Problem
 
@@ -1261,9 +1261,9 @@ The new `appearance-background-swap` (a `div`, not a media tag) is Report.
 
 ---
 
-## B29: An unreachable page is reported as `failed`, never `unreachable`
+## ~~B29: An unreachable page is reported as `failed`, never `unreachable`~~
 
-**Status:** in progress in OpenSpec change [`report-unreachable-pages`](../openspec/changes/report-unreachable-pages/tasks.md), for `v0.3.0-rc.2` (owner, 2026-12-02: the code changes, not the schema). Proposed 2026-11-29 (History ZANZIBAR-122).
+**Status:** done in OpenSpec change [`report-unreachable-pages`](../openspec/changes/report-unreachable-pages/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: the code changes, not the schema). Proposed 2026-11-29 (History ZANZIBAR-122).
 
 ### Problem
 
@@ -1303,7 +1303,7 @@ behaviour itself is right.
 
 ## B30: A Firefox content process sometimes keeps `oom_score_adj` 0 after the re-apply
 
-**Status:** in progress in OpenSpec change [`reapply-oom-score`](../openspec/changes/reapply-oom-score/tasks.md), for `v0.3.0-rc.2` (owner, 2026-12-02). Local probes did not reproduce it: with Firefox 161 the Linux priority writer never logged and no process went below 1000. The change re-applies the score after each page loads and makes CI name the writer; it is done when 20 CI runs pass (its task 4.2). Proposed 2026-12-02.
+**Status:** in progress in OpenSpec change [`reapply-oom-score`](../openspec/changes/reapply-oom-score/tasks.md): the fix shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980), and the item is done when that change's task 4.2 (20 CI runs) is recorded (owner, 2026-12-02). Local probes did not reproduce it: with Firefox 161 the Linux priority writer never logged and no process went below 1000. The change re-applies the score after each page loads and makes CI name the writer; it is done when 20 CI runs pass (its task 4.2). Proposed 2026-12-02.
 
 ### Problem
 
@@ -1356,9 +1356,9 @@ pick it after the user's own processes, not before them.
 
 ---
 
-## B31: Retrain the ranking model on the corrected lab labels
+## ~~B31: Retrain the ranking model on the corrected lab labels~~
 
-**Status:** in progress in OpenSpec change [`retrain-model-on-fixed-labels`](../openspec/changes/retrain-model-on-fixed-labels/tasks.md), for `v0.3.0-rc.2` (owner, 2026-12-02: measure first; 2026-12-03, from the numbers below: "The new model is better, switch it", so `assets/model` carries the model trained 2026-12-03). The owner decided to retrain (`fix-lab-labels` task 3.2, design Open Question 2). Not in `v0.3.0-rc.1`.
+**Status:** done in OpenSpec change [`retrain-model-on-fixed-labels`](../openspec/changes/retrain-model-on-fixed-labels/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: measure first; 2026-12-03, from the numbers below: "The new model is better, switch it", so `assets/model` carries the model trained 2026-12-03). The owner decided to retrain (`fix-lab-labels` task 3.2, design Open Question 2). Not in `v0.3.0-rc.1`.
 
 ### Problem
 
@@ -1412,9 +1412,9 @@ only ranks (no `tier_tau`), so shipping it changes the order of causes
 within a tier, not which are reported. Criterion 3: the owner replaced the
 shipped model with the candidate on 2026-12-03, for `v0.3.0-rc.2`.
 
-## B32: `omnisnap merge` takes the tool and the job from its first input, so the result depends on input order
+## ~~B32: `omnisnap merge` takes the tool and the job from its first input, so the result depends on input order~~
 
-**Status:** in progress in OpenSpec change [`make-merge-order-independent`](../openspec/changes/make-merge-order-independent/tasks.md), for `v0.3.0-rc.2` (owner, 2026-12-02: the union of the engines, the merge's own output, the newest tool). Proposed 2026-12-02.
+**Status:** done in OpenSpec change [`make-merge-order-independent`](../openspec/changes/make-merge-order-independent/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: the union of the engines, the merge's own output, the newest tool). Proposed 2026-12-02.
 
 ### Problem
 
@@ -1440,9 +1440,9 @@ gives every bundle the same job with no `engines` or `output`, and the same
 
 ---
 
-## B33: `--rename-hosts` can give two hosts the same id
+## ~~B33: `--rename-hosts` can give two hosts the same id~~
 
-**Status:** in progress in OpenSpec change [`make-merge-order-independent`](../openspec/changes/make-merge-order-independent/tasks.md), for `v0.3.0-rc.2` (owner, 2026-12-02). Proposed 2026-12-02.
+**Status:** done in OpenSpec change [`make-merge-order-independent`](../openspec/changes/make-merge-order-independent/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02). Proposed 2026-12-02.
 
 ### Problem
 
@@ -1462,9 +1462,9 @@ the other. The merged report then points two hosts at the same files.
 
 ---
 
-## B34: The `structural` consequence counts inline elements, which SPEC-triage excludes
+## ~~B34: The `structural` consequence counts inline elements, which SPEC-triage excludes~~
 
-**Status:** in progress in OpenSpec change [`align-triage-and-viewer-with-specs`](../openspec/changes/align-triage-and-viewer-with-specs/tasks.md), for `v0.3.0-rc.2` (owner, 2026-12-02: B28 to B37 before the stable; decided by the owner, 2026-12-02, History ZANZIBAR-161: the code follows the spec).
+**Status:** done in OpenSpec change [`align-triage-and-viewer-with-specs`](../openspec/changes/align-triage-and-viewer-with-specs/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: B28 to B37 before the stable; decided by the owner, 2026-12-02, History ZANZIBAR-161: the code follows the spec).
 - The code changes to match the spec: the element's own check skips `display: inline`.
 - SPEC-triage gains the 10%-of-width-or-height note.
 - It goes in one change after `v0.3.0`, with B35 and B37.
@@ -1492,9 +1492,9 @@ say.
 
 ---
 
-## B35: K8 (form control default size) matches controls that have an explicit size
+## ~~B35: K8 (form control default size) matches controls that have an explicit size~~
 
-**Status:** in progress in OpenSpec change [`align-triage-and-viewer-with-specs`](../openspec/changes/align-triage-and-viewer-with-specs/tasks.md), for `v0.3.0-rc.2` (owner, 2026-12-02: B28 to B37 before the stable; decided by the owner, 2026-12-02, History ZANZIBAR-162: the spec follows the code).
+**Status:** done in OpenSpec change [`align-triage-and-viewer-with-specs`](../openspec/changes/align-triage-and-viewer-with-specs/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: B28 to B37 before the stable; decided by the owner, 2026-12-02, History ZANZIBAR-162: the spec follows the code).
 - The spec changes, not the code: K8 becomes "native form control whose width or height differs (engine defaults for padding, border and size)".
 - It goes in one change after `v0.3.0`, with B34 and B37.
 
@@ -1519,9 +1519,9 @@ renders differently is then explained away as an engine default, and its fix
 
 ---
 
-## B36: The viewer's `j`/`k`/Home/End keys act while the host selector or a pane has focus
+## ~~B36: The viewer's `j`/`k`/Home/End keys act while the host selector or a pane has focus~~
 
-**Status:** in progress in OpenSpec change [`align-triage-and-viewer-with-specs`](../openspec/changes/align-triage-and-viewer-with-specs/tasks.md), for `v0.3.0-rc.2` (owner, 2026-12-02: B28 to B37 before the stable; proposed 2026-12-02).
+**Status:** done in OpenSpec change [`align-triage-and-viewer-with-specs`](../openspec/changes/align-triage-and-viewer-with-specs/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: B28 to B37 before the stable; proposed 2026-12-02).
 
 ### Problem
 
@@ -1541,9 +1541,9 @@ Ctrl+Home and Ctrl+End jump too.
 
 ---
 
-## B37: The viewer lacks what SPEC-viewer promises for boxes and evidence
+## ~~B37: The viewer lacks what SPEC-viewer promises for boxes and evidence~~
 
-**Status:** in progress in OpenSpec change [`align-triage-and-viewer-with-specs`](../openspec/changes/align-triage-and-viewer-with-specs/tasks.md), for `v0.3.0-rc.2` (owner, 2026-12-02: B28 to B37 before the stable; decided by the owner, 2026-12-02, History ZANZIBAR-163: numbered boxes; the other-instance boxes, the verified fix and the noise floor leave the spec).
+**Status:** done in OpenSpec change [`align-triage-and-viewer-with-specs`](../openspec/changes/align-triage-and-viewer-with-specs/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: B28 to B37 before the stable; decided by the owner, 2026-12-02, History ZANZIBAR-163: numbered boxes; the other-instance boxes, the verified fix and the noise floor leave the spec).
 - The viewer numbers its boxes.
 - SPEC-viewer drops boxes for other instances, the verified fix and the noise floor, since the summary carries none of them.
 - It goes in one change after `v0.3.0`, with B34 and B35.

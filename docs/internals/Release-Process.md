@@ -4,7 +4,7 @@ How a version gets from a commit to GitHub, npm and PyPI. Pushing a tag does all
 
 ## 1. Choose the version
 
-A stable release is `vX.Y.Z` (npm and PyPI `X.Y.Z`) and a release candidate `vX.Y.Z-rc.N` (npm `X.Y.Z-rc.N`, PyPI `X.Y.ZrcN`). What each number promises is in [`specs/CONVENTIONS.md`](https://github.com/GerMP21/Omnisnap/blob/main/specs/CONVENTIONS.md), "Versioning". A stable release is cut from a candidate's code: once the candidate's release run, its self-tests and "Install (network)" are green, the stable tag goes on that code plus the version bump, the release notes and the status wording. Nothing else changes between the two tags. A red candidate is not fixed in place; the fix goes to `main` and becomes the next candidate.
+A stable release is `vX.Y.Z` (npm and PyPI `X.Y.Z`) and a release candidate `vX.Y.Z-rc.N` (npm `X.Y.Z-rc.N`, PyPI `X.Y.ZrcN`). What each number promises is in [`specs/CONVENTIONS.md`](https://github.com/GerMP21/Omnisnap/blob/main/specs/CONVENTIONS.md), "Versioning". A stable release is cut from a candidate's code: once the candidate's release run, its self-tests and "Install (network)" are green, the stable tag goes on that code plus the version bump. Between the two tags only version strings, the release notes, and the docs, specs and templates that pin the tag or describe the release status may differ: no Go, JavaScript or workflow logic changes. A red candidate is not fixed in place; the fix goes to `main` and becomes the next candidate.
 
 The version appears in:
 
@@ -22,7 +22,7 @@ A tag that was withdrawn stays withdrawn: the Go module proxy caches every tag i
 [`tools/release`](https://github.com/GerMP21/Omnisnap/blob/main/tools/release/main.go) cross-compiles `./cmd/omnisnap`, and never the lab binary, for the five targets: `linux/amd64`, `linux/arm64`, `darwin/amd64`, `darwin/arm64`, `windows/amd64`. Builds are `-trimpath` with the version stamped through `-ldflags`. It writes `omnisnap_<version>_<os>_<arch>[.exe]` and `SHA256SUMS` (sorted by file name) into `dist/`, after removing an earlier build's files so a stale binary cannot be published with the new ones.
 
 ```
-go run ./tools/release --version v0.3.0-rc.2 [--dry-run] [--stage]
+go run ./tools/release --version v0.3.0 [--dry-run] [--stage]
 ```
 
 `--stage` copies the binaries into the packages: `packages/npm/platforms/<os>-<arch>/bin/` and `packages/pypi/omnisnap/bin/<key>/` (both ignored by git).
@@ -79,6 +79,7 @@ Source: https://docs.pypi.org/trusted-publishers/using-a-publisher/
 
 ## 6. After the release
 
+- For a candidate: dispatch "Install (network)" (Actions → Install (network) → Run workflow, or `gh workflow run install.yml --ref <tag>`) on the tag, and record its run with the release's checks. A stable is cut only from a candidate whose install run is green on Linux and Windows (section 1).
 - Nothing to do for this wiki: its pages changed with the code, and the [wiki workflow](Testing-and-CI#the-wikis-own-check) publishes them when `main` moves.
 - A consumer pinned to `report.yml@<tag>` keeps the old version until they move the ref.
 

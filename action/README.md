@@ -28,7 +28,7 @@ permissions:
 
 jobs:
   omnisnap:
-    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.3.0-rc.2
+    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.3.0
     with:
       start: npm ci && npm run build && npx serve -l 3000 dist
       wait-on: http://localhost:3000
@@ -74,9 +74,9 @@ For your own matrix, use the composite action directly — it is referenced by
 path, because the repository root has no `action.yml`:
 
 ```yaml
-- uses: GerMP21/Omnisnap/action@v0.3.0-rc.2
+- uses: GerMP21/Omnisnap/action@v0.3.0
   with:
-    version: v0.3.0-rc.2
+    version: v0.3.0
     pages: |
       http://localhost:3000/
 ```
@@ -85,7 +85,7 @@ path, because the repository root has no `action.yml`:
 
 | Input | Default | What it does |
 |---|---|---|
-| `version` | `v0.3.0-rc.2` | Release tag whose binary is downloaded |
+| `version` | `v0.3.0` | Release tag whose binary is downloaded |
 | `pages` | (required) | One URL per line |
 | `engines` | every installed one | Comma-separated engine ids |
 | `baseline` | `chrome` | Baseline engine, a Blink browser; passed as `chrome` unless set, so a self-hosted runner without Chrome names one it has |

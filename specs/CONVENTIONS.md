@@ -115,9 +115,9 @@ How a release is numbered and what its number promises. The steps to cut one are
 
   | Channel | Stable | Candidate |
   |---|---|---|
-  | binary assets (`omnisnap_<tag>_<os>_<arch>`), `omnisnap version`, the Action, `report.yml` | `v0.2.0` | `v0.2.0-rc.1` |
-  | npm | `0.2.0` | `0.2.0-rc.1` |
-  | PyPI | `0.2.0` | `0.2.0rc1` |
+  | binary assets (`omnisnap_<tag>_<os>_<arch>`), `omnisnap version`, the Action, `report.yml` | `v0.3.0` | `v0.3.0-rc.1` |
+  | npm | `0.3.0` | `0.3.0-rc.1` |
+  | PyPI | `0.3.0` | `0.3.0rc1` |
 
 - **A stable release is the default everywhere.** `pip install omnisnap` and `npm i omnisnap` install it with no flag. Its GitHub release is not a pre-release and is the repository's "Latest". On npm, `latest` names the newest stable release. A candidate cut after a stable release is published under `next`, so it never becomes the default; before the first stable there is nothing to protect, and a candidate is `latest` (`release.yml` decides by whether the package's npm `latest` is a stable version; `omnisnap@0.0.0`, the deprecated name reservation, does not count, since `latest` names a later candidate). A `next` left behind by an older candidate can only be removed by hand, with the owner's login.
 - **A candidate is a pre-release.** Its GitHub release is marked pre-release (`release.yml` does this for any tag with a dash), and pip installs it only with `--pre`.
@@ -128,7 +128,7 @@ How a release is numbered and what its number promises. The steps to cut one are
   - the Action's and `report.yml`'s inputs;
   - the npm and PyPI APIs.
 
-  A patch may fix bugs and may add optional fields, flags or inputs. A change that would rename or remove any of these waits for the next minor (`0.Y+1.0`).
+  A patch may fix bugs and may add optional fields, flags or inputs. A change that would rename or remove any of these waits for the next minor (`0.Y+1.0`): within `0.3.x` the surface holds, and `0.4.0` may change it.
 - **A minor that changes the surface says how to move.** Its release notes name each change and what a user of the previous minor has to do. The notes are written in `docs/release-notes/<tag>.md`, which `release.yml` puts ahead of GitHub's generated notes.
 - **Schema majors are never edited.** A breaking change to a bundle or job schema is published at a new major URL, `https://omnisnap.org/schema/<name>/<major+1>.json`. The file at an existing major URL only ever gains optional properties, so every bundle that validated against it still does (`SPEC-bundle-schema.md`, "Versioning").
 - **Tags are never moved or reused.** A pushed tag is never moved, deleted and pushed again, or pointed at different content. A broken release is replaced by a new tag with the fix, and the broken tag is retracted in `go.mod`. It still names its original commit.

@@ -192,7 +192,7 @@ def test_merge_and_report(stub, tmp_path):
 
 
 def test_version_exposed():
-    assert omnisnap.__version__ == "0.3.0rc2"
+    assert omnisnap.__version__ == "0.3.0"
 
 
 def test_types_match_the_schema_field_names():
