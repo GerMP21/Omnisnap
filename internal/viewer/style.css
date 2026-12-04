@@ -80,6 +80,15 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
   pointer-events: auto; cursor: pointer; transition: background 0.15s, border-color 0.15s;
 }
 .box:hover { background: rgba(11, 99, 206, 0.18); }
+/* The cause's number, in the box's colour, just above its top-left corner
+   (backlog B37); a box under 12 px hides it. */
+.box-num {
+  position: absolute; bottom: 100%; left: -2px; padding: 0 4px; line-height: 1.4;
+  font-size: 11px; font-weight: 700; color: #fff; background: var(--accent); border-radius: 3px 3px 0 0;
+  font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.box.box-small .box-num { display: none; }
+.box.box-active .box-num { background: var(--bad); }
 .box.box-active {
   border-color: var(--bad); background: rgba(207, 34, 46, 0.18); z-index: 3;
   box-shadow: 0 0 0 2px rgba(207, 34, 46, 0.3);
@@ -107,6 +116,10 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .cause-item.cause-active { border-color: var(--bad); box-shadow: 0 0 0 2px rgba(207, 34, 46, 0.2); }
 .cause-header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
 .cause-title { font-size: 14px; }
+.cause-num {
+  font-size: 11px; font-weight: 700; min-width: 1.6em; text-align: center; padding: 1px 4px;
+  border-radius: 3px; color: #fff; background: var(--accent); font-variant-numeric: tabular-nums;
+}
 .tier { font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; padding: 1px 6px; border-radius: 10px; font-weight: 700; }
 .tier-report { background: rgba(207, 34, 46, 0.12); color: var(--bad); }
 .tier-info { background: rgba(91, 100, 112, 0.12); color: var(--muted); }
@@ -124,6 +137,7 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .kb-detail p { margin: 4px 0; font-size: 12px; }
 .instances { margin-top: 8px; font-size: 12px; }
 .instances summary { cursor: pointer; color: var(--muted); }
+.instances-note { margin: 4px 0 0; color: var(--muted); }
 
 .intent { margin: 12px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--pane); }
 .intent summary { font-weight: 600; cursor: pointer; color: var(--fg); }

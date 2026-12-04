@@ -174,3 +174,48 @@ func TestInkDifferentBoxWidths(t *testing.T) {
 		t.Error("different heights: no evidence")
 	}
 }
+
+// fill builds a w x h image of one colour, with an optional rectangle of
+// another (x0, y0, x1, y1).
+func fill(w, h int, bg color.Color, fg color.Color, r ...int) *image.RGBA {
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	for y := range h {
+		for x := range w {
+			c := bg
+			if len(r) == 4 && x >= r[0] && y >= r[1] && x < r[2] && y < r[3] {
+				c = fg
+			}
+			img.Set(x, y, c)
+		}
+	}
+	return img
+}
+
+// Backlog B28: a graphic drawn as the same shape in another colour is
+// recoloured; a placeholder against a picture, or a small shift, is not.
+func TestRecolored(t *testing.T) {
+	blue := color.RGBA{0x33, 0x66, 0xcc, 255}
+	yellow := color.RGBA{0xf5, 0xc5, 0x18, 255}
+	grey := color.RGBA{0xe0, 0xe0, 0xe0, 255}
+	box := [4]float64{0, 0, 60, 40}
+	cases := []struct {
+		name string
+		a, b *image.RGBA
+		want bool
+	}{
+		{"flat blue vs flat yellow", fill(60, 40, blue, nil), fill(60, 40, yellow, nil), true},
+		{"same mark, another colour", fill(60, 40, color.White, blue, 10, 10, 50, 30), fill(60, 40, color.Black, yellow, 10, 10, 50, 30), true},
+		{"identical", fill(60, 40, blue, nil), fill(60, 40, blue, nil), false},
+		{"white vs a grey placeholder (a small shift)", fill(60, 40, color.White, nil), fill(60, 40, grey, nil), false},
+		{"a picture vs a flat placeholder", fill(60, 40, color.Black, color.White, 0, 0, 20, 40), fill(60, 40, color.White, nil), false},
+		{"different marks", fill(60, 40, color.White, color.Black, 0, 0, 30, 40), fill(60, 40, color.Black, color.White, 0, 0, 10, 10), false},
+	}
+	for _, c := range cases {
+		if got := Recolored(c.a, c.b, box, box); got != c.want {
+			t.Errorf("%s: Recolored = %v; want %v", c.name, got, c.want)
+		}
+	}
+	if Recolored(nil, fill(60, 40, blue, nil), box, box) {
+		t.Error("no baseline image: want false")
+	}
+}

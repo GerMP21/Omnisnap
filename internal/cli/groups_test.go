@@ -239,8 +239,10 @@ func TestOOMScoreAfterEverySession(t *testing.T) {
 	if code, _, stderr := run(t, m, "https://example.com/", "--out", t.TempDir(), "--quiet"); code != ExitOK {
 		t.Fatalf("exit %d, %s", code, stderr)
 	}
-	if m.sessions == 0 || m.oomCalls != m.sessions {
-		t.Errorf("%d oom calls for %d sessions; want one per session", m.oomCalls, m.sessions)
+	// One per session (the browser and each tab) and one after each page
+	// loads (backlog B30): five engines, two runs of one page.
+	if m.sessions == 0 || m.oomCalls != m.sessions+10 {
+		t.Errorf("%d oom calls for %d sessions and 10 captures; want one per session plus one per capture", m.oomCalls, m.sessions)
 	}
 }
 

@@ -96,6 +96,7 @@ func Run(in Inputs) Pair {
 	// Appearance (Tasks 49/50): graphics whose geometry matched but whose
 	// pixels differ; ink evidence for every cause.
 	ink := map[int]*triage.InkFeature{}
+	recolored := map[int]bool{}
 	if in.ImagesA != nil && in.ImagesB != nil {
 		floor := inkFloor(in.ImagesA, in.ImagesB, A, B, m, res.D, p.MaskA, p.MaskB)
 		for _, c := range res.Causes {
@@ -107,6 +108,9 @@ func Run(in Inputs) Pair {
 			}
 		}
 		for _, g := range appearance.Detect(A, B, m, res.D, p.MaskA, p.MaskB, in.ImagesA, in.ImagesB) {
+			if g.Recolored {
+				recolored[g.Node.UID] = true
+			}
 			res.Causes = append(res.Causes, layoutdiff.Cause{
 				Side: "A", Node: g.Node, Other: m.PairOf[g.Node.UID], Kinds: []string{"appearance"},
 				Note: fmt.Sprintf("drawn differently (SSIM %.3f)", g.SSIM),
@@ -161,6 +165,7 @@ func Run(in Inputs) Pair {
 		Thirds:         thirdsOf(picked),
 		M:              m,
 		Ink:            ink,
+		Recolored:      recolored,
 		Calibration:    evidence.Calibrate(A, m),
 		IntentVerdicts: intentVerdicts,
 		HasThirds:      len(picked) > 0,

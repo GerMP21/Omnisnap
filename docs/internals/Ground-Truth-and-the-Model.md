@@ -54,19 +54,19 @@ The same planted gates run on what the npm and PyPI packages return in a fresh i
 
 ## Why the model only ranks
 
-The model shipped on 2026-11-19 was trained on 4,693 positives and 4,644 negatives from 458 sites (4,461 of those positives came from 73 mutants with no positive cause, which the exporter then labelled uniformly; with B20 fixed the same bundles give 232 positives, see `SPEC-ground-truth.md` Decisions, 2026-11-30), and has a cross-validated ROC AUC of 0.83 ([`gbdt-meta.json`](https://github.com/GerMP21/Omnisnap/blob/main/assets/model/gbdt-meta.json)). The gate that would let it set the tier (success criterion 5) was run on the crawl ([`docs/status-2026-11-19.md`](https://github.com/GerMP21/Omnisnap/blob/main/docs/status-2026-11-19.md)):
+The model shipped since 2026-12-03 (backlog B31) was trained on 1,273 positives and 4,643 negatives from 320 sites: fresh Firefox mutants of the crawl's clean pages, labelled with the corrected exporter, with findings from the `v0.3.0-rc.2` triage ([`gbdt-meta.json`](https://github.com/GerMP21/Omnisnap/blob/main/assets/model/gbdt-meta.json)). On the same rows, cross-validated by site, it was compared with the model it replaced (trained 2026-11-19 on 4,693 positives, 4,461 of them from mutants the old exporter labelled uniformly; `SPEC-ground-truth.md` Decisions, 2026-11-30 and 2026-12-03):
 
-| Tier | Injected bugs caught | Natural causes reported | Per clean page | Planted |
-|---|---|---|---|---|
-| rules | 3038/4693 = 64.7% | 971/4644 = 20.9% | 2.12 | **24/24** |
-| model at the rules' recall | 3038/4693 = 64.7% | 1022/4644 = 22.0% | 2.20 | 15/24 |
-| model at 90% recall | 4224/4693 = 90.0% | 2544/4644 = 54.8% | 5.57 | 19/24 |
+| Tier | ROC AUC | Natural causes reported at the rules' recall (68.0%) | Per clean page | Per clean page at 90% recall | Planted at the rules' recall / at 90% |
+|---|---|---|---|---|---|
+| rules | | 922/4643 = 19.9% | 2.02 | | **24/24** |
+| model of 2026-11-19 | 0.870 | 534/4643 = 11.5% | 1.17 | 4.11 | 15/24 / 22/24 |
+| model of 2026-12-03 (shipped) | 0.966 | 130/4643 = 2.8% | 0.28 | 0.78 | 21/24 / 23/24 |
 
-`gbdt-meta.json`'s `cv.trees_at_rules_recall` (686 natural causes reported, 1.50 per clean page) is the superseded number, measured with one global threshold. The table's "model at the rules' recall" row is the per-slice re-measure from [`docs/status-2026-11-19.md`](https://github.com/GerMP21/Omnisnap/blob/main/docs/status-2026-11-19.md).
+These use one global threshold per model; the 2026-11-19 model's own gate re-measured it per slice of pages ([`docs/status-2026-11-19.md`](https://github.com/GerMP21/Omnisnap/blob/main/docs/status-2026-11-19.md)), where it was no quieter than the rules (1.05× overall, 1.36× on the pages the corpus covers). The 2026-11-19 model saw these clean pages in training, so its row flatters it.
 
-At the rules' recall the model is no quieter (1.05× overall, 1.36× on the pages the corpus covers, with the threshold matched per slice of pages), and it fails the planted suite: its positives are layout mutations of real pages, while the planted bugs are semantic (an element missing, an order changed, a hidden notice). An earlier headline number in its favour came from one global threshold and a novelty feature with two meanings (a class never seen scored as "occurs on no other page"; absent now means absent). So the score ranks findings and the rules keep the tier; the switch is the `tier_tau` key, which the shipped metadata does not carry ([Triage](Triage)).
+The gate that would let the model set the tier (success criterion 5) asks for fewer natural causes at the rules' recall **and** planted recall ≥ 90% there. The new model passes the first by far and misses the second: 21/24 (it misses `04-missing`, `22-ellipsis`, `28-table-layout`). Its positives are layout mutations of real pages, while some planted bugs are semantic (an element missing, an order changed). So the score ranks findings and the rules keep the tier; the switch is the `tier_tau` key, which the shipped metadata does not carry ([Triage](Triage)). An earlier headline number in the first model's favour came from one global threshold and a novelty feature with two meanings (a class never seen scored as "occurs on no other page"; absent now means absent).
 
-The crawl's biggest result was a rule instead: 72% of the Report causes on real sites were line-box metrics around inline images, invisible to a person, and demoting that class took the rules from 13.4 to 3.8 Report causes per clean page.
+The crawl's biggest result was a rule instead: 72% of the Report causes on real sites were appearance causes on media elements, and demoting that class took the rules from 13.4 to 3.8 Report causes per clean page. They were first read as line-box metrics around inline images; a second look on 2026-12-02 (backlog B28) found them to be mostly lazy-image placeholders, rotating content and overlays, and the rule now keeps a media element drawn as the same shape in another colour in Report ([Triage](Triage)).
 
 ## Tests
 

@@ -162,11 +162,13 @@ jobs:
       - name: The planted finding reaches the comment
         run: grep -q 'table#target' merged/comment.md
       # SPEC-ci-action success criterion 2: with one OS job failing, "the
-      # comment says which part failed". The Not checked table lists it as
-      # | <browser> on Windows | <page> | capture failed |.
+      # comment says which part failed". The Windows baseline cannot load
+      # the page (connection refused), so the capture marks it unreachable
+      # and the Not checked table lists it as
+      # | <browser> on Windows | <page> | page could not be loaded (…) |.
       - name: The comment names the fault-injected part
         run: |
-          grep -qF '| capture failed |' merged/comment.md
+          grep -qF '| page could not be loaded (unreachable, or a bot check) |' merged/comment.md
       - name: Upload the merged report
         uses: actions/upload-artifact@v7
         with:

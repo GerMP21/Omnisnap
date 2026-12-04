@@ -17,6 +17,8 @@ Each element is cropped at **its own box in each engine's screenshot**: piecewis
 
 [`Detect`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/graphics.go) looks at every matched element whose tag is a graphic ([`Graphics`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/ssim.go): `img`, `svg`, `canvas`, `video`, `picture`, `iframe`) or that the capture marks `bg` (a CSS background image: a `url()` or a gradient), visible on both sides, with **no geometric change** (that is layout-diff's business) and not masked as dynamic. It computes the SSIM of the two crops' luma with a ±3 px offset search, so a one-pixel registration error is not a drawn difference ([`Similarity`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/ssim.go)). Below **0.90**, the element gets an `appearance` cause ([`ssim.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/ssim.go)). A global SSIM is enough: the crops are single elements, not photographs.
 
+For a graphics tag, `Detect` also says whether the two crops are **recoloured** ([`Recolored`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/ink.go)): on the extent `InkEvidence` uses, the mean luma differs by at least 64 of 255 levels, and the ink masks agree at 0.9 or more, or the two crops have fewer than 8 ink pixels together (each flat against its own background). That is the same shape in another colour: a fill or filter one engine does not apply, an image swapped by engine-specific CSS. A lazy image's placeholder against the picture, or two different pictures, have different shapes. The pipeline passes the recoloured nodes to triage, which keeps them out of the media exception ([Triage](Triage), backlog B28).
+
 A background image is compared without the text over it ([`SimilarityWithHoles`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/ssim.go)): [`Holes`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/graphics.go) lists the element's own lines (strips across its box, one line-height tall, since the capture has each line's top but not its extent) and the boxes of visible descendants with own text or that are graphics themselves. The union of both sides' holes, relative to each element, is filled in both crops with the crop's background luma, the same histogram mode as the ink mask (`backgroundLuma`). Without it a heading over a hero image is compared through glyphs that every engine rasterizes differently. Captures from before the `bg` mark compare the graphics tags only, so golden results do not change.
 
 ### Ink agreement: evidence
@@ -39,9 +41,9 @@ No screenshot on either side: no appearance causes and no ink evidence. A crop o
 
 - [`ssim_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/ssim_test.go): identical crops, a shifted crop (found by the offset search), different content, unrelated noise, a crop outside the screenshot.
 - [`graphics_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/graphics_test.go): a painted-out difference is ignored, a different background is not, a plain `div` is never compared, a `bg` element is, and `Holes`.
-- [`ink_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/ink_test.go): identical, shifted by one pixel, missing, a bordered box, recoloured, beyond the screenshot, the noise floor, different box widths.
+- [`ink_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/ink_test.go): identical, shifted by one pixel, missing, a bordered box, recoloured, beyond the screenshot, the noise floor, different box widths, and `TestRecolored` (one shape in two colours is recoloured; a small brightness shift, a picture against a placeholder and different marks are not).
 - [`TestInkParityWithTheSpike`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/ink_parity_test.go): the same agreement as the spike on golden crops, to the pixel.
-- With browsers, [`test/e2e/appearance_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/appearance_test.go) on the planted appearance pages, the background-image swap and its control among them; a control is also compared with WebKitGTK when `OMNISNAP_GOLDEN_WEBKIT=1`, and each target's SSIM is logged.
+- With browsers, [`test/e2e/appearance_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/appearance_test.go) on the planted appearance pages, the background-image swap and its control among them; with the probes, as a live run compares (so the four media swaps must be Report with mechanism `lh`); a control is also compared with WebKitGTK when `OMNISNAP_GOLDEN_WEBKIT=1`, and each target's SSIM, tier and mechanism are logged.
 
 ## Where the code differs from the spec
 
@@ -53,6 +55,6 @@ No screenshot on either side: no appearance causes and no ink evidence. A crop o
 
 ## Source files
 
-- [`internal/appearance/ink.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/ink.go): ink: crops, masks and `InkEvidence`
+- [`internal/appearance/ink.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/ink.go): ink: crops, masks, `InkEvidence` and `Recolored`
 - [`internal/appearance/ssim.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/ssim.go): `Similarity`, `SimilarityWithHoles`
 - [`internal/appearance/graphics.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/graphics.go): graphics whose pixels differ where geometry matched

@@ -18,6 +18,7 @@ import (
 	"github.com/GerMP21/Omnisnap/internal/layoutdiff"
 	"github.com/GerMP21/Omnisnap/internal/pipeline"
 	"github.com/GerMP21/Omnisnap/internal/schema"
+	"github.com/GerMP21/Omnisnap/internal/triage/evidence"
 )
 
 // Task 50/51: appearance-only causes on the golden pairs. The spike did not
@@ -88,6 +89,22 @@ func TestPlantedAppearancePages(t *testing.T) {
 		t.Skip("no appearance pages yet")
 	}
 	t.Logf("%d planted appearance pages; captured by the appearance e2e job", len(doc.Pages))
+}
+
+// readProbes reads a capture's causal probes, as writeBundle does; a capture
+// taken without them fails the test.
+func readProbes(t *testing.T, out, slug, engine string) map[string]*schema.Capture {
+	t.Helper()
+	f, err := os.Open(filepath.Join(out, slug, engine+"-a.probes.json.gz"))
+	if err != nil {
+		t.Fatalf("probes: %v", err)
+	}
+	defer func() { _ = f.Close() }()
+	m, err := evidence.ReadProbes(f)
+	if err != nil {
+		t.Fatalf("probes: %v", err)
+	}
+	return m
 }
 
 func loadPNG(path string) (image.Image, bool) {
@@ -161,9 +178,13 @@ func TestPlantedAppearanceBugs(t *testing.T) {
 				if !ok {
 					t.Fatalf("%s screenshot missing", other.id)
 				}
+				// With the causal probes, as a live run has them: the
+				// mechanism they give decides the media-strut demotion
+				// (backlog B28).
 				pair := pipeline.Run(pipeline.Inputs{
 					SlugBase: page.Slug + "@" + other.golden, BaselineEngine: "chrome", Engine: other.golden,
 					A: ca, B: cb, ImagesA: imgA, ImagesB: imgB,
+					ProbesA: readProbes(t, out, page.Slug, chrome.id), ProbesB: readProbes(t, out, page.Slug, other.id),
 				})
 				var got []string
 				for _, c := range pair.Causes {
@@ -177,6 +198,11 @@ func TestPlantedAppearanceBugs(t *testing.T) {
 						continue
 					}
 					got = append(got, string(c.Tier)+":"+strings.Join(c.Kinds, "+"))
+					mech := "none"
+					if c.Evidence.Mechanism != nil {
+						mech = *c.Evidence.Mechanism
+					}
+					t.Logf("%s vs chrome: %s %s, mechanism %s", other.golden, c.Selector, c.Tier, mech)
 				}
 				t.Logf("%s vs chrome: #%s SSIM %s", other.golden, page.ID, targetSSIM(ca, cb, imgA, imgB, page.ID))
 				if page.Check != nil {

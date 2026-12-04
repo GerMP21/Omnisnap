@@ -253,7 +253,7 @@
         },
         "score": { "description": "Model ranking score, or null without a model.", "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/unit" }] },
         "count": { "type": "integer", "minimum": 1 },
-        "instances": { "description": "Selectors of every element with this cause.", "$ref": "#/$defs/strings" }
+        "instances": { "description": "Distinct selectors of the elements with this cause, at most 50; `count` counts the elements. Elements inside one open shadow tree share their host's selector.", "$ref": "#/$defs/strings" }
       }
     },
     "intent": {

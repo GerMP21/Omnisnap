@@ -210,3 +210,65 @@ func sortFloats(xs []float64) {
 		xs[j+1] = v
 	}
 }
+
+// A graphic is recoloured when both crops draw the same shape (their ink
+// agrees, or neither has ink against its own background) and their mean
+// luminance differs by at least recolorShift levels of 255: a fill, a filter
+// or a swapped image of the same outline in another colour. On a live page
+// most other differences of a graphic's pixels are what was loaded and when:
+// a lazy image's placeholder against the picture, rotating or personalised
+// content, which have different shapes (backlog B28, SPEC-triage.md §3).
+const (
+	recolorShift     = 64
+	recolorAgreement = 0.9
+)
+
+// Recolored reports whether the two registered crops show one shape drawn in
+// another colour (see recolorShift). false when there is nothing to compare.
+func Recolored(imgA, imgB image.Image, boxA, boxB [4]float64) bool {
+	if imgA == nil || imgB == nil {
+		return false
+	}
+	w := math.Max(boxA[2], boxB[2])
+	h := math.Max(boxA[3], boxB[3])
+	if w < 2 || h < 2 {
+		return false
+	}
+	step := 1
+	if w*h > maxPixels {
+		step = 2
+	}
+	sw := max(1, int(math.Ceil(w/float64(step))))
+	sh := max(1, int(math.Ceil(h/float64(step))))
+	ca := cropOf(imgA, boxA, sw, sh, step)
+	cb := cropOf(imgB, boxB, sw, sh, step)
+	var sumA, sumB float64
+	n := 0
+	for i := range ca.lum {
+		if ca.inside[i] && cb.inside[i] {
+			sumA += ca.lum[i]
+			sumB += cb.lum[i]
+			n++
+		}
+	}
+	if n == 0 || math.Abs(sumA-sumB)/float64(n) < recolorShift {
+		return false
+	}
+	ma, na := ca.mask()
+	mb, nb := cb.mask()
+	if na+nb < 8 {
+		return true // one flat shape on each side
+	}
+	da := dilate(ma, ca.w, ca.h)
+	db := dilate(mb, cb.w, cb.h)
+	hit := 0
+	for i := range ma {
+		if ma[i] && db[i] {
+			hit++
+		}
+		if mb[i] && da[i] {
+			hit++
+		}
+	}
+	return float64(hit)/float64(na+nb) >= recolorAgreement
+}

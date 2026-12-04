@@ -241,7 +241,7 @@ Each task lists every claim in the named section, compares it with the code or r
 
 ## 4. Final check and hand-off
 
-- [ ] 4.1 Final pass against the v0.3.0-rc.1 code, right before the tag. Run `go test ./test/internals/`, and re-run tasks 1.1 to 1.10's Verify commands on the tree that will be tagged. Confirm that `wiki.yml` will publish the pages: the workflow triggers on `docs/internals/**` on `main`. Verify: the test passes, every Verify above still holds, and the commit checked is recorded here.
+- [x] 4.1 Final pass against the v0.3.0-rc.1 code, right before the tag. Run `go test ./test/internals/`, and re-run tasks 1.1 to 1.10's Verify commands on the tree that will be tagged. Confirm that `wiki.yml` will publish the pages: the workflow triggers on `docs/internals/**` on `main`. Verify: the test passes, every Verify above still holds, and the commit checked is recorded here.
   - Note 2026-12-02 (not ticked): pre-check only, on the working tree over `d81f588`.
     - `go test ./test/internals/` passes.
     - Tasks 1.1-1.10's Verify commands were run as each task closed.
@@ -250,8 +250,10 @@ Each task lists every claim in the named section, compares it with the code or r
 
     Still open: the task is the pass on the tree that will be tagged. release-v0-3-0 3.10 (the version bump and the rc.1 notes) has not landed yet, so re-run this after that commit and record its hash.
   - Note 2026-12-02 (not ticked): second pre-check, on the working tree with release-v0-3-0 3.10's bump and notes (over `b43ecad`): `go test ./test/internals/` passes; 1.1-1.10's Verify commands re-run and all hold (the four switches with values, `OMNISNAP_COST=1` and the like, are on `Testing-and-CI.md`; `report.yml` still has no `allow-small-pages`; `gbdt-meta.json` still says 686 and 1.50); the Resume paragraph's `--retry-failed` sentence matches B22's fix; `Home.md` now calls `tasks/plan.md` the first plan (5.2). Record the commit hash once the owner commits.
-- [ ] 4.2 Hand off to `release-v0-3-0`: record in its `v0.3.0-rc.1` candidate task that `update-wiki-from-code` is merged into `dev` and was the last v0.3.0-rc.1 change, with the commit. This change tags nothing. Verify: `openspec validate update-wiki-from-code --strict` passes, and the `release-v0-3-0` task names this change.
+  - Note 2026-12-02: final pass: the tree checked is `662162e` (the rc.1 bump, over `b43ecad`), merged into `main` as `d956dbe`, the commit to be tagged `v0.3.0-rc.1`. `go test ./test/internals/` passes, 1.1-1.10's Verify commands hold (previous note), and `wiki.yml` ran green on the merge (run 46935424090, job `publish`).
+- [x] 4.2 Hand off to `release-v0-3-0`: record in its `v0.3.0-rc.1` candidate task that `update-wiki-from-code` is merged into `dev` and was the last v0.3.0-rc.1 change, with the commit. This change tags nothing. Verify: `openspec validate update-wiki-from-code --strict` passes, and the `release-v0-3-0` task names this change.
   - Note 2026-12-02 (not ticked): waiting. The change is not committed or merged into `dev` yet (AGENTS: the owner commits). `openspec validate update-wiki-from-code --strict` passes. Once the owner commits, record the hash in release-v0-3-0 3.10.
+  - Note 2026-12-02: merged into `dev` in `b43ecad` and into `main` by PR #27 (`d956dbe`); it was the last v0.3.0-rc.1 change. release-v0-3-0 task 3.10 names this change and the commits. `openspec validate update-wiki-from-code --strict` passes.
 
 ## Workflow follow-up
 

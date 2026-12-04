@@ -75,9 +75,12 @@ func onlyOverflow(cons []string) bool {
 	return len(cons) == 1 && cons[0] == "overflow"
 }
 
-// lineHeightOnMedia reports that the engine's own line-box metrics explain a
-// media box's appearance: the only kind and consequence are appearance, the
-// element is an image or svg, and the line-height probe removes the difference.
+// lineHeightOnMedia reports a media box whose only kind and consequence are
+// appearance, with mechanism lh. An appearance cause has no geometry
+// difference, so its mechanism is always lh; on live pages these are mostly
+// what was loaded and when (a lazy image's placeholder, rotating content), and
+// tierOf demotes them unless the crops are recoloured (Context.Recolored,
+// backlog B28; SPEC-triage.md §3).
 func lineHeightOnMedia(c layoutdiff.Cause, cons []string, mechanism string) bool {
 	if mechanism != "lh" {
 		return false
@@ -110,7 +113,7 @@ func tierOf(c layoutdiff.Cause, kb *KB, cons []string, mechanism string, ctx Con
 		tier = schemaTierReport
 	case kb != nil && kb.Expected:
 		tier = schemaTierInfo
-	case lineHeightOnMedia(c, cons, mechanism):
+	case lineHeightOnMedia(c, cons, mechanism) && !ctx.Recolored[c.Node.UID]:
 		tier = schemaTierInfo
 		demoted = true
 	case onlyOverflow(cons) && deliberateHiding(c, ctx):

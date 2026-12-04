@@ -74,6 +74,14 @@ func writeBundle(p *plan) (schema.Summary, error) {
 	for _, page := range pagesOf(p.job) {
 		total := schema.PageTotal{Slug: page.Slug, URL: page.URL}
 		base, baseErr := readCapture(p.out, page.Slug, p.baseline.ID)
+		// failed.json, written by the capture and read by --resume, decides
+		// that the page is unreachable (backlog B29); its reason is the warning.
+		unreachableWhy := ""
+		if f, err := capture.ReadFailure(p.out, page.Slug); err == nil {
+			unreachableWhy = f.Reason
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			unreachableWhy = "page marked unreachable (failed.json: " + err.Error() + ")"
+		}
 		var findings []pipeline.FindingsPair
 		// Every engine's two runs, for the design-intent third opinion and
 		// for masks.
@@ -97,6 +105,9 @@ func writeBundle(p *plan) (schema.Summary, error) {
 			}
 			eng, engErr := readCapture(p.out, page.Slug, b.ID)
 			switch {
+			case unreachableWhy != "":
+				r.Status = schema.StatusUnreachable
+				r.Warnings = append(r.Warnings, unreachableWhy)
 			case baseErr != nil:
 				r.Status = schema.StatusFailed
 				r.Warnings = append(r.Warnings, "baseline capture missing: "+captureError(p.out, page.Slug, p.baseline.ID, baseErr))

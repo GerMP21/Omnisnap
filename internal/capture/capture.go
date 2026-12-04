@@ -38,6 +38,12 @@ type Options struct {
 	// then missing the evidence triage uses for the mechanism.
 	NoProbes bool
 
+	// AfterLoad, when set, runs once the page has loaded and the network
+	// settled, before stabilizing and extraction: the CLI re-applies the
+	// out-of-memory score there, since loading a page can fork or reprioritize
+	// content processes (backlog B30).
+	AfterLoad func()
+
 	settle time.Duration // tests shorten the Classic settle
 }
 

@@ -111,8 +111,11 @@ func TestEveryCaptureFailedIsExit3(t *testing.T) {
 		t.Errorf("exit %d; want %d", code, ExitAllFailed)
 	}
 	s := readSummary(t, out) // a bundle is still written
-	if len(s.Results) != 1 || s.Results[0].Status != schema.StatusFailed {
-		t.Errorf("results %+v; want one failed result", s.Results)
+	// The baseline could not load the page: the capture marked it
+	// unreachable, and so does the result (backlog B29).
+	if len(s.Results) != 1 || s.Results[0].Status != schema.StatusUnreachable ||
+		len(s.Results[0].Warnings) != 1 || !strings.HasPrefix(s.Results[0].Warnings[0], "baseline could not load the page: ") {
+		t.Errorf("results %+v; want one unreachable result with the navigation error", s.Results)
 	}
 }
 

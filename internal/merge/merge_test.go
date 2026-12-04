@@ -94,22 +94,117 @@ func TestMergeThreeHosts(t *testing.T) {
 	}
 }
 
+// backlog B32: inputs with different engines, outputs and tool versions merge
+// to byte-identical summaries in every order. The merged job lists every
+// host's engines in the order first seen (inputs by host id), names the merge
+// as its output, and the tool is the newest.
 func TestMergeOrderIndependent(t *testing.T) {
-	u := makeBundle(t, t.TempDir(), "ubuntu", "linux", "firefox", 2, nil)
-	w := makeBundle(t, t.TempDir(), "windows", "windows", "edge", 1, nil)
-	mac := makeBundle(t, t.TempDir(), "macos", "darwin", "safari", 3, nil)
-	a, err := Merge([]Bundle{u, w, mac}, Options{Out: "out"})
+	with := func(engines []string, output, version string) func(*schema.Summary) {
+		return func(s *schema.Summary) {
+			s.Job.Engines = engines
+			s.Job.Output = output
+			s.Tool.Version = version
+		}
+	}
+	u := makeBundle(t, t.TempDir(), "ubuntu", "linux", "firefox", 2, with([]string{"chrome", "firefox"}, "ubuntu-out", "0.3.0-rc.10"))
+	w := makeBundle(t, t.TempDir(), "windows", "windows", "edge", 1, with([]string{"chrome", "edge"}, "win-out", "0.3.0-rc.2"))
+	mac := makeBundle(t, t.TempDir(), "macos", "darwin", "safari", 3, with([]string{"chrome", "safari", "firefox"}, "mac-out", "0.3.0"))
+	var first []byte
+	for _, order := range [][]Bundle{{u, w, mac}, {mac, u, w}, {w, mac, u}, {w, u, mac}} {
+		m, err := Merge(order, Options{Out: "merged"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		j, _ := json.Marshal(m.Summary)
+		if first == nil {
+			first = j
+			if got := strings.Join(m.Summary.Job.Engines, ","); got != "chrome,safari,firefox,edge" {
+				t.Errorf("merged engines %s; want chrome,safari,firefox,edge (macos, ubuntu, windows)", got)
+			}
+			if m.Summary.Job.Output != "merged" {
+				t.Errorf("merged output %q; want the merge's own", m.Summary.Job.Output)
+			}
+			if m.Summary.Tool.Version != "0.3.0" {
+				t.Errorf("merged tool %q; want the newest, 0.3.0", m.Summary.Tool.Version)
+			}
+			continue
+		}
+		if string(j) != string(first) {
+			t.Errorf("merge is order-dependent:\n%s\n%s", first, j)
+		}
+	}
+}
+
+func TestCompareVersions(t *testing.T) {
+	for _, c := range []struct {
+		lo, hi string
+	}{
+		{"0.3.0-rc.2", "0.3.0"},
+		{"0.3.0-rc.2", "0.3.0-rc.10"},
+		{"0.2.9", "0.3.0-rc.1"},
+		{"0.3.0", "0.10.0"},
+		{"0.3.0-rc.1", "0.3.0-rc.1.1"},
+		{"0.3.0-1", "0.3.0-rc"},
+		{"0.1.0", "dev"},    // numbers before words: a source build sorts after releases
+		{"0.3.0", "v0.3.0"}, // equal versions: the whole string decides, so the order is total
+	} {
+		if compareVersions(c.lo, c.hi) >= 0 || compareVersions(c.hi, c.lo) <= 0 {
+			t.Errorf("compareVersions(%q, %q) = %d, reverse %d; want %q before %q", c.lo, c.hi, compareVersions(c.lo, c.hi), compareVersions(c.hi, c.lo), c.lo, c.hi)
+		}
+	}
+	if compareVersions("0.3.0", "0.3.0") != 0 {
+		t.Error("a version is not equal to itself")
+	}
+}
+
+// backlog B33: a renamed id is never an input's own nor one already given.
+func TestRenameHostsReservesInputIDs(t *testing.T) {
+	a1 := makeBundle(t, filepath.Join(t.TempDir(), "1"), "a", "linux", "firefox", 1, nil)
+	a2 := makeBundle(t, filepath.Join(t.TempDir(), "2"), "a", "linux", "firefox", 1, nil)
+	a3 := makeBundle(t, filepath.Join(t.TempDir(), "3"), "a-2", "linux", "firefox", 1, nil)
+	m, err := Merge([]Bundle{a3, a2, a1}, Options{Out: "out", RenameHosts: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := Merge([]Bundle{mac, u, w}, Options{Out: "out"})
-	if err != nil {
-		t.Fatal(err)
+	var ids []string
+	for _, h := range m.Summary.Hosts {
+		ids = append(ids, h.ID)
 	}
-	ja, _ := json.Marshal(a.Summary)
-	jb, _ := json.Marshal(b.Summary)
-	if string(ja) != string(jb) {
-		t.Error("merge is order-dependent")
+	if got := strings.Join(ids, ","); got != "a,a-2,a-3" {
+		t.Errorf("hosts %s; want a,a-2,a-3", got)
+	}
+	dst := map[string]bool{}
+	for _, c := range m.Copies {
+		if dst[c.Dst] {
+			t.Errorf("two copies to %s", c.Dst)
+		}
+		dst[c.Dst] = true
+	}
+	if len(dst) != 9 {
+		t.Errorf("%d destinations; want 9 (three files per host)", len(dst))
+	}
+}
+
+// backlog B33: Apply refuses a plan that writes one destination twice, before
+// writing anything.
+func TestApplyRefusesADuplicateDestination(t *testing.T) {
+	src := t.TempDir()
+	out := t.TempDir()
+	one, two := filepath.Join(src, "one"), filepath.Join(src, "two")
+	_ = os.WriteFile(one, []byte("one"), 0o644)
+	_ = os.WriteFile(two, []byte("two"), 0o644)
+	dst := filepath.Join(out, "h", "f")
+	_ = os.MkdirAll(filepath.Dir(dst), 0o755)
+	_ = os.WriteFile(dst, []byte("before"), 0o644)
+	err := Apply(Merged{Copies: []Copy{{Src: one, Dst: dst}, {Src: two, Dst: dst}}}, out, func(string, schema.Summary) error {
+		t.Error("summary written for a refused plan")
+		return nil
+	})
+	if err == nil || !strings.Contains(err.Error(), one) || !strings.Contains(err.Error(), two) {
+		t.Errorf("err = %v; want both sources named", err)
+	}
+	if b, _ := os.ReadFile(dst); string(b) != "before" {
+		t.Errorf("destination is %q; want it unchanged", b)
 	}
 }
 

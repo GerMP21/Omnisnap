@@ -348,11 +348,18 @@ func gatherPages(s schema.Summary, browser func(engine, host string) string) ([]
 		}
 		p.info += r.Stats.Info
 		rank := 0
+		// seen counts this result's earlier Report causes with one title and
+		// selector: elements inside one shadow tree share their host's
+		// selector, and two such causes stay two rows, while the same cause in
+		// another result still folds into one (backlog B15).
+		seen := map[string]int{}
 		for _, c := range r.Causes {
 			if c.Tier != schema.TierReport {
 				continue
 			}
-			key := r.Page.Slug + "\x00" + c.Title + "\x00" + c.Selector
+			ts := c.Title + "\x00" + c.Selector
+			key := r.Page.Slug + "\x00" + ts + "\x00" + strconv.Itoa(seen[ts])
+			seen[ts]++
 			is, ok := issueKey[key]
 			if !ok {
 				is = &issue{title: c.Title, selector: c.Selector, rank: rank}

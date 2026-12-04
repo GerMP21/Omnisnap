@@ -12,6 +12,9 @@ import (
 type Graphic struct {
 	Node *layoutdiff.Node
 	SSIM float64
+	// Recolored: a graphics tag drawn as the same shape in another colour
+	// (Recolored); never set for a background image.
+	Recolored bool
 }
 
 // Detect finds graphics whose geometry matched but whose pixels differ beyond
@@ -53,7 +56,11 @@ func Detect(A, B *layoutdiff.Tree, M *layoutdiff.Match, deltas map[int]layoutdif
 		if !ok || s >= ssimThreshold {
 			continue
 		}
-		out = append(out, Graphic{Node: a, SSIM: s})
+		g := Graphic{Node: a, SSIM: s}
+		if Graphics[a.N.T] {
+			g.Recolored = Recolored(imgA, imgB, a.N.B, b.N.B)
+		}
+		out = append(out, g)
 	}
 	return out
 }
