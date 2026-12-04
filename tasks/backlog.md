@@ -411,9 +411,9 @@ not promise something that never happens.
 
 ---
 
-## B6: Every browser stays open for the whole job, and the memory adds up
+## ~~B6: Every browser stays open for the whole job, and the memory adds up~~
 
-**Status:** in progress, OpenSpec change [`cap-live-browsers`](../openspec/changes/archive/2026-11-29-cap-live-browsers/tasks.md): done in code (`--max-browsers`, default 3, and the Linux out-of-memory score; the record is in tasks 1.1 to 4.3); shipped since `v0.2.0-rc.1`, and in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). Two checks were deferred to after the stable by the owner (2026-11-26; then `v0.2.0`, now `v0.3.0`) and are tracked in OpenSpec change [`harden-release-self-tests`](../openspec/changes/harden-release-self-tests/tasks.md), tasks 2.2 and 2.3: the out-of-memory test on a 4 GB VM (was `cap-live-browsers` task 2.5), dropped by the owner on 2026-12-02 (no such VM will be set up), and the planted gates with all eight engines live at once (was the second run of its task 3.7), which the owner runs on their 8 GB PC once `v0.3.0-rc.1` is published. B6 stays open until 2.3 is recorded or dropped (that change's task 2.4).
+**Status:** done in OpenSpec change [`cap-live-browsers`](../openspec/changes/archive/2026-11-29-cap-live-browsers/tasks.md) (`--max-browsers`, default 3, and the Linux out-of-memory score; shipped since `v0.2.0-rc.1`, and in `v0.3.0-rc.1`, tagged 2026-12-02, release run 46965047819). Its two deferred checks are in OpenSpec change [`harden-release-self-tests`](../openspec/changes/harden-release-self-tests/tasks.md): task 2.2, the out-of-memory test on a 4 GB VM, dropped by the owner on 2026-12-02 (no such VM will be set up), and task 2.3, the planted gates with all eight engines live, recorded 2026-12-03 on the owner's PC with the `v0.3.0-rc.1` binary: with three groups and with one, Firefox and Firefox ESR 24/24, no Report cause outside Firefox or on the controls, the same run pairing on all 217 page and engine pairs; one group took 664 s and 4,827 MB against three groups' 1,034 s and 3,780 MB.
 
 ### Problem
 

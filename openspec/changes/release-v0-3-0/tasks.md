@@ -209,6 +209,7 @@ Retargeted 2026-11-30 from `v0.2.0` (owner: the stable is `v0.3.0`, cut from the
   Verify: every outcome is recorded here with its run ID or command output.
 - [ ] 4.5 Update `README.md`'s "Next, from the backlog" list and the backlog **Status** lines: B2-B6 and B3 done with the `v0.3.0` tag, each pointing at its change instead of repeating its record; the items of the twelve changes close through those changes' own tasks. `tasks/todo.md` gets no new entry: it is a closed record, and planned work lives in its OpenSpec change (owner's call, ZANZIBAR-88, 2026-11-28). Verify: `go test ./test/internals/` passes.
   - Note 2026-12-02 (not ticked): the backlog was brought up to date after the `v0.3.0-rc.1` release (owner's ask): every item done and shipped, or won't do, has its heading struck through and a Status line naming the release it shipped in (B1, B2, B4, B5, B7 to B14, B16 to B27). What this task still does at the `v0.3.0` tag: B3 (the stable itself), B6 (waits on `harden-release-self-tests` 2.3), B15 (criterion 2 open), and README's "Next, from the backlog" list.
+  - Note 2026-12-03 (not ticked): B6 is done and struck through: `harden-release-self-tests` 2.3 was recorded (the planted gates with all eight engines live, on the `v0.3.0-rc.1` binary) and 2.4 closed it. What remains here at the tag: B3, B15 and B28 to B37 with rc.2, and README's list.
 
 ## 5. Found in the documentation audit (2026-11-29, History ZANZIBAR-93)
 
