@@ -28,4 +28,4 @@ Ships in `v0.3.0-rc.2`. Rollback is a revert.
 
 ## Open Questions
 
-- What lowers the score in CI: Firefox's priority manager or a late fork? Answered by the diagnostics of task 3.1 when the step fails, or recorded as not reproduced after 20 green runs (task 4.2).
+- What lowers the score in CI: Firefox's priority manager or a late fork? Answered by the diagnostics of task 3.1 when the step fails, or recorded as not reproduced after 20 green runs (task 4.2). **Not reproduced** (2026-12-04): the step passed 20 runs in a row on PR #29 (task 4.2), and no failure left diagnostics to name a writer.

@@ -1301,9 +1301,9 @@ behaviour itself is right.
 
 ---
 
-## B30: A Firefox content process sometimes keeps `oom_score_adj` 0 after the re-apply
+## ~~B30: A Firefox content process sometimes keeps `oom_score_adj` 0 after the re-apply~~
 
-**Status:** in progress in OpenSpec change [`reapply-oom-score`](../openspec/changes/reapply-oom-score/tasks.md): the fix shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980), and the item is done when that change's task 4.2 (20 CI runs) is recorded (owner, 2026-12-02). Local probes did not reproduce it: with Firefox 161 the Linux priority writer never logged and no process went below 1000. The change re-applies the score after each page loads and makes CI name the writer; it is done when 20 CI runs pass (its task 4.2). Proposed 2026-12-02.
+**Status:** done in OpenSpec change [`reapply-oom-score`](../openspec/changes/reapply-oom-score/tasks.md): the fix shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980), and its task 4.2 recorded 20 green CI runs in a row on PR #29 (2026-12-04; the cause was not reproduced) (owner, 2026-12-02). Local probes did not reproduce it: with Firefox 161 the Linux priority writer never logged and no process went below 1000. The change re-applies the score after each page loads and makes CI name the writer; it is done when 20 CI runs pass (its task 4.2). Proposed 2026-12-02.
 
 ### Problem
 
