@@ -1,15 +1,15 @@
 # Quickstart
 
-## From the release (a candidate for now)
+## From the release
 
 One binary, no runtime to install. `SHA256SUMS` on the
-[release page](https://github.com/GerMP21/Omnisnap/releases/tag/v0.3.0-rc.2)
+[release page](https://github.com/GerMP21/Omnisnap/releases/tag/v0.3.0)
 lists every asset's SHA-256; the second and third lines check the download
 against it (on macOS, `shasum -a 256 -c --ignore-missing SHA256SUMS`).
 
 ```sh
-curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.0-rc.2/omnisnap_v0.3.0-rc.1_linux_amd64
-curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.0-rc.2/SHA256SUMS
+curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.0/omnisnap_v0.3.0-rc.1_linux_amd64
+curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.0/SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
 chmod +x omnisnap_v0.3.0-rc.1_linux_amd64 && sudo mv omnisnap_v0.3.0-rc.1_linux_amd64 /usr/local/bin/omnisnap
 
@@ -91,7 +91,7 @@ arm64) and Windows (x64):
 ```sh
 npx omnisnap http://localhost:3000 --out ./omnisnap-out    # or npm install omnisnap
 
-pip install --pre omnisnap                                # --pre while the release is a candidate
+pip install omnisnap
 omnisnap http://localhost:3000 --out ./omnisnap-out
 ```
 
@@ -129,7 +129,7 @@ permissions:
 
 jobs:
   omnisnap:
-    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.3.0-rc.2
+    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.3.0
     with:
       start: npm ci && npm run build && npx serve -l 3000 dist
       wait-on: http://localhost:3000

@@ -29,7 +29,7 @@ on:
         default: ""
       version:
         type: string
-        default: v0.3.0-rc.2
+        default: v0.3.0
       macos:
         description: every (default), labelled, or never
         type: string
