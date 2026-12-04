@@ -8,17 +8,17 @@ lists every asset's SHA-256; the second and third lines check the download
 against it (on macOS, `shasum -a 256 -c --ignore-missing SHA256SUMS`).
 
 ```sh
-curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.0/omnisnap_v0.3.0-rc.1_linux_amd64
+curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.0/omnisnap_v0.3.0_linux_amd64
 curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.0/SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
-chmod +x omnisnap_v0.3.0-rc.1_linux_amd64 && sudo mv omnisnap_v0.3.0-rc.1_linux_amd64 /usr/local/bin/omnisnap
+chmod +x omnisnap_v0.3.0_linux_amd64 && sudo mv omnisnap_v0.3.0_linux_amd64 /usr/local/bin/omnisnap
 
 omnisnap http://localhost:3000 --out ./omnisnap-out
 open ./omnisnap-out/report.html        # xdg-open on Linux
 ```
 
-macOS is `omnisnap_v0.3.0-rc.1_darwin_arm64` (or `_darwin_amd64`), Windows is
-`omnisnap_v0.3.0-rc.1_windows_amd64.exe`.
+macOS is `omnisnap_v0.3.0_darwin_arm64` (or `_darwin_amd64`), Windows is
+`omnisnap_v0.3.0_windows_amd64.exe`.
 
 ## From source
 

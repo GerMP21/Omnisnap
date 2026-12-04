@@ -59,10 +59,10 @@ Omnisnap is one Go binary with no runtime dependencies. Pick a channel:
 
 ```sh
 # Linux x64; the other assets are listed below
-curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.0/omnisnap_v0.3.0-rc.1_linux_amd64
+curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.0/omnisnap_v0.3.0_linux_amd64
 curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.0/SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
-chmod +x omnisnap_v0.3.0-rc.1_linux_amd64 && sudo mv omnisnap_v0.3.0-rc.1_linux_amd64 /usr/local/bin/omnisnap
+chmod +x omnisnap_v0.3.0_linux_amd64 && sudo mv omnisnap_v0.3.0_linux_amd64 /usr/local/bin/omnisnap
 omnisnap version                       # the tag, the schema versions and the model
 ```
 
@@ -70,9 +70,9 @@ omnisnap version                       # the tag, the schema versions and the mo
 
 | Platform | Asset |
 |---|---|
-| Linux x64 / arm64 | `omnisnap_v0.3.0-rc.1_linux_amd64` / `_linux_arm64` |
-| macOS Apple silicon / Intel (macOS 13+) | `omnisnap_v0.3.0-rc.1_darwin_arm64` / `_darwin_amd64` |
-| Windows x64 (Windows 10+) | `omnisnap_v0.3.0-rc.1_windows_amd64.exe` |
+| Linux x64 / arm64 | `omnisnap_v0.3.0_linux_amd64` / `_linux_arm64` |
+| macOS Apple silicon / Intel (macOS 13+) | `omnisnap_v0.3.0_darwin_arm64` / `_darwin_amd64` |
+| Windows x64 (Windows 10+) | `omnisnap_v0.3.0_windows_amd64.exe` |
 
 Every asset is listed with its SHA-256 in `SHA256SUMS` on the
 [release page](https://github.com/GerMP21/Omnisnap/releases/tag/v0.3.0).
