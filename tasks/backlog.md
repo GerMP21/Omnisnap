@@ -198,7 +198,7 @@ project), and the comment reported:
 
 ## B3: Leave the release candidates with `v0.3.0`, not `v0.1.0`, `v0.2.0` or `v1`
 
-**Status:** in progress, OpenSpec change [`release-v0-3-0`](../openspec/changes/release-v0-3-0/tasks.md) (since 2026-11-25). The owner's call that day: the release that leaves the candidates is the stable `v0.2.0`, not `v0.1.0` and not `v1`. It was planned through one candidate, `v0.2.0-rc.1`; it took five, and `v0.2.0-rc.5` was released on 2026-11-28 (change tasks 3.3 to 3.9). The owner's call on 2026-11-30: **no `v0.2.0` stable**; the documentation audit's changes go into `v0.3.0-rc.1`, and the stable is **`v0.3.0`**, cut from that candidate (or from `v0.3.0-rc.2` if rc.1 needs a fix). The change was renamed from `release-v0-2-0`. Left: the candidate (tasks 3.10 and 3.11) and the stable (tasks 4.1 to 4.5). B2, B4, B5 and B6 close with the `v0.3.0` tag.
+**Status:** in progress, OpenSpec change [`release-v0-3-0`](../openspec/changes/release-v0-3-0/tasks.md) (since 2026-11-25). The owner's call that day: the release that leaves the candidates is the stable `v0.2.0`, not `v0.1.0` and not `v1`. It was planned through one candidate, `v0.2.0-rc.1`; it took five, and `v0.2.0-rc.5` was released on 2026-11-28 (change tasks 3.3 to 3.9). The owner's call on 2026-11-30: **no `v0.2.0` stable**; the documentation audit's changes go into `v0.3.0-rc.1`, and the stable is **`v0.3.0`**, cut from that candidate (or from `v0.3.0-rc.2` if rc.1 needs a fix). The change was renamed from `release-v0-2-0`. Left: the candidate (tasks 3.10 and 3.11) and the stable (tasks 4.1 to 4.5). B2, B4, B5 and B6 close with the `v0.3.0` tag. The owner's call on 2026-12-04, after `v0.3.0-rc.2` was tagged: a third candidate, `v0.3.0-rc.3`, carries the PR comment fixes (B38 to B44, task 3.13), and the stable is cut from it.
 
 ### Problem
 
@@ -1571,3 +1571,131 @@ so the viewer has nothing to draw for them.
    spec is gone from it and from the wiki's Viewer page.
 
 ---
+
+## B38: Cause titles show raw kind ids: "only in chrome", "hidden in firefox", "overflow y"
+
+**Status:** in progress in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md) (owner, 2026-12-04: fix every problem of that comment before the stable). Found on a consumer's pull request comment (Corrosion-VST, run 47356638015, `v0.3.0-rc.1`), still in `v0.3.0-rc.2`.
+
+### Problem
+
+`titleOf` (`internal/triage/group.go`) has titles for most kinds, but not for
+the kinds that end in an engine id (`only-in-<engine>`, `hidden-in-<engine>`,
+`truncated-in-<engine>`) or for `overflow-x` and `overflow-y`. It falls back to
+the id with spaces for dashes, so the report and the PR comment say "only in
+chrome", "hidden in firefox" and "Width differs + overflow y".
+
+### Success criteria (proposed)
+
+1. Every kind the diff produces has a title in plain words, and the engine
+   kinds name the browser as people write it ("Only in Chrome").
+2. A test covers every kind and the fallback.
+
+---
+
+## B39: The PR comment lists one element as several issues when browsers title it differently
+
+**Status:** in progress in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
+
+### Problem
+
+`gatherPages` (`internal/cli/comment.go`) keys an issue by title and selector.
+The same element gets another title in each browser when the kinds differ (a
+sidebar that is shorter in Safari, "Height differs + overflow y", and also
+wider in Firefox, "Width differs + overflow y", and wider without overflowing
+in WebKitGTK, "Width differs"), so one element took three of a page's five
+issue slots.
+
+### Success criteria (proposed)
+
+1. One element on one page is one issue, whatever title each browser's cause
+   has; the issue's title joins their title parts.
+2. Two causes of one result on one selector still stay two rows (B15).
+
+---
+
+## B40: "Seen in" names the browsers an element is missing from
+
+**Status:** in progress in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
+
+### Problem
+
+For an element only the baseline has ("only in chrome"), the comment says
+"Seen in: Firefox on Linux": Firefox is where it is missing, so the line reads
+as the opposite.
+
+### Success criteria (proposed)
+
+1. When the element is only in the baseline, the line says "Missing in".
+
+---
+
+## B41: The comment's Not checked table shows a dead browser's raw output
+
+**Status:** in progress in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
+
+### Problem
+
+A browser that dies on launch leaves its last lines of output in the skip
+reason (`process: browser exited before DevTools was ready: …`), and the
+comment prints all of it: a register dump for Chromium, crashpad noise after
+Edge's SUID sandbox message. Chromium and Edge never start on GitHub's Ubuntu
+runners (B1), so every Linux consumer's comment carries it.
+
+### Success criteria (proposed)
+
+1. The comment shows one line per skipped engine; a launch failure reads "the
+   browser exited before it was ready", with a hint about
+   `OMNISNAP_NO_SANDBOX=1` when the output names the sandbox.
+2. `summary.json` and the report keep the whole reason.
+
+---
+
+## B42: The overview names a page's browsers in a different order on each row
+
+**Status:** in progress in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
+
+### Problem
+
+`pageResult` lists the browsers with issues in the order the ranked issues
+first name them, so one row says "Firefox on macOS, Firefox on Linux, …" and
+the next "Firefox on macOS, WebKitGTK on Linux, …".
+
+### Success criteria (proposed)
+
+1. Every row names its browsers in one order: host, then engine.
+
+---
+
+## B43: "…and 7 issues more" and "about 0 px from the top"
+
+**Status:** in progress in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
+
+### Problem
+
+The line after a page's fifth issue reads "…and 7 issues more on this page",
+and an element at the very top reads "about 0 px from the top of the page".
+
+### Success criteria (proposed)
+
+1. "…and 7 more issues on this page"; "at the top of the page".
+
+---
+
+## B44: The comment names local pages by slug and links them to 127.0.0.1
+
+**Status:** in progress in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
+
+### Problem
+
+The Action usually captures a site it serves on `127.0.0.1`, so every page is
+called by a slug like `127.0.0.1-8787-wiki-es` and linked to
+`http://127.0.0.1:8787/wiki/es/`, a link nobody reading the pull request can
+open.
+
+### Success criteria (proposed)
+
+1. A page on this machine (`127.0.0.1`, `localhost`, `::1`) is named by its
+   path, with its URL in code and no link; two that would share a name keep
+   their slugs.
+2. The self-test that greps the Not checked table for the bot-wall page
+   (`e2e-report.yml`) accepts the new name.

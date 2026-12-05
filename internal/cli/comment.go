@@ -5,6 +5,8 @@ import (
 	"flag"
 	"fmt"
 	"math"
+	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -89,22 +91,6 @@ const (
 	maxAlsoAffected = 3
 )
 
-// engineNames are the browser ids of discovery, as people write them.
-var engineNames = map[string]string{
-	"chrome":      "Chrome",
-	"chrome-beta": "Chrome Beta",
-	"chromium":    "Chromium",
-	"edge":        "Edge",
-	"brave":       "Brave",
-	"opera":       "Opera",
-	"vivaldi":     "Vivaldi",
-	"firefox":     "Firefox",
-	"firefox-esr": "Firefox ESR",
-	"safari":      "Safari",
-	"webkitgtk":   "WebKitGTK",
-	"wpe":         "WPE WebKit",
-}
-
 // osNames are GOOS values, as people write them.
 var osNames = map[string]string{
 	"linux":   "Linux",
@@ -131,12 +117,7 @@ var consequenceText = map[string]string{
 	"appearance":        "a graphic is drawn differently",
 }
 
-func engineName(id string) string {
-	if n, ok := engineNames[id]; ok {
-		return n
-	}
-	return id
-}
+func engineName(id string) string { return schema.EngineName(id) }
 
 // hostLabels names each host id by its operating system, adding the id only
 // when two hosts run the same one (merge --rename-hosts).
@@ -176,6 +157,8 @@ func hostLabels(s schema.Summary) map[string]string {
 // and hosts that show it.
 type issue struct {
 	title, selector string
+	titles          []string // the title parts the browsers gave it, in order
+	missing         int      // browsers the element is missing from (only in the baseline)
 	rank            int      // best position in any result's ranked causes
 	browsers        []string // the browsers that show it
 	deltas          []string // how the element differs, per browser ("" when not measured)
@@ -189,6 +172,8 @@ type issue struct {
 // pageView is what the comment says about one page.
 type pageView struct {
 	slug, url  string
+	name       string   // what the comment calls it: the slug, or the path of a local URL
+	local      bool     // the URL is on this machine (127.0.0.1, localhost): no link
 	viewport   string   // "390×844" when the job had several viewports
 	compared   []string // browsers compared on this page
 	notChecked int
@@ -212,21 +197,25 @@ func RenderComment(s schema.Summary, l CommentLinks) string {
 	}
 
 	pages, baselines, browsers := gatherPages(s, browser)
+	nameOf := map[string]string{}
+	for _, p := range pages {
+		nameOf[p.slug] = p.name
+	}
 	var notChecked [][3]string // browser, page, reason
 	for _, sk := range s.Skipped {
 		b := engineName(sk.Engine)
 		if sk.Host != "" {
 			b = browser(sk.Engine, sk.Host)
 		}
-		notChecked = append(notChecked, [3]string{b, "all pages", "skipped: " + sk.Reason})
+		notChecked = append(notChecked, [3]string{b, "all pages", "skipped: " + shortReason(sk.Reason)})
 	}
 	for _, r := range s.Results {
 		switch r.Status {
 		case schema.StatusFailed:
-			notChecked = append(notChecked, [3]string{browser(r.Engine.Engine, r.Host.ID), r.Page.Slug,
+			notChecked = append(notChecked, [3]string{browser(r.Engine.Engine, r.Host.ID), nameOf[r.Page.Slug],
 				"capture failed"})
 		case schema.StatusUnreachable:
-			notChecked = append(notChecked, [3]string{browser(r.Engine.Engine, r.Host.ID), r.Page.Slug,
+			notChecked = append(notChecked, [3]string{browser(r.Engine.Engine, r.Host.ID), nameOf[r.Page.Slug],
 				"page could not be loaded (unreachable, or a bot check)"})
 		}
 	}
@@ -348,7 +337,10 @@ func gatherPages(s schema.Summary, browser func(engine, host string) string) ([]
 		}
 		p.info += r.Stats.Info
 		rank := 0
-		// seen counts this result's earlier Report causes with one title and
+		// An issue is one element: the same element in several browsers is one
+		// row even when each browser's cause has another title ("Width
+		// differs" in one, "Height differs + Overflows downwards" in another;
+		// backlog B39). seen counts this result's earlier Report causes on one
 		// selector: elements inside one shadow tree share their host's
 		// selector, and two such causes stay two rows, while the same cause in
 		// another result still folds into one (backlog B15).
@@ -357,20 +349,28 @@ func gatherPages(s schema.Summary, browser func(engine, host string) string) ([]
 			if c.Tier != schema.TierReport {
 				continue
 			}
-			ts := c.Title + "\x00" + c.Selector
-			key := r.Page.Slug + "\x00" + ts + "\x00" + strconv.Itoa(seen[ts])
-			seen[ts]++
+			key := r.Page.Slug + "\x00" + c.Selector + "\x00" + strconv.Itoa(seen[c.Selector])
+			seen[c.Selector]++
 			is, ok := issueKey[key]
 			if !ok {
-				is = &issue{title: c.Title, selector: c.Selector, rank: rank}
+				is = &issue{selector: c.Selector, rank: rank}
 				issueKey[key] = is
 				p.issues = append(p.issues, is)
 			}
+			for _, part := range strings.Split(c.Title, " + ") {
+				if part != "" && !contains(is.titles, part) {
+					is.titles = append(is.titles, part)
+				}
+			}
+			is.title = strings.Join(is.titles, " + ")
 			is.rank = min(is.rank, rank)
 			rank++
 			if !contains(is.browsers, name) {
 				is.browsers = append(is.browsers, name)
 				is.deltas = append(is.deltas, describeDelta(c.Delta))
+				if contains(c.Kinds, "only-in-"+r.Baseline.Engine) {
+					is.missing++
+				}
 			}
 			if is.baseline == "" {
 				is.baseline = engineName(r.Baseline.Engine)
@@ -399,6 +399,7 @@ func gatherPages(s schema.Summary, browser func(engine, host string) string) ([]
 			}
 		}
 	}
+	namePages(pages)
 	for _, p := range pages {
 		// Strongest first: the best rank any browser gave it, then the issue
 		// more browsers show.
@@ -448,16 +449,86 @@ func writeVerdict(b *strings.Builder, pages []*pageView, baselines, browsers []s
 	b.WriteString("\n\n")
 }
 
+// maxReason is how long a skip reason the Not checked table shows.
+const maxReason = 160
+
+// shortReason is a skip reason as the comment shows it. A browser that dies
+// on launch leaves its last lines of output in the reason (a register dump,
+// crashpad noise); summary.json and the report keep them, and the comment
+// says what happened in one line (backlog B41).
+func shortReason(r string) string {
+	const exited = "browser exited before DevTools was ready"
+	if i := strings.Index(r, exited); i >= 0 {
+		head := strings.TrimSpace(r[:i])
+		head = strings.TrimSpace(strings.TrimSuffix(head, "process:"))
+		out := "the browser exited before it was ready"
+		if head != "" {
+			out = head + " " + out
+		}
+		if strings.Contains(strings.ToLower(r[i:]), "sandbox") {
+			out += " (its sandbox could not start; `OMNISNAP_NO_SANDBOX=1` turns the sandbox off)"
+		}
+		return out
+	}
+	if i := strings.Index(r, " | "); i >= 0 {
+		r = r[:i]
+	}
+	if rs := []rune(r); len(rs) > maxReason {
+		r = strings.TrimSpace(string(rs[:maxReason])) + "…"
+	}
+	return r
+}
+
 // pageLink is a page's name, linked to its URL.
 func pageLink(p *pageView) string {
 	at := ""
 	if p.viewport != "" {
 		at = " at " + p.viewport
 	}
-	if p.url == "" {
-		return "`" + p.slug + "`" + at
+	if p.url == "" || p.local {
+		return code(p.name) + at
 	}
-	return "[" + p.slug + "](" + p.url + ")" + at
+	return "[" + p.name + "](" + p.url + ")" + at
+}
+
+// namePages names each page for the comment. A page on this machine (the
+// Action serving the site on 127.0.0.1) is named by its path, without a link:
+// whoever reads the pull request cannot open it, and its slug
+// ("127.0.0.1-8787-wiki") is harder to read than "/wiki/" (backlog B44). Two
+// pages that would share a name (and viewport) keep their slugs.
+func namePages(pages []*pageView) {
+	count := map[string]int{}
+	for _, p := range pages {
+		p.name = p.slug
+		u, err := url.Parse(p.url)
+		if err != nil || !isLocalHost(u.Hostname()) {
+			continue
+		}
+		p.local = true
+		path := u.EscapedPath()
+		if path == "" {
+			path = "/"
+		}
+		if u.RawQuery != "" {
+			path += "?" + u.RawQuery
+		}
+		p.name = path
+		count[path+"\x00"+p.viewport]++
+	}
+	for _, p := range pages {
+		if p.local && count[p.name+"\x00"+p.viewport] > 1 {
+			p.name = p.slug
+		}
+	}
+}
+
+// isLocalHost reports whether a URL's host is this machine.
+func isLocalHost(h string) bool {
+	if h == "localhost" || strings.HasSuffix(h, ".localhost") {
+		return true
+	}
+	ip := net.ParseIP(h)
+	return ip != nil && (ip.IsLoopback() || ip.IsUnspecified())
 }
 
 // viewportLabel is a viewport as the comment and the report show it:
@@ -477,11 +548,17 @@ func pageResult(p *pageView) string {
 	case len(p.compared) == 0:
 		return "❌ not checked"
 	case len(p.issues) > 0:
+		// In the page's browser order (host, then engine), the same on every
+		// row, not in the order the issues happen to name them (backlog B42).
 		var where []string
-		for _, is := range p.issues {
-			for _, name := range is.browsers {
-				if !contains(where, name) {
+		for _, name := range p.compared {
+			if contains(where, name) {
+				continue
+			}
+			for _, is := range p.issues {
+				if contains(is.browsers, name) {
 					where = append(where, name)
+					break
 				}
 			}
 		}
@@ -500,24 +577,33 @@ func pageResult(p *pageView) string {
 
 // writePage writes one page's issues, strongest first.
 func writePage(b *strings.Builder, p *pageView, report string) {
-	fmt.Fprintf(b, "### %s\n\n", p.slug)
+	fmt.Fprintf(b, "### %s\n\n", p.name)
+	url := "<" + p.url + ">"
+	if p.local {
+		url = code(p.url)
+	}
 	switch {
 	case p.url != "" && p.viewport != "":
-		fmt.Fprintf(b, "<%s> at %s\n\n", p.url, p.viewport)
+		fmt.Fprintf(b, "%s at %s\n\n", url, p.viewport)
 	case p.url != "":
-		fmt.Fprintf(b, "<%s>\n\n", p.url)
+		fmt.Fprintf(b, "%s\n\n", url)
 	}
 	for _, d := range p.diverged {
 		fmt.Fprintf(b, "> [!NOTE]\n> %s loaded a different version of this page (a consent banner, an A/B test, a login wall…), so its differences may not be real.\n\n", d)
 	}
 	for i, is := range p.issues {
 		if i >= maxIssuesPerPage {
-			fmt.Fprintf(b, "…and %s more on this page, in the full report%s.\n\n",
-				plural(len(p.issues)-maxIssuesPerPage, "issue"), linkSuffix(report))
+			n := len(p.issues) - maxIssuesPerPage
+			fmt.Fprintf(b, "…and %d more %s on this page, in the full report%s.\n\n",
+				n, pluralWord(n, "issue"), linkSuffix(report))
 			break
 		}
 		fmt.Fprintf(b, "**%d. %s** at %s\n\n", i+1, is.title, code(is.selector))
-		if is.top != nil {
+		switch {
+		case is.top == nil:
+		case *is.top < 0.5:
+			b.WriteString("- **Where:** at the top of the page\n")
+		default:
 			fmt.Fprintf(b, "- **Where:** about %s from the top of the page\n", px(*is.top))
 		}
 		writeSeenIn(b, is)
@@ -562,15 +648,21 @@ func writeSeenIn(b *strings.Builder, is *issue) {
 		}
 		byDelta[d] = append(byDelta[d], name)
 	}
+	// An element only the baseline has is missing from the browsers listed:
+	// "Seen in" would read as the opposite (backlog B40).
+	label := "Seen in"
+	if is.missing == len(is.browsers) {
+		label = "Missing in"
+	}
 	if len(order) == 1 && order[0] == "" {
-		fmt.Fprintf(b, "- **Seen in:** %s\n", strings.Join(is.browsers, ", "))
+		fmt.Fprintf(b, "- **%s:** %s\n", label, strings.Join(is.browsers, ", "))
 		return
 	}
 	against := ""
 	if is.baseline != "" {
 		against = " (compared with " + is.baseline + ")"
 	}
-	fmt.Fprintf(b, "- **Seen in**%s:\n", against)
+	fmt.Fprintf(b, "- **%s**%s:\n", label, against)
 	for _, d := range order {
 		line := strings.Join(byDelta[d], ", ")
 		if d != "" {

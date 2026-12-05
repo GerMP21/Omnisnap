@@ -312,3 +312,101 @@ func TestRenderCommentTwoCausesInOneComponent(t *testing.T) {
 		t.Errorf("want the first cause in both browsers and the second in Firefox only:\n%s", md)
 	}
 }
+
+// Backlog B39 to B44, from the comment on Corrosion-VST run 47356638015: one
+// element in several browsers is one issue even when the titles differ, a
+// missing element says where it is missing, the overview names browsers in
+// one order, a launch failure is one line, the overflow line reads "N more
+// issues", and a page on 127.0.0.1 is named by its path, without a dead link.
+func TestRenderCommentReadsAsWritten(t *testing.T) {
+	s := mergedSummary(t)
+	const local = "http://127.0.0.1:8787/wiki/"
+	s.Pages = []schema.PageTotal{{Slug: "127.0.0.1-8787-wiki", URL: local}}
+	side := func(title string, kinds []string, d schema.Delta) schema.Cause {
+		return schema.Cause{
+			ID: title, Tier: schema.TierReport, Title: title, Kinds: kinds,
+			Consequences: []string{"structural"}, Selector: "div.sidebar",
+			Boxes: schema.Boxes{Baseline: &[4]float64{0, 64, 200, 600}}, Delta: d,
+			Evidence: schema.Evidence{}, Count: 1, Instances: []string{"div.sidebar"},
+		}
+	}
+	missing := schema.Cause{
+		ID: "input", Tier: schema.TierReport, Title: "Only in Chrome", Kinds: []string{"only-in-chrome"},
+		Consequences: []string{"presence"}, Selector: "body > input",
+		Boxes: schema.Boxes{Baseline: &[4]float64{0, 0, 5, 3}}, Evidence: schema.Evidence{}, Count: 1,
+		Instances: []string{"body > input"},
+	}
+	var extra []schema.Cause
+	for i := 0; i < 6; i++ {
+		c := side("Width differs", []string{"width"}, schema.Delta{DW: 3})
+		c.Selector = "p.n" + string(rune('a'+i))
+		c.Instances = []string{c.Selector}
+		extra = append(extra, c)
+	}
+	for i := range s.Results {
+		s.Results[i].Page = schema.ResultPage{Slug: "127.0.0.1-8787-wiki", URL: local}
+	}
+	// Safari's sidebar is only shorter; Firefox's is wider and overflows.
+	s.Results[0].Causes = append([]schema.Cause{side("Height differs", []string{"height"}, schema.Delta{DH: -83})}, extra[:3]...)
+	s.Results[1].Causes = append([]schema.Cause{
+		side("Width differs + Overflows downwards", []string{"width", "overflow-y"}, schema.Delta{DW: 15, DH: -83}),
+		missing,
+	}, extra...)
+	s.Skipped = []schema.Skipped{
+		{Host: "ubuntu", Engine: "edge", Reason: "launch failed: process: browser exited before DevTools was ready: [4084:4084:1204/144328.188949:FATAL:sandbox/linux/suid/client/setuid_sandbox_host.cc:172] The SUID sandbox helper binary was found, but is not configured correctly. | [1204/144328.338600:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq: No such file or directory (2)"},
+		{Host: "ubuntu", Engine: "chromium", Reason: "launch failed: process: browser exited before DevTools was ready:   di: 0000000000000f30  si: 0000000000000f30 | [end of stack trace]"},
+		{Host: "macos", Engine: "webkitgtk", Reason: "first line | second line"},
+	}
+	md := RenderComment(s, CommentLinks{Report: "https://ci/report"})
+	for _, want := range []string{
+		"| `/wiki/` | ⚠️ 8 issues in Safari on macOS, Firefox on Linux |",
+		"### /wiki/\n\n`" + local + "`\n",
+		"**1. Height differs + Width differs + Overflows downwards** at `div.sidebar`",
+		"  - Safari on macOS: 83 px shorter\n  - Firefox on Linux: 15 px wider, 83 px shorter\n",
+		"**Missing in:** Firefox on Linux",
+		"**Where:** at the top of the page",
+		"…and 3 more issues on this page, in the full report (https://ci/report).",
+		"| Edge on Linux | all pages | skipped: launch failed: the browser exited before it was ready (its sandbox could not start; `OMNISNAP_NO_SANDBOX=1` turns the sandbox off) |",
+		"| Chromium on Linux | all pages | skipped: launch failed: the browser exited before it was ready |",
+		"| WebKitGTK on macOS | all pages | skipped: first line |",
+	} {
+		if !strings.Contains(md, want) {
+			t.Errorf("comment missing %q:\n%s", want, md)
+		}
+	}
+	for _, unwanted := range []string{"](" + local, "<" + local + ">", "crashpad", "end of stack trace", "issues more"} {
+		if strings.Contains(md, unwanted) {
+			t.Errorf("comment has %q:\n%s", unwanted, md)
+		}
+	}
+	if n := strings.Count(md, "at `div.sidebar`"); n != 1 {
+		t.Errorf("the sidebar is %d issues; want one", n)
+	}
+
+	// Not checked names a local page by its path too: e2e-report.yml greps
+	// for "| /bot-wall.html | page could not be loaded".
+	s.Results[0].Status = schema.StatusUnreachable
+	md = RenderComment(s, CommentLinks{})
+	if !strings.Contains(md, "| Safari on macOS | /wiki/ | page could not be loaded (unreachable, or a bot check) |") {
+		t.Errorf("Not checked does not name the local page by its path:\n%s", md)
+	}
+}
+
+// Two local pages with one path (two ports) keep their slugs.
+func TestNamePagesKeepsSlugsThatWouldClash(t *testing.T) {
+	pages := []*pageView{
+		{slug: "a", url: "http://127.0.0.1:8000/"},
+		{slug: "b", url: "http://localhost:9000/"},
+		{slug: "c", url: "http://[::1]:8000/docs/?lang=es"},
+		{slug: "d", url: "https://example.com/pricing"},
+	}
+	namePages(pages)
+	for i, want := range []string{"a", "b", "/docs/?lang=es", "d"} {
+		if pages[i].name != want {
+			t.Errorf("page %s named %q; want %q", pages[i].slug, pages[i].name, want)
+		}
+	}
+	if pages[3].local {
+		t.Error("example.com is not local")
+	}
+}

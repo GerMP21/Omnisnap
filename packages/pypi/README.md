@@ -32,10 +32,11 @@ raise.
 
 ## Command line
 
-The package also installs the `omnisnap` command, using the same binary:
+The package also installs the `omnisnap` command, using the same binary.
+pip skips release candidates unless asked, hence `--pre`:
 
 ```sh
-pip install omnisnap                       # into the active environment
+pip install --pre omnisnap                 # into the active environment
 omnisnap version
 ```
 
