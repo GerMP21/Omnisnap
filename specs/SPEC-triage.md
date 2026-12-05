@@ -70,7 +70,7 @@ The round-4 weak-supervision judge (label model) is **not ported**: as a tier it
 
 ### 6. Grouping and ranking
 
-Findings with the same KB entry or the same structural signature (element, parent and grandparent tag + first classes, kinds, rounded deltas) merge into one cause; the headline is the most impactful instance. Rank: tier, then score, then `impact = max(weight × visibility) × (1 + log2 instances)`, where instances is the number of elements. The cause's `count` is that number; its `instances` lists their distinct selectors, at most 50, since elements inside one shadow tree share their host's selector (change `dedupe-shadow-tree-output`).
+Findings with the same KB entry or the same structural signature (element, parent and grandparent tag + first classes, kinds, rounded deltas) merge into one cause; the headline is the most impactful instance. Rank: tier, then score, then `impact = max(weight × visibility) × (1 + log2 instances)`, where instances is the number of elements. The cause's `count` is that number; its `instances` lists their distinct selectors, at most 50, since elements inside one shadow tree share their host's selector (change `dedupe-shadow-tree-output`). A cause's title is its KB entry's title, or its kinds in plain words joined by " + ": a kind that ends in an engine id names the browser as people write it ("Only in Chrome", "Hidden in Firefox", "Truncated in WebKitGTK"), and `overflow-x` and `overflow-y` read "Overflows sideways" and "Overflows downwards" (backlog B38).
 
 ## Commands
 

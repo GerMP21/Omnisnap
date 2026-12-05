@@ -153,6 +153,7 @@ Additive fields are a minor change: consumers ignore unknown fields. A removal o
 - [`internal/schema/capture.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/capture.go): capture files
 - [`internal/schema/summary.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/summary.go): summary.json
 - [`internal/schema/progress.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/progress.go): progress events
+- [`internal/schema/engines.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/engines.go): `EngineName`, an engine id as people write it ("WebKitGTK"), for cause titles and the PR comment
 - [`internal/schema/schematest/schematest.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/schematest/schematest.go): `Compile` (every schema, once) and `Validate` for tests
 - [`internal/schema/cmd/validate/main.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/cmd/validate/main.go): the contributor command `go run ./internal/schema/cmd/validate`
 - [`schema/README.md`](https://github.com/GerMP21/Omnisnap/blob/main/schema/README.md): the schemas' README

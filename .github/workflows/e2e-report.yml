@@ -173,14 +173,21 @@ jobs:
       # without a tag (a pull request) tests the newest published binary,
       # which can predate B29 and say `failed` ("capture failed"): that run
       # accepts either; a tagged run (the release) requires `unreachable`.
+      # The page is on 127.0.0.1, so since backlog B44 (v0.3.0-rc.3) the
+      # comment names it by its path, `/bot-wall.html`; an older binary names
+      # it by its slug. Same rule: a tagged run requires the path.
       - name: Every OS rejected bot-wall.html, and the comment says so
         shell: bash
         env:
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          if [ -n "$TAG" ]; then reason='page could not be loaded'; else reason='(capture failed|page could not be loaded)'; fi
-          grep -E "^\| [^|]+ \| 127\.0\.0\.1-8099-bot-wall\.html \| $reason" merged/comment.md
+          if [ -n "$TAG" ]; then
+            reason='page could not be loaded'; page='/bot-wall\.html'
+          else
+            reason='(capture failed|page could not be loaded)'; page='(/bot-wall\.html|127\.0\.0\.1-8099-bot-wall\.html)'
+          fi
+          grep -E "^\| [^|]+ \| $page \| $reason" merged/comment.md
           python3 - merged/summary.json <<'PY'
           import json, os, sys
           strict = bool(os.environ.get("TAG"))

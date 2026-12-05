@@ -32,16 +32,36 @@ var kindTitles = map[string]string{
 	"width":           "Width differs",
 	"height":          "Height differs",
 	"position":        "Moved",
+	"overflow-x":      "Overflows sideways",
+	"overflow-y":      "Overflows downwards",
 }
 
+// enginePrefixes are the kinds that end in an engine id
+// (internal/layoutdiff/analyze.go): their title names the browser as people
+// write it ("Only in Chrome", not "only in chrome").
+var enginePrefixes = []struct{ prefix, title string }{
+	{"only-in-", "Only in "},
+	{"hidden-in-", "Hidden in "},
+	{"truncated-in-", "Truncated in "},
+}
+
+// titleOf names a cause by its kinds, in plain words. A kind it has no title
+// for keeps its id, with spaces for dashes.
 func titleOf(kinds []string) string {
 	var parts []string
+next:
 	for _, k := range kinds {
 		if t, ok := kindTitles[k]; ok {
 			parts = append(parts, t)
-		} else {
-			parts = append(parts, strings.ReplaceAll(k, "-", " "))
+			continue
 		}
+		for _, p := range enginePrefixes {
+			if engine, ok := strings.CutPrefix(k, p.prefix); ok && engine != "" {
+				parts = append(parts, p.title+schema.EngineName(engine))
+				continue next
+			}
+		}
+		parts = append(parts, strings.ReplaceAll(k, "-", " "))
 	}
 	return strings.Join(parts, " + ")
 }
