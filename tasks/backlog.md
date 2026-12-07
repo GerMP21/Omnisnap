@@ -1572,9 +1572,9 @@ so the viewer has nothing to draw for them.
 
 ---
 
-## B38: Cause titles show raw kind ids: "only in chrome", "hidden in firefox", "overflow y"
+## ~~B38: Cause titles show raw kind ids: "only in chrome", "hidden in firefox", "overflow y"~~
 
-**Status:** in progress in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md) (owner, 2026-12-04: fix every problem of that comment before the stable). Found on a consumer's pull request comment (Corrosion-VST, run 47356638015, `v0.3.0-rc.1`), still in `v0.3.0-rc.2`.
+**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04: fix every problem of that comment before the stable). Found on a consumer's pull request comment (Corrosion-VST, run 47356638015, `v0.3.0-rc.1`), still in `v0.3.0-rc.2`.
 
 ### Problem
 
@@ -1592,9 +1592,9 @@ chrome", "hidden in firefox" and "Width differs + overflow y".
 
 ---
 
-## B39: The PR comment lists one element as several issues when browsers title it differently
+## ~~B39: The PR comment lists one element as several issues when browsers title it differently~~
 
-**Status:** in progress in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
+**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
 
 ### Problem
 
@@ -1613,9 +1613,9 @@ issue slots.
 
 ---
 
-## B40: "Seen in" names the browsers an element is missing from
+## ~~B40: "Seen in" names the browsers an element is missing from~~
 
-**Status:** in progress in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
+**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
 
 ### Problem
 
@@ -1629,9 +1629,9 @@ as the opposite.
 
 ---
 
-## B41: The comment's Not checked table shows a dead browser's raw output
+## ~~B41: The comment's Not checked table shows a dead browser's raw output~~
 
-**Status:** in progress in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
+**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
 
 ### Problem
 
@@ -1650,9 +1650,9 @@ runners (B1), so every Linux consumer's comment carries it.
 
 ---
 
-## B42: The overview names a page's browsers in a different order on each row
+## ~~B42: The overview names a page's browsers in a different order on each row~~
 
-**Status:** in progress in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
+**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
 
 ### Problem
 
@@ -1666,9 +1666,9 @@ the next "Firefox on macOS, WebKitGTK on Linux, …".
 
 ---
 
-## B43: "…and 7 issues more" and "about 0 px from the top"
+## ~~B43: "…and 7 issues more" and "about 0 px from the top"~~
 
-**Status:** in progress in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
+**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
 
 ### Problem
 
@@ -1681,9 +1681,9 @@ and an element at the very top reads "about 0 px from the top of the page".
 
 ---
 
-## B44: The comment names local pages by slug and links them to 127.0.0.1
+## ~~B44: The comment names local pages by slug and links them to 127.0.0.1~~
 
-**Status:** in progress in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
+**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
 
 ### Problem
 

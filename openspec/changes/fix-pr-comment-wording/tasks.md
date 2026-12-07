@@ -39,3 +39,4 @@
 - [x] 5.2 Hand off to `release-v0-3-0`: how this ships is the owner's call, since it changes Go, a workflow and output after `v0.3.0-rc.2`. Verify: a task there names this change and the release-note lines (readable titles; one issue per element; Missing in; one-line skip reasons; one browser order; local pages by path).
   - Note 2026-12-04: the owner chose a third candidate, `v0.3.0-rc.3` (release-v0-3-0 task 3.13, which names this change); the lines are in `docs/release-notes/v0.3.0-rc.3.md` and `v0.3.0.md`.
 - [ ] 5.3 After the release that carries it: B38 to B44 done in `tasks/backlog.md`, and this change archived. Verify: `grep -n '~~B4[0-4]\|~~B3[89]' tasks/backlog.md` finds seven headings.
+  - Note 2026-12-04 (not ticked): `v0.3.0-rc.3` carries it (release run 47459298295); B38 to B44 are done and struck through (the grep finds seven). Open: the archive, which goes with the other finished changes after `v0.3.0` (release-v0-3-0).
