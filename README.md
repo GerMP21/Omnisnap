@@ -18,17 +18,18 @@ is known.
 
 See a live report, the guides and the install options at **[omnisnap.org](https://omnisnap.org)**.
 
-> **Status: release candidate `v0.3.0-rc.3`.** Capture, drivers, discovery,
+> **Status: `v0.3.0`, the first stable release.** Capture, drivers, discovery,
 > the layout diff, appearance checks, triage, the viewer, `install`, `merge`,
 > the npm and PyPI wrappers and the GitHub Action are implemented. The driver
 > conformance suite passes on Linux, Windows and macOS (Chrome, Edge, Firefox,
 > WebKitGTK, Safari), and the planted gates find 24 of 24 planted bugs with no
-> false report on the control pages. It is the candidate for `v0.3.0`, the
-> first stable release (there is no `v0.2.0`: its candidates were previews);
-> until `v1`, a minor release may still change an
-> interface ([`specs/CONVENTIONS.md`](specs/CONVENTIONS.md), "Versioning").
-> What is verified, and what is still open, is in
-> [`tasks/todo.md`](tasks/todo.md).
+> false report on the control pages. Within `0.3.x`, a patch fixes bugs and
+> never renames, removes or changes the meaning of the CLI's flags and exit
+> codes, the schemas, the `--json` events, the Action's inputs or the npm and
+> PyPI APIs; `0.4.0` may, and its release notes will say how to move
+> ([`specs/CONVENTIONS.md`](specs/CONVENTIONS.md), "Versioning"). There was no
+> `0.1.0` or `0.2.0`: their candidates were previews. What is still open is in
+> the [backlog](tasks/backlog.md) and [`openspec/changes/`](openspec/changes).
 
 ## Contents
 
@@ -58,10 +59,10 @@ Omnisnap is one Go binary with no runtime dependencies. Pick a channel:
 
 ```sh
 # Linux x64; the other assets are listed below
-curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.0-rc.3/omnisnap_v0.3.0-rc.3_linux_amd64
-curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.0-rc.3/SHA256SUMS
+curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.0/omnisnap_v0.3.0_linux_amd64
+curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.0/SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
-chmod +x omnisnap_v0.3.0-rc.3_linux_amd64 && sudo mv omnisnap_v0.3.0-rc.3_linux_amd64 /usr/local/bin/omnisnap
+chmod +x omnisnap_v0.3.0_linux_amd64 && sudo mv omnisnap_v0.3.0_linux_amd64 /usr/local/bin/omnisnap
 omnisnap version                       # the tag, the schema versions and the model
 ```
 
@@ -69,21 +70,20 @@ omnisnap version                       # the tag, the schema versions and the mo
 
 | Platform | Asset |
 |---|---|
-| Linux x64 / arm64 | `omnisnap_v0.3.0-rc.3_linux_amd64` / `_linux_arm64` |
-| macOS Apple silicon / Intel (macOS 13+) | `omnisnap_v0.3.0-rc.3_darwin_arm64` / `_darwin_amd64` |
-| Windows x64 (Windows 10+) | `omnisnap_v0.3.0-rc.3_windows_amd64.exe` |
+| Linux x64 / arm64 | `omnisnap_v0.3.0_linux_amd64` / `_linux_arm64` |
+| macOS Apple silicon / Intel (macOS 13+) | `omnisnap_v0.3.0_darwin_arm64` / `_darwin_amd64` |
+| Windows x64 (Windows 10+) | `omnisnap_v0.3.0_windows_amd64.exe` |
 
 Every asset is listed with its SHA-256 in `SHA256SUMS` on the
-[release page](https://github.com/GerMP21/Omnisnap/releases/tag/v0.3.0-rc.3).
+[release page](https://github.com/GerMP21/Omnisnap/releases/tag/v0.3.0).
 
 **npm** (Node 20+) and **PyPI** (Python 3.10+): the binary for your platform
-comes with the package, no download at install time. pip skips release
-candidates unless asked, hence `--pre`:
+comes with the package, no download at install time:
 
 ```sh
 npm install -g omnisnap                 # the omnisnap command, on your PATH
 npm install --save-dev omnisnap         # the JavaScript API for a project's tests (npx omnisnap for the command)
-pip install --pre omnisnap              # the Python API and the omnisnap command, in the active environment
+pip install omnisnap                    # the Python API and the omnisnap command, in the active environment
 ```
 
 **From source** (Go 1.27.4+):
@@ -412,7 +412,7 @@ permissions:
 
 jobs:
   omnisnap:
-    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.3.0-rc.3
+    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.3.0
     with:
       start: npm ci && npm run build && npx serve -l 3000 dist
       wait-on: http://localhost:3000
@@ -431,7 +431,7 @@ jobs:
 | `runs` | `2` | captures per engine and page |
 | `viewports` | `1280x800` | one viewport per line as `WIDTHxHEIGHT` (`390x844`); with more than one, every page is captured at each, under its own slug, and the job takes about that many times as long |
 | `macos` | `every` | `labelled` runs the macOS job only on PRs labelled `omnisnap:safari`; `never` drops it |
-| `version` | `v0.3.0-rc.3` | the release the binary is downloaded from |
+| `version` | `v0.3.0` | the release the binary is downloaded from |
 | `setup-timeout` | `300` | Linux: seconds the engine package downloads may take |
 | `artifact-prefix` | `omnisnap` | artifact names `<prefix>-<runner label>` (`omnisnap-ubuntu-latest`) and `<prefix>-merged`; only for a run that calls `report.yml` more than once. With a custom prefix, pass `artifact: <prefix>-merged` to `report-comment.yml` in the fork follow-up |
 | `artifact-retention-days` | `7` | printed in the log only; retention is a repository setting |
@@ -592,15 +592,15 @@ on every pull request.
 
 ## Roadmap
 
-The current release is the candidate `v0.3.0-rc.3`.
+The current release is `v0.3.0`, the first stable release.
 
 | Milestone | Delivers | State |
 |---|---|---|
 | **M0**: capture + viewer | Browser discovery on three OSes; CDP, WebDriver BiDi and WebDriver Classic drivers; capture; viewer; single-engine audit; `install firefox` | done; the network job that installs Firefox, discovers, launches and uninstalls it is green on Linux and Windows (2026-11-26, run 45860965902) |
 | **M1**: layout diff | Cross-engine comparison, design intent, appearance, triage with explanations, branded-browser causes | done; the rules set the Report/Info tier and the tree model ranks causes within it |
-| **M2 = v1**: CI report | GitHub Action on Linux, Windows and macOS, merged PR comment, npm and PyPI packages | done; Action, npm and PyPI published as release candidates |
+| **M2**: CI report | GitHub Action on Linux, Windows and macOS, merged PR comment, npm and PyPI packages | done; shipped as `0.3.0` |
 
-`v1` waits for a stable public surface; what earns it is not decided yet.
+`v1` is not planned yet: the criteria that earn it are not decided.
 
 Next, from the [backlog](tasks/backlog.md):
 
