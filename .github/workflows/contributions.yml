@@ -18,6 +18,12 @@ name: Contributions
 # GitHub runs pull_request_target from the workflow file on the pull
 # request's base branch, and issue_comment from the file on the default
 # branch, so signing in a comment works once this file is on main.
+#
+# Since 2026-12-02 GitHub blocks pull_request_target in public repositories
+# that have no Actions event policy: the run ends in a startup failure with
+# no jobs. The repository's policy (Settings > Actions > Policies) allows
+# pull_request_target and issue_comment for this file only. Keep it scoped
+# to this file, and keep this workflow from running the pull request's code.
 
 on:
   pull_request_target:
