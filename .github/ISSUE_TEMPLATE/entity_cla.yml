@@ -1,0 +1,48 @@
+name: Entity CLA
+description: Sign the Entity Contributor License Agreement on behalf of a company or other organization.
+title: "[Entity CLA]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form signs the [Entity Contributor License Agreement](https://github.com/GerMP21/Omnisnap/blob/main/CLA-ENTITY.md) (version 1.0) on behalf of an organization. Read it in full first. Only a person authorized to bind the organization may submit it.
+
+        The issue is public: it is the project's record of the signature. Each Designated Contributor must also sign the [Individual CLA](https://github.com/GerMP21/Omnisnap/blob/main/CLA.md) from their own GitHub account, on their first pull request.
+  - type: input
+    id: entity
+    attributes:
+      label: Legal name of the entity
+      description: The full registered name, as it appears in official records.
+    validations:
+      required: true
+  - type: input
+    id: jurisdiction
+    attributes:
+      label: Jurisdiction and registered address
+      description: Where the entity is registered, and its registered address.
+    validations:
+      required: true
+  - type: input
+    id: signer
+    attributes:
+      label: Signer's full name and title
+      description: The person signing on the entity's behalf, and their role.
+    validations:
+      required: true
+  - type: textarea
+    id: schedule-a
+    attributes:
+      label: "Schedule A: Designated Contributors"
+      description: One person per line, as "Full name, GitHub account". Add or remove people later by commenting on this issue.
+      placeholder: |
+        Jane Doe, janedoe
+        John Roe, jroe
+    validations:
+      required: true
+  - type: checkboxes
+    id: accept
+    attributes:
+      label: Signature
+      options:
+        - label: I am authorized to bind the entity named above, and on its behalf I accept the Omnisnap Entity Contributor License Agreement, version 1.0. I agree that submitting this form is the entity's electronic signature.
+          required: true

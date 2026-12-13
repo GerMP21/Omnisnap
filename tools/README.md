@@ -36,3 +36,7 @@ false alarms, not precision.
   tests it. See [Website](../docs/internals/Website.md).
 - `smoke/safari/`: the Safari smoke test, run on macOS. See
   [Testing and CI](../docs/internals/Testing-and-CI.md).
+- `contrib/`: the DCO and CLA checks that
+  `.github/workflows/contributions.yml` runs on every pull request
+  (`go run ./tools/contrib dco|cla`). See
+  [Contribution checks](../docs/internals/Contribution-Checks.md).

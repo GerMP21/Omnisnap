@@ -203,6 +203,7 @@ Other workflows that can run on a pull request:
 | `walkthrough.yml` | Ubuntu, Windows, macOS | every pull request and push to `main`, or by hand: the README's commands from a fresh build to a report |
 | `install.yml` (Install (network)) | Ubuntu, Windows | pull requests that touch `internal/install/`, `internal/discovery/` or the workflow, Mondays at 04:17 UTC, or by hand: downloads Mozilla's real Firefox ESR |
 | `e2e-report.yml` | Ubuntu, Windows, macOS (through `report.yml`) | pull requests that touch `report.yml`, `e2e-report.yml` or `action/`; it uses a published release's binary |
+| `contributions.yml` | Ubuntu | every pull request, and comments that sign the CLA or ask for a `recheck`: the [DCO](#signing-off-your-commits-dco) and [CLA](#contributor-license-agreement-cla) checks, which set the `Omnisnap DCO` and `Omnisnap CLA` statuses |
 
 The rest run on a tag, on `main`, or by hand. `release.yml` runs on a `v*`
 tag: it calls `e2e-action.yml` (the composite action on Ubuntu, Windows and
@@ -279,10 +280,12 @@ from your fork, and the maintainer merges.
 2. Open your pull request against `main`.
 3. Keep each pull request focused on a single logical change. Don't mix
    refactoring or formatting changes with behaviour changes.
-4. Follow the [commit message convention](#commit-messages). Signing off your
-   commits is [strongly recommended](#signing-off-your-commits-dco).
-5. Make sure your change meets the [basic requirements](#basic-requirements).
-6. Write the description in your own words: why the change is needed, what
+4. Follow the [commit message convention](#commit-messages), and
+   [sign off every commit](#signing-off-your-commits-dco).
+5. On your first pull request, [sign the CLA](#contributor-license-agreement-cla).
+   Both are checked on every pull request, and neither can be waived.
+6. Make sure your change meets the [basic requirements](#basic-requirements).
+7. Write the description in your own words: why the change is needed, what
    changed, how users will notice it, the exact commands you ran and what they
    reported, what's out of scope, and whether AI tools were used.
 
@@ -314,12 +317,12 @@ body.
 
 ### Signing off your commits (DCO)
 
-Signing off is not mandatory, but it is strongly recommended. A sign-off
-certifies, under the
-[Developer Certificate of Origin](https://developercertificate.org/), that you
-wrote the contribution or otherwise have the right to submit it under the
-project's license. For AI-assisted work, it's also your recorded statement that
-you take responsibility for the code's origin.
+Every commit in a pull request must be signed off. A sign-off certifies,
+under the [Developer Certificate of Origin](DCO.txt) (DCO) 1.1, that you wrote
+the contribution or otherwise have the right to submit it under the
+project's license, and that you understand the record of it is public. For
+AI-assisted work, it is also your recorded statement that you take
+responsibility for the code's origin.
 
 Sign off with the `-s` flag:
 
@@ -329,10 +332,35 @@ git commit -s -m "Fix the ink crop on clipped overflow boxes (Task 49)"
 
 This adds a `Signed-off-by: Your Name <your.email@example.com>` line using your
 Git configuration. To sign off your last commit after the fact, run
-`git commit --amend --no-edit --signoff`.
+`git commit --amend --no-edit --signoff`; to sign off every commit of your
+branch, run `git rebase --signoff upstream/main` and then
+`git push --force-with-lease`.
+
+The rules, which the `Omnisnap DCO` check applies to every commit of a pull
+request, merge commits included:
+
+- **The author signs off.** The commit has a `Signed-off-by:` line in the form
+  `Name <email>` whose email is the commit author's email (case doesn't
+  matter). A line with the key but in another form fails, so a mistyped
+  sign-off is reported instead of being ignored.
+- **Everyone who handles the commit signs off.** If the committer is not the
+  author, for example because you applied someone else's patch, the committer
+  adds their own sign-off too. Commits made in GitHub's web interface are
+  exempt from this, because GitHub records itself as the committer.
+- **Only a person signs off.** A sign-off, author or committer that is a bot or
+  an AI tool's identity fails (`noreply@anthropic.com`, any
+  `…[bot]@users.noreply.github.com`, GitHub Copilot's and Cursor's agent
+  identities, among others). A tool cannot make the certificate.
+- **Use your real identity.** Sign off with your real name, or the name you
+  are commonly known by, and an email that reaches you. Anonymous
+  contributions aren't accepted.
+
+The check reports each failing commit and the reason in its run's summary.
+It is not run on pull requests opened by the repository owner, who licenses
+the project rather than contributing to it, or by bots.
 
 **Commits made by AI tools.** Some tools commit under their own identity. A
-sign-off should come from the commit's author, so re-author those commits under
+sign-off must come from the commit's author, so re-author those commits under
 your name and sign them off in one pass, then update your branch:
 
 ```
@@ -345,6 +373,60 @@ kept, so it remains credited. Do this before writing the pull request
 description, because rewriting changes the commit hashes. A sign-off added by an
 AI tool in its own name doesn't count: the certificate is a statement only a
 person can make.
+
+### Contributor License Agreement (CLA)
+
+Everyone who contributes to a pull request must have signed the
+[Omnisnap Individual Contributor License Agreement](CLA.md) before it can be
+merged: whoever opens the pull request, the author of every commit, and every
+person a `Co-authored-by:` trailer credits. You sign once, and it covers all
+your contributions, past and future, until a new version of the agreement is
+published. You keep the copyright in your work: the agreement grants the
+licenses its sections 2 and 3 describe, and its section 6 commits that every
+contribution included in a release is also available under the GNU Affero
+General Public License v3 or later, or another license the Open Source
+Initiative approves.
+
+The DCO and the CLA do different jobs, and both are required: the DCO is a
+per-commit statement of where the code came from; the CLA is the license
+under which the project receives it.
+
+**How to sign.** Read the agreement, then post a comment on your pull request,
+from your own GitHub account, whose entire text is:
+
+```
+I have read the Omnisnap Individual CLA 1.0 and I hereby sign it.
+```
+
+The `Omnisnap CLA` check records your signature (your GitHub account name and
+numeric ID, the agreement's version and fingerprint, the time and a link to
+your comment) in the public `cla-signatures` branch, then passes. Its comment
+on the pull request lists who still has to sign. Post `recheck` to run it
+again.
+
+**If you contribute for an employer or a client.** If they could own what you
+create, read section 5.2 of the agreement before you sign: you need their
+written permission, or they sign the [Entity Contributor License
+Agreement](CLA-ENTITY.md). A person authorized to bind the organization signs
+it by opening an issue with the
+[Entity CLA](https://github.com/GerMP21/Omnisnap/issues/new?template=entity_cla.yml)
+form, listing who may contribute on its behalf. Each of those people still
+signs the individual agreement.
+
+**What the check needs from your commits.** Each contributor must be matched
+to a GitHub account, or they could never sign:
+
+- Commit with an email that is [added to your GitHub
+  account](https://github.com/settings/emails), or with your GitHub noreply
+  address (`ID+login@users.noreply.github.com`).
+- Credit a human co-author with an email of theirs that already authors a
+  commit of the pull request, or with their GitHub noreply address.
+- Re-author commits that an AI tool made under its own identity, as the DCO
+  section above explains. A tool's `Co-Authored-By:` credit is fine, and
+  needs no signature.
+
+Like the DCO check, the CLA check is not run on pull requests opened by the
+repository owner or by bots.
 
 ### Code style
 
@@ -469,8 +551,12 @@ without review.
 
 Omnisnap is released under the
 [GNU Affero General Public License v3](LICENSE.txt), or (at your option) any
-later version. By contributing, you agree that your contributions will be
-licensed under the same terms. The Go modules linked into the binary, the
+later version. Contributions are received under the
+[Contributor License Agreement](#contributor-license-agreement-cla) and
+certified with the [DCO](#signing-off-your-commits-dco); the agreement
+commits that every contribution in a release is also available under the
+AGPL v3 or later, or another license the Open Source Initiative approves.
+The Go modules linked into the binary, the
 website's fonts and the vendored agent skills keep their own licenses, listed in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
