@@ -10,6 +10,8 @@ body:
         Still shaping the idea, asking a question, or arguing about a threshold? Start in [Discussions](https://github.com/GerMP21/Omnisnap/discussions) instead. Any change that isn't small should be discussed there first; this form is the next step once the idea has a shape.
 
         Significant changes then go through the [planning process](https://github.com/GerMP21/Omnisnap/blob/main/CONTRIBUTING.md#planning-significant-changes): an OpenSpec change in `openspec/changes/` (proposal, design and tasks with acceptance criteria) and the module spec in `specs/` updated, before the code. Omnisnap is maintained in limited time, so replies may take a while.
+
+        If you implement it, every commit must be [signed off](https://github.com/GerMP21/Omnisnap/blob/main/CONTRIBUTING.md#signing-off-your-commits-dco) under the Developer Certificate of Origin, and you sign the [Contributor License Agreement](https://github.com/GerMP21/Omnisnap/blob/main/CLA.md) once, on your first pull request.
   - type: checkboxes
     id: preflight
     attributes:

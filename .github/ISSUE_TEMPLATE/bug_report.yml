@@ -9,7 +9,7 @@ body:
 
         This form is for **confirmed, reproducible bugs**. Questions, measurement and threshold discussions, a false positive you think the triage should have caught, and ideas belong in [Discussions](https://github.com/GerMP21/Omnisnap/discussions).
 
-        Omnisnap is maintained in limited time, so replies may take a while. See the [contributing guidelines](https://github.com/GerMP21/Omnisnap/blob/main/CONTRIBUTING.md) for details.
+        Omnisnap is maintained in limited time, so replies may take a while. See the [contributing guidelines](https://github.com/GerMP21/Omnisnap/blob/main/CONTRIBUTING.md) for details. If you want to send the fix yourself, sign off every commit and sign the [Contributor License Agreement](https://github.com/GerMP21/Omnisnap/blob/main/CLA.md) on your first pull request ([Submitting a pull request](https://github.com/GerMP21/Omnisnap/blob/main/CONTRIBUTING.md#submitting-a-pull-request)).
   - type: checkboxes
     id: preflight
     attributes:

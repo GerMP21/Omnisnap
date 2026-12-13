@@ -10,4 +10,7 @@ contact_links:
     about: Build Omnisnap, run it against a local site, and write a job file. Your answer may already be there.
   - name: Contributing guidelines
     url: https://github.com/GerMP21/Omnisnap/blob/main/CONTRIBUTING.md
-    about: How to report bugs, propose changes, build and test, and plan significant work.
+    about: How to report bugs, propose changes, build and test, plan significant work, sign off your commits and sign the CLA.
+  - name: Contributor License Agreement
+    url: https://github.com/GerMP21/Omnisnap/blob/main/CLA.md
+    about: Every contributor signs it once, in a comment on their first pull request. Organizations sign with the Entity CLA form.

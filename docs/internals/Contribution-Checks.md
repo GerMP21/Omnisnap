@@ -56,4 +56,5 @@ The comment is found again by a marker at its start, and only a bot's comment wi
 - [`CLA.md`](https://github.com/GerMP21/Omnisnap/blob/main/CLA.md): the individual agreement
 - [`CLA-ENTITY.md`](https://github.com/GerMP21/Omnisnap/blob/main/CLA-ENTITY.md): the entity agreement
 - [`.github/ISSUE_TEMPLATE/entity_cla.yml`](https://github.com/GerMP21/Omnisnap/blob/main/.github/ISSUE_TEMPLATE/entity_cla.yml): the form an entity signs with
+- [`.github/pull_request_template.md`](https://github.com/GerMP21/Omnisnap/blob/main/.github/pull_request_template.md): the checklist that reminds contributors of both
 - [`DCO.txt`](https://github.com/GerMP21/Omnisnap/blob/main/DCO.txt): the Developer Certificate of Origin 1.1
