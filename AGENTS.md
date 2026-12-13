@@ -15,6 +15,10 @@ only to Claude Code cloud sessions.
   being handled.
 - Opening a pull request always needs the owner's ask.
 - Never force-push, rewrite history that has been pushed, or push to `main`.
+- Never add a `Signed-off-by:` trailer, and never post the CLA signature
+  phrase, in anyone's name, your own included: the DCO and the CLA are
+  statements only a person can make (`CONTRIBUTING.md`, "Signing off your
+  commits (DCO)"). Credit yourself with `Co-Authored-By:` instead.
 - When a task is finished, give the owner:
   - a ready-to-use commit message for it (subject, blank line, body), unless it
     was already committed, and

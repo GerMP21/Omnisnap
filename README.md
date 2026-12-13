@@ -641,8 +641,11 @@ go test -tags e2e ./test/e2e/... -run Planted                # the planted gates
 
 Contributions are welcome, and [CONTRIBUTING.md](CONTRIBUTING.md) covers the
 workflow: where to post, the checks to run, the rules the codebase lives by,
-and how a significant change is planned before it is coded. Participation is
-governed by the [Code of Conduct](CODE_OF_CONDUCT.md).
+and how a significant change is planned before it is coded. Every commit is
+signed off under the [Developer Certificate of Origin](DCO.txt), and every
+contributor signs the [Contributor License Agreement](CLA.md) once, on their
+first pull request. Participation is governed by the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
 Reports of real cross-browser layout bugs you have hit are especially useful:
 they become planted test pages. Questions and ideas go to

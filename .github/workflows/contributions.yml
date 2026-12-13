@@ -1,0 +1,90 @@
+name: Contributions
+
+# The DCO sign-off and the CLA signatures on every pull request
+# (CONTRIBUTING.md, "Signing off your commits (DCO)" and "Contributor License
+# Agreement"). Each check sets a commit status on the pull request's head,
+# "Omnisnap DCO" and "Omnisnap CLA": make both required in the branch
+# protection of main and dev.
+#
+# Security: pull_request_target and issue_comment run with a token that can
+# write, even for a pull request from a fork. So this workflow checks out the
+# base branch (the default for both events), never the pull request, and
+# builds and runs only tools/contrib from it. The pull request's commits are
+# read as data through the REST API. Nothing from the event reaches a shell:
+# tools/contrib reads the payload itself. Do not add a step that checks out,
+# builds or runs the pull request's code here, and do not enable the Go cache
+# (a fork must not be able to seed it).
+#
+# GitHub runs pull_request_target from the workflow file on the pull
+# request's base branch, and issue_comment from the file on the default
+# branch, so signing in a comment works once this file is on main.
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  dco:
+    name: DCO
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    concurrency:
+      group: dco-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Every commit is signed off
+        run: go run ./tools/contrib dco
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  cla:
+    name: CLA
+    # On a comment, only one on a pull request that could be a signature or a
+    # recheck; tools/contrib compares the exact text.
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      (github.event.issue.pull_request &&
+       (contains(github.event.comment.body, 'hereby sign') ||
+        contains(github.event.comment.body, 'recheck')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # contents: write only to record signatures on the cla-signatures
+      # branch, which must exist unprotected or be creatable.
+      contents: write
+      pull-requests: write
+      statuses: write
+    concurrency:
+      # One run per pull request at a time, never cancelled, so a signature
+      # is not lost; runs for different pull requests that write the record
+      # at once retry on GitHub's conflict.
+      group: cla-${{ github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Everyone who contributed signed the CLA
+        run: go run ./tools/contrib cla
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

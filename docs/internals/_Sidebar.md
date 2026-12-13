@@ -34,4 +34,5 @@
 - [Ground truth and the model](Ground-Truth-and-the-Model)
 - [Testing and CI](Testing-and-CI)
 - [Release process](Release-Process)
+- [Contribution checks](Contribution-Checks)
 - [Extending Omnisnap](Extending-Omnisnap)
