@@ -12,7 +12,10 @@ omnisnap-lab diff   --bundles <dirs>
 omnisnap-lab mutate --bundles <dirs> [--per-engine 4] [--require-effective]
 omnisnap-lab dataset --bundles <dirs> --group planted|crawl|mut --label -1|0|1 --out dataset.csv
 omnisnap-lab fingerprints --bundles crawl-out --out assets/model/fingerprints.json
+omnisnap-lab bench planted-set | score | run      (see Benchmarks)
 ```
+
+The published accuracy, stability and speed numbers come from the `bench` command and its versioned reports, not from these gates: [Benchmarks](Benchmarks).
 
 ## The planted suite
 
@@ -33,6 +36,8 @@ The Go port adds pages of its own, not in `expectations.json`: `audit-*` ([DOM a
 2. 0 Report causes on control pages and on planted pages in non-Firefox engines; KB fixtures 0 Report, 0 unexplained;
 3. intent: at least 5 of the 6 planted intent bugs, 0 violations on controls;
 4. model parity ≤ 1e-9, feature parity exact.
+
+[`TestPlantedBenchParity`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/bench_parity_test.go) checks that the benchmark scorer agrees with this gate on the same captures ([Benchmarks](Benchmarks#scoring-and-the-gate)).
 
 The same planted gates run on what the npm and PyPI packages return in a fresh install ([`check_summary.py`](https://github.com/GerMP21/Omnisnap/blob/main/test/wrappers/check_summary.py)); there, a planted page without a Report cause is named but does not fail on its own, because those are live captures on the runner's fonts.
 
@@ -86,8 +91,8 @@ Nothing found: the commands, the crawl list's source and the shipped frequency t
 ## Source files
 
 - [`cmd/omnisnap-lab/main.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/main.go): the lab binary's commands
-- [`cmd/omnisnap-lab/capture.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/capture.go): the lab's capturer
-- [`cmd/omnisnap-lab/diff.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/diff.go): re-diffing bundles; a lab bundle has no `host.json`, so the thirds' families come from their ids (`discovery.FamilyOf`)
+- [`cmd/omnisnap-lab/capture.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/capture.go): the lab's capturer, shared by the crawl and `bench run`
+- [`cmd/omnisnap-lab/diff.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/diff.go): re-diffing bundles, with the lab's comparison in [`internal/bench/bundle.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/bundle.go) (a lab bundle has no `host.json`, so the thirds' families come from their ids, `discovery.FamilyOf`)
 - [`cmd/omnisnap-lab/fingerprints.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/fingerprints.go): building the novelty table
 - [`cmd/omnisnap-lab/mutate.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/mutate.go): mutation testing
 - [`cmd/omnisnap-lab/webkit_linux.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/webkit_linux.go): the lab's WebKit on Linux

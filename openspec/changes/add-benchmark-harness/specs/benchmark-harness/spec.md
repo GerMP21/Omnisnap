@@ -89,9 +89,10 @@ Causes labelled `unclear` SHALL be counted apart and left out of both terms. A s
 
 ### Requirement: False alarms per page have a fixed definition
 
-False alarms per page SHALL count three things:
+False alarms per page SHALL count four things:
 - every Report cause on a `control` or `expected-difference` case;
-- every Report cause on a `bug` case beyond its budget;
+- every Report cause on a `bug` case beyond its budget, in a pair the bug lives in;
+- every Report cause on a `bug` case in a pair the bug does not live in;
 - on labelled sets, every Report cause labelled as not a bug.
 
 The total SHALL be divided by the number of cases scored. The report SHALL give it per set and per engine pair, with the counts.
@@ -105,6 +106,20 @@ The total SHALL be divided by the number of cases scored. The report SHALL give 
 
 - **WHEN** a `bug` case with a budget of 2 has 4 Report causes, one of them on its expected element
 - **THEN** it counts as found, and 2 false alarms are added
+
+#### Scenario: A Report cause in the pair the bug does not live in
+
+- **WHEN** a `bug` case planted in Firefox has one Report cause in the Chrome-to-WebKit pair
+- **THEN** the WebKit pair's false-alarm count rises by one
+
+### Requirement: Budget breaks are counted as the gate counts them
+
+The report SHALL count budget breaks: pairs that a `bug` case lives in where the case has more causes, of any tier, than its budget. This is the planted gate's rule.
+
+#### Scenario: Info causes break a budget
+
+- **WHEN** a `bug` case with a budget of 2 has 1 Report cause and 2 Info causes in the pair it lives in
+- **THEN** a budget break is counted, and no false alarm is added
 
 ### Requirement: Time per page is measured
 
@@ -133,7 +148,7 @@ It SHALL give the median and the 95th percentile of each, per engine and over al
 - **WHEN** a case in the manifest has no bundle directory
 - **THEN** the report lists the case as missing, and recall's denominator does not count it
 
-### Requirement: The report is versioned and reproducible
+### Requirement: The report is versioned
 
 Each run SHALL write `report.json`, valid against `bench/report.schema.json` (`bench-report/1`), and `report.md`. Both SHALL record:
 - the Omnisnap version and commit, and whether the tree had uncommitted changes;
@@ -142,17 +157,19 @@ Each run SHALL write `report.json`, valid against `bench/report.schema.json` (`b
 - each set's name, version and manifest hash;
 - the command line.
 
-Two scorings of the same bundles with the same binary SHALL write byte-identical `report.json` files, apart from the date field.
-
-#### Scenario: Scoring twice
-
-- **WHEN** `bench score` runs twice on the same bundles and set
-- **THEN** the two `report.json` files differ only in their date
-
 #### Scenario: A run from a modified tree
 
 - **WHEN** the binary was built from a tree with uncommitted changes
 - **THEN** the report records it, and the Markdown report says so in its first lines
+
+### Requirement: Scoring is reproducible
+
+Two scorings of the same bundles with the same binary SHALL write byte-identical `report.json` files, apart from the date field and the measured times (`timing`), which change from run to run.
+
+#### Scenario: Scoring twice
+
+- **WHEN** `bench score` runs twice on the same bundles and set
+- **THEN** the two `report.json` files differ only in their date and their `timing` sections
 
 ### Requirement: Published numbers come from a committed report
 

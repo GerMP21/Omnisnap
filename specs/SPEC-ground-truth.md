@@ -1,6 +1,6 @@
 # Spec: ground-truth
 
-Module id: `ground-truth` · Packages: `cmd/omnisnap-lab`, `internal/groundtruth`, `tools/` (Python), `testdata/planted/` · Depends on: `capture`, `triage` · Milestone: M1 · Conventions: [CONVENTIONS.md](CONVENTIONS.md)
+Module id: `ground-truth` · Packages: `cmd/omnisnap-lab`, `internal/groundtruth`, `internal/bench`, `tools/` (Python), `testdata/planted/` · Depends on: `capture`, `triage` · Milestone: M1 · Conventions: [CONVENTIONS.md](CONVENTIONS.md)
 
 ## Objective
 
@@ -57,6 +57,16 @@ each mutant against the clean baseline, so a mutant's findings and its
 - **Deterministic:** the same dataset produces byte-identical `gbdt.txt`, `gbdt.json`, `gbdt-meta.json` and parity fixture (fixed seeds, `deterministic=True`); verified 2026-11-19 on 7755 rows.
 - **The frequency table** (`omnisnap-lab fingerprints --bundles <crawl-out>`) counts, per cause class, the occurrences and the pages that show it, and ships as `assets/model/fingerprints.json`. It ships with 300 fingerprints over the 457 pages of the crawl (`SPEC-triage.md`); an empty table would mean novelty is absent, never that every cause is unsurprising.
 
+### 4b. Benchmarks (`omnisnap-lab bench`, `internal/bench`)
+
+The published accuracy, stability and speed numbers come from benchmark sets, not from the gates (capability `benchmark-harness`):
+
+- **Sets:** a directory under `bench/sets/` with one manifest, `set.json`: every case with its page, kind (`bug`, `control`, `expected-difference`), provenance and, for a bug, engine family, expected elements, category and budget. An incomplete manifest is rejected before any browser starts. `bench planted-set` generates `bench/sets/planted` from `testdata/planted/expectations.json`; a test keeps it current.
+- **Metrics:** recall in the Report tier and in Report or Info (a bug in the baseline's family counts only when every pair finds it), by pair, category and source, with Wilson 95% intervals; false alarms per page (Report causes on controls and expected differences, beyond a bug's budget, in a pair a bug does not live in, and, on labelled sets, labelled not a bug); the gate's budget breaks; intent; precision only on sets with per-cause labels.
+- **Runs:** `bench run` captures every case `--runs` times (2 by default) with the crawl's capturer and scores the captures; `bench score` scores bundles already on disk. A case is stable when its Report causes, matched by element across runs, are the same in every run; the report gives the first run and the worst run.
+- **Report:** `report.json` (`bench/report.schema.json`, `bench-report/1`) and `report.md`, with the version, commit and modified-tree flag, the engines, the machine, the command, the manifest hashes, and median and p95 capture and diff-and-triage times. Two scorings of the same bundles differ only in the date and the times. A published report is committed under `bench/results/<date>-<version>/`, and the README cites it.
+- **Parity:** `TestPlantedBenchParity` checks that the scorer agrees with `TestPlantedGates` case by case on the golden captures.
+
 ### 5. Operating limits (lessons from round 6)
 
 No browser disk caches; one capture process by default (`--shards` to parallelize when memory allows: two processes of three engines exhausted an 8 GB WSL VM); resumable (`--resume`), unreachable pages marked and skipped; data directory configurable; on WSL, the Linux disk lives in a virtual disk on C: that never shrinks: warn when the host drive has < 20 GB free and stop below 5 GB.
@@ -70,13 +80,15 @@ go run ./cmd/omnisnap-lab crawl --list crawl-sites.json --out ~/omnisnap-data/bu
 go run ./cmd/omnisnap-lab diff --bundles ~/omnisnap-data/bundles          # findings.json for clean pages
 go run ./cmd/omnisnap-lab mutate --bundles ~/omnisnap-data/bundles [--require-effective]
 go run ./cmd/omnisnap-lab dataset --bundles ~/omnisnap-data/bundles --group crawl --label 0 --out ~/omnisnap-data/dataset.csv
+go run ./cmd/omnisnap-lab bench run --set bench/sets/planted --runs 2 --out <dir>   # benchmark report
+go run ./cmd/omnisnap-lab bench score --set bench/sets/planted --bundles testdata/golden/planted --out <dir>
 python tools/train.py --data ~/omnisnap-data --models assets/model
 go test ./internal/triage/... -run ModelParity
 ```
 
 ## Project structure
 
-`cmd/omnisnap-lab/` with its commands `version`, `serve`, `sites`, `crawl`, `fingerprints`, `mutate`, `diff` and `dataset`; `internal/groundtruth/{crawl.go, dataset.go, disk.go, disk_unix.go, disk_windows.go, label.go, labels.go, mutate.go, planted.go, probe.go, server.go, sites.go, tranco.go}`; the planted gates are `TestPlantedGates` in `test/e2e/planted_test.go`; `internal/groundtruth/inject/mutate.js` (lab only: `go:embed` reaches only its own package directory, and a test keeps it out of `cmd/omnisnap`); `testdata/planted/`; `tools/{train.py, requirements.txt}`.
+`cmd/omnisnap-lab/` with its commands `version`, `serve`, `sites`, `crawl`, `fingerprints`, `mutate`, `diff`, `dataset` and `bench`; `internal/bench/` (sets, scoring, stability, the report) with `bench/` holding the sets, the report schema and the published results; `internal/groundtruth/{crawl.go, dataset.go, disk.go, disk_unix.go, disk_windows.go, label.go, labels.go, mutate.go, planted.go, probe.go, server.go, sites.go, tranco.go}`; the planted gates are `TestPlantedGates` in `test/e2e/planted_test.go`, and `TestPlantedBenchParity` in `test/e2e/bench_parity_test.go`; `internal/groundtruth/inject/mutate.js` (lab only: `go:embed` reaches only its own package directory, and a test keeps it out of `cmd/omnisnap`); `testdata/planted/`; `tools/{train.py, requirements.txt}`.
 
 ## Code style
 

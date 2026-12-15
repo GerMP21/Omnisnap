@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/GerMP21/Omnisnap/internal/bench"
 	"github.com/GerMP21/Omnisnap/internal/capture"
 	"github.com/GerMP21/Omnisnap/internal/discovery"
 	"github.com/GerMP21/Omnisnap/internal/drivers"
@@ -316,7 +317,7 @@ func closeEngines(es []labEngine) {
 // the mutant's findings.json and returns the positive cause ids. A note
 // explains why it was skipped (a mutant without a baseline still gets labels).
 func mutantFindings(pageDir string, base pageMeta, engine string, r groundtruth.MutantResult, clean, clean2 *schema.Capture, label groundtruth.MutantLabel) ([]string, string) {
-	caps, err := pageCaptures(pageDir)
+	caps, err := bench.PageCaptures(pageDir)
 	if err != nil {
 		return nil, "findings skipped: no captures"
 	}
@@ -329,10 +330,7 @@ func mutantFindings(pageDir string, base pageMeta, engine string, r groundtruth.
 		return nil, "findings skipped: baseline has no run a"
 	}
 	mutantDir := filepath.Join(pageDir, r.Mutant.Slug)
-	pair, err := compare(pageDir, mutantDir, base.Slug, baselineID, engine, bA, bA2, r.Capture, nil, caps)
-	if err != nil {
-		return nil, "findings: " + err.Error()
-	}
+	_, pair := bench.Compare(pageDir, mutantDir, base.Slug, baselineID, engine, bA, bA2, r.Capture, nil, caps)
 	if _, err := pipeline.WriteFindings(pageDir, r.Mutant.Slug, base.URL, []pipeline.FindingsPair{pair}); err != nil {
 		return nil, "findings: " + err.Error()
 	}
@@ -340,9 +338,8 @@ func mutantFindings(pageDir string, base pageMeta, engine string, r groundtruth.
 	// injection: never positive. Its refs carry the clean capture's node ids,
 	// so the exclusion compares elements, not selectors.
 	var cleanRefs []groundtruth.CauseRef
-	if cp, err := compare(pageDir, pageDir, base.Slug, baselineID, engine, bA, bA2, clean, clean2, caps); err == nil {
-		cleanRefs = causeRefs(cp.Causes)
-	}
+	_, cp := bench.Compare(pageDir, pageDir, base.Slug, baselineID, engine, bA, bA2, clean, clean2, caps)
+	cleanRefs = causeRefs(cp.Causes)
 	pos := groundtruth.PositiveCauses(groundtruth.CauseJoin{
 		Causes: causeRefs(pair.Causes), Label: label, Mutant: r.Capture, Clean: clean,
 		Baseline: bA, CleanCauses: cleanRefs,
@@ -378,7 +375,7 @@ func pickBaselineExcept(caps map[string][2]*schema.Capture, engine string) strin
 			return id
 		}
 	}
-	for _, id := range sortedEngines(caps) {
+	for _, id := range bench.SortedEngines(caps) {
 		if id != engine && caps[id][0] != nil {
 			return id
 		}

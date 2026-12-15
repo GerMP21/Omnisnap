@@ -1,0 +1,92 @@
+# Benchmarks
+
+**Role.** Measures Omnisnap's accuracy, stability and speed on sets of cases with known answers, the same way every time, and writes a versioned report that every published number can be traced to. Package [`internal/bench`](https://github.com/GerMP21/Omnisnap/tree/main/internal/bench), the `bench` command of the lab binary ([`cmd/omnisnap-lab/bench.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/bench.go)), and the sets and reports under [`bench/`](https://github.com/GerMP21/Omnisnap/tree/main/bench). Capability `benchmark-harness` (OpenSpec change `add-benchmark-harness`).
+
+Like the rest of the lab it is never released: [`tools/release`](https://github.com/GerMP21/Omnisnap/tree/main/tools/release) builds only `./cmd/omnisnap`.
+
+```
+omnisnap-lab bench planted-set [--out bench/sets/planted/set.json]
+omnisnap-lab bench score --set <dir> --bundles <dir> --out <dir>
+omnisnap-lab bench run   --set <dir> --out <dir> [--engines chrome,firefox,webkitgtk] [--runs 2]
+```
+
+## Sets
+
+A set is a directory under `bench/sets/` with one manifest, `set.json` ([`manifest.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/manifest.go)): the set's name, version and source (`planted`, `mutation`, `labelled` or `reference`), the directory its local pages are served from, and every case.
+
+| Case field | Meaning |
+|---|---|
+| `id` | unique in the set; also the bundle directory's name |
+| `page` | a file in the pages directory, or an `http(s)` URL captured where it lives |
+| `kind` | `bug`, `control` (no difference expected) or `expected-difference` (a real but acceptable difference: native form controls, the knowledge-base fixtures) |
+| `engine` | for a bug, the family it lives in (`blink`, `gecko`, `webkit`) |
+| `expect` | for a bug, the expected elements; a cause hits when its selector or one of its instances contains one |
+| `category`, `budget` | for a bug: the category recall is broken down by, and the most causes the page may have |
+| `provenance` | where the answer comes from: source, `project` or `external` origin, a reference, and a licence for external pages |
+
+Labelled sets also carry `labels`: one label (`bug`, `unclear`, or another value meaning not a bug) per Report cause, by case, engine and cause id. A manifest is rejected before any browser starts when a field is missing or unknown; the error names the case and the field. The report records the manifest's SHA-256.
+
+The first set, [`bench/sets/planted`](https://github.com/GerMP21/Omnisnap/tree/main/bench/sets/planted), is generated from [`testdata/planted/expectations.json`](https://github.com/GerMP21/Omnisnap/blob/main/testdata/planted/expectations.json) by `bench planted-set` ([`planted.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/planted.go)): 24 bugs (Firefox, `#<id>` elements, the page's `maxFindings` as budget), 4 controls, and 3 expected differences (the two knowledge-base pages and the native forms page). `TestPlantedSetIsCurrent` regenerates it and fails when the committed file differs. [Ground truth and the model](Ground-Truth-and-the-Model#the-planted-suite) describes the pages.
+
+## Metrics
+
+Scored per case, per engine pair and per run ([`score.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/score.go)), then aggregated per set ([`aggregate.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/aggregate.go)). A pair is *relevant* to a bug when it includes the bug's engine.
+
+- **Recall**: the share of bugs with a Report cause on an expected element in a relevant pair. A bug in the baseline's family (Blink) shows in both pairs and counts as found only when both find it. Recall is also given for Report or Info, and broken down by engine pair, category and source, each with its counts and a 95% Wilson interval ([`wilson.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/wilson.go), the same bound `TestPlantedGates` prints).
+- **False alarms per page**: Report causes on controls and expected differences; Report causes on a bug beyond its budget, in a relevant pair; Report causes on a bug in a pair it does not live in; on labelled sets, Report causes labelled not a bug. Divided by the cases scored, overall and per pair.
+- **Budget breaks**: relevant pairs with more causes, of any tier, than the budget (the gate's rule).
+- **Intent**: the share of intent bugs with an intent violation on an expected element.
+- **Precision**: only on labelled sets: bug labels over bug plus not-bug labels; `unclear` and unlabelled causes are counted apart. The planted set has none, and its report says "not measured: no labels".
+
+A case without a bundle is listed as missing and left out of every denominator.
+
+## Stability
+
+`bench run` captures every case `--runs` times (2 by default; each run is itself two captures per engine, `a` and `b`, as the CLI takes them). A case is stable when its Report causes are the same in every run ([`stability.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/stability.go)): same kinds and side, on elements the two runs' trees match (`layoutdiff.MatchTrees` on the captures the pipeline paired). An element whose selector changed between runs, because a sibling came or went, is still the same element; a cause without a node falls back to kinds and selector. The report gives the share of stable cases, every unstable case with the causes that appeared or disappeared, and recall and false alarms both for the first run and as the worst value over the runs. With one run, stability is "not measured".
+
+## Timing
+
+Capture time is each capture's own `ms`. Diff-and-triage time is measured by the lab around the comparison of one engine pair, reading the screenshots and probes from disk included. The report gives the median and the 95th percentile per engine and over all engines, and records the machine: OS, architecture, CPU model, logical CPUs, memory, and whether it ran on CI.
+
+## Scoring and the gate
+
+`bench score` reads bundles already on disk, `<bundles>/run-N/<case id>/` or one run's `<case id>/` directories, and never launches a browser ([`scorebundles.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/scorebundles.go)). It always runs the pipeline itself and ignores any `findings.json`, which has neither intent violations nor a time. The comparison is the lab's ([`bundle.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/bundle.go)), shared with `omnisnap-lab diff` and `mutate`: a lab bundle has no `host.json`, so engine families come from the ids (`discovery.FamilyOf`).
+
+`bench run` serves the set's local pages on a free loopback port ([`serve.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/serve.go): only the pages the cases name are reachable), captures with the crawl's capturer ([`capture.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/capture.go)) into `<out>/bundles/run-N/`, and scores as `bench score` does. Its engines default to Chrome, Firefox and WebKitGTK: Chrome is the baseline every published number is measured against, and left to discovery the first Blink browser found (Brave, on the machine the first report came from) would be.
+
+[`TestPlantedBenchParity`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/bench_parity_test.go) (`e2e` tag) holds the two scorers together: on the golden planted captures, `bench score` must agree with `TestPlantedGates`'s own comparison case by case and pair by pair (found, budget break, Report causes where the gate allows none). It also changes one expected element in a copy of the manifest and fails if the parity still holds. The native page is left out, as the gate leaves it out.
+
+## The report
+
+Each run writes `report.json` and `report.md` ([`report.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/report.go), [`markdown.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/markdown.go)). `report.json` follows [`bench/report.schema.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/report.schema.json) (`bench-report/1`), which the tests validate with [`benchtest`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/benchtest/benchtest.go); the schema lives under `bench/`, not `schema/`, because it is a lab format the website does not publish.
+
+The header records the Omnisnap version (`git describe` of the commit), the commit and whether the tree had uncommitted changes, the command line, the machine, the date, the engines with their versions (from the captures, or the bundle group's `meta.json`), and the runs. A build from a modified tree is flagged in `report.md`'s first lines. Two scorings of the same bundles with the same binary give the same `report.json` apart from `date` and the `timing` sections.
+
+## Publishing numbers
+
+A report the project publishes is committed under `bench/results/<YYYY-MM-DD>-<version>/` with its `report.json` and `report.md` and without captures. The README's "Measured results" names the report it cites, and each row whose value comes from it carries the metric's path in a code span, which a test in [`test/internals`](https://github.com/GerMP21/Omnisnap/tree/main/test/internals) compares with the report.
+
+To publish: build the lab from a clean tree, run `omnisnap-lab bench run --set bench/sets/planted --runs 2 --out <tmp>`, copy `report.json` and `report.md` into `bench/results/<date>-<version>/`, and update the README's rows and the report they cite.
+
+## Tests
+
+- [`internal/bench`](https://github.com/GerMP21/Omnisnap/tree/main/internal/bench): the manifest's rejections, the planted set being current, the Wilson bound against the gate's, case scoring (a hit, an Info-only hit, a budget overrun, a Blink bug found in one pair only, a control with a Report cause, labels), stability (a cause that appears; a selector that moves), aggregation, the report against its schema (and a report without `machine` rejected), and the page handler.
+- [`TestPlantedBenchParity`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/bench_parity_test.go) and [`TestPlantedGates`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/planted_test.go), which now share the gate's comparison (`goldenPair`).
+
+## Source files
+
+- [`cmd/omnisnap-lab/bench.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/bench.go): the `bench` command
+- [`internal/bench/manifest.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/manifest.go): the set manifest and its checks
+- [`internal/bench/planted.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/planted.go): the planted set, from `expectations.json`
+- [`internal/bench/wilson.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/wilson.go): the Wilson interval and proportions
+- [`internal/bench/score.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/score.go): scoring one case in one run
+- [`internal/bench/stability.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/stability.go): Report causes that change between runs
+- [`internal/bench/aggregate.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/aggregate.go): metrics per set, worst run, stability and timing
+- [`internal/bench/bundle.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/bundle.go): reading lab bundles and the lab's comparison
+- [`internal/bench/scorebundles.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/scorebundles.go): scoring every case of a set from bundles on disk
+- [`internal/bench/report.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/report.go): the report, the build and the machine
+- [`internal/bench/markdown.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/markdown.go): `report.md`
+- [`internal/bench/serve.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/serve.go): serving a set's local pages
+- [`internal/bench/benchtest/benchtest.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/benchtest/benchtest.go): validating reports in tests
+- [`bench/report.schema.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/report.schema.json): the report format, `bench-report/1`
+- [`bench/sets/planted/set.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/sets/planted/set.json): the planted set

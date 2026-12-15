@@ -33,6 +33,9 @@ Commands:
   mutate --bundles <dirs> [--engines chrome,firefox] [--per-engine 4] [--only slug] [--require-effective]
   diff --bundles <dirs> [--baseline id] [--only slug]
   dataset --bundles <dirs> --group planted|crawl|mut --label -1|0|1 --out dataset.csv
+  bench planted-set [--out bench/sets/planted/set.json]
+  bench score --set <dir> --bundles <dir> --out <dir>
+  bench run   --set <dir> --out <dir> [--engines chrome,firefox,webkitgtk] [--runs 2]
 
 The lab is not shipped; the release tooling builds only ./cmd/omnisnap.
 `
@@ -73,6 +76,10 @@ func main() {
 		}
 	case "fingerprints":
 		if err := fingerprints(os.Args[2:]); err != nil {
+			fail(err)
+		}
+	case "bench":
+		if err := benchCmd(ctx, os.Args[2:]); err != nil {
 			fail(err)
 		}
 	default:
@@ -164,11 +171,12 @@ func crawl(ctx context.Context, args []string) error {
 		Out: *out, Limit: *limit, Shards: *shards, Shard: *shard,
 	})
 	fmt.Printf("crawling %d site(s) of %d into %s\n", len(plan), len(doc.Sites), *out)
-	captureSite, closer, err := newCapturer(*out, *engines)
+	capturePage, closer, err := newCapturer(*engines)
 	if err != nil {
 		return err
 	}
 	defer closer()
+	captureSite := func(ctx context.Context, s groundtruth.Site) error { return capturePage(ctx, *out, "crawl", s) }
 	res, err := groundtruth.Crawl(ctx, plan, groundtruth.CrawlOptions{Out: *out, Limit: *limit, Shards: *shards, Shard: *shard},
 		captureSite, func(format string, a ...any) { fmt.Printf(format+"\n", a...) })
 	fmt.Printf("captured %d, skipped %d, failed %d\n", res.Captured, res.Skipped, res.Failed)

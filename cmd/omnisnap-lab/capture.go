@@ -34,11 +34,16 @@ type engineSlot struct {
 	dead bool
 }
 
+// labCapturer captures one page in every launched engine into out/<slug>/,
+// two runs each, and writes page.json with the given group.
+type labCapturer func(ctx context.Context, out, group string, s groundtruth.Site) error
+
 // newCapturer launches one browser per installed family (the product's
 // pipeline: discovery, process, drivers, capture). The caller closes it when
 // the crawl ends. A browser that crashes is relaunched and the page retried
-// once: over hundreds of sites a single crash must not end the run.
-func newCapturer(out, engines string) (groundtruth.CrawlSite, func(), error) {
+// once: over hundreds of sites a single crash must not end the run. The crawl
+// and `bench run` share it, so benchmark captures are crawl captures.
+func newCapturer(engines string) (labCapturer, func(), error) {
 	ctx := context.Background()
 	found, err := discovery.Find(ctx, discovery.Options{})
 	if err != nil {
@@ -81,7 +86,7 @@ func newCapturer(out, engines string) (groundtruth.CrawlSite, func(), error) {
 	}
 	// Two runs per engine: run b is the dynamic mask, and the mutant lab needs
 	// both before it can label a page.
-	captureWith := func(sess drivers.Session, e labEngine, s groundtruth.Site) error {
+	captureWith := func(sess drivers.Session, e labEngine, out string, s groundtruth.Site) error {
 		for _, run := range []string{"a", "b"} {
 			if _, err := capture.Page(ctx, sess, capture.Options{
 				Out: out, Slug: s.Slug, URL: s.URL, Engine: e.id, Version: e.version, Run: run,
@@ -103,7 +108,7 @@ func newCapturer(out, engines string) (groundtruth.CrawlSite, func(), error) {
 		slot.e, slot.dead = e, false
 		return nil
 	}
-	captureSite := func(ctx context.Context, s groundtruth.Site) error {
+	captureSite := func(ctx context.Context, out, group string, s groundtruth.Site) error {
 		for _, slot := range slots {
 			if slot.dead {
 				if err := relaunch(slot); err != nil {
@@ -113,7 +118,7 @@ func newCapturer(out, engines string) (groundtruth.CrawlSite, func(), error) {
 			sess, err := slot.e.new(ctx)
 			var capErr error
 			if err == nil {
-				capErr = captureWith(sess, slot.e, s)
+				capErr = captureWith(sess, slot.e, out, s)
 				_ = sess.Close(context.WithoutCancel(ctx))
 			}
 			if err == nil && capErr == nil {
@@ -129,7 +134,7 @@ func newCapturer(out, engines string) (groundtruth.CrawlSite, func(), error) {
 				slot.dead = true
 				return fmt.Errorf("%s: %w", slot.b.ID, err)
 			}
-			capErr = captureWith(sess, slot.e, s)
+			capErr = captureWith(sess, slot.e, out, s)
 			_ = sess.Close(context.WithoutCancel(ctx))
 			if capErr != nil {
 				slot.dead = true
@@ -138,7 +143,7 @@ func newCapturer(out, engines string) (groundtruth.CrawlSite, func(), error) {
 		}
 		// page.json is what diff, mutate and dataset key on; the CLI's bundle
 		// writer makes it, so the lab must too.
-		meta := map[string]string{"slug": s.Slug, "url": s.URL, "group": "crawl"}
+		meta := map[string]string{"slug": s.Slug, "url": s.URL, "group": group}
 		b, _ := json.Marshal(meta)
 		if err := os.WriteFile(filepath.Join(out, s.Slug, "page.json"), append(b, '\n'), 0o644); err != nil {
 			return fmt.Errorf("page.json: %w", err)

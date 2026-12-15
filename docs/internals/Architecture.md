@@ -2,7 +2,7 @@
 
 Omnisnap is one Go binary, `omnisnap`, built from [`cmd/omnisnap`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap/main.go). `main` only calls `cli.Main`, which returns an exit code and never calls `os.Exit`, so the whole program is testable as a function ([`internal/cli/root.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/root.go)). The npm and PyPI packages and the GitHub Action all run this binary; none of them reimplements anything.
 
-A second binary, `omnisnap-lab` ([`cmd/omnisnap-lab`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/main.go)), is the ground-truth tooling: the crawl, mutation testing, the dataset and the fingerprint table. It shares the capture pipeline with the product and is never released ([Ground truth and the model](Ground-Truth-and-the-Model)).
+A second binary, `omnisnap-lab` ([`cmd/omnisnap-lab`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/main.go)), is the ground-truth tooling: the crawl, mutation testing, the dataset, the fingerprint table and the benchmarks ([Benchmarks](Benchmarks)). It shares the capture pipeline with the product and is never released ([Ground truth and the model](Ground-Truth-and-the-Model)).
 
 ## One job, end to end
 
@@ -93,7 +93,7 @@ flowchart BT
 | `appearance-diff` | [`internal/appearance`](https://github.com/GerMP21/Omnisnap/tree/main/internal/appearance) | [Appearance diff](Appearance-Diff) |
 | `triage` | [`internal/triage`](https://github.com/GerMP21/Omnisnap/tree/main/internal/triage), [`assets/kb`](https://github.com/GerMP21/Omnisnap/tree/main/assets/kb), [`assets/model`](https://github.com/GerMP21/Omnisnap/tree/main/assets/model) | [Triage](Triage) |
 | `branded` | [`internal/branded`](https://github.com/GerMP21/Omnisnap/tree/main/internal/branded) | [Branded browsers](Branded-Browsers) |
-| `ground-truth` | [`internal/groundtruth`](https://github.com/GerMP21/Omnisnap/tree/main/internal/groundtruth), [`cmd/omnisnap-lab`](https://github.com/GerMP21/Omnisnap/tree/main/cmd/omnisnap-lab), [`tools/train.py`](https://github.com/GerMP21/Omnisnap/blob/main/tools/train.py) | [Ground truth and the model](Ground-Truth-and-the-Model) |
+| `ground-truth` | [`internal/groundtruth`](https://github.com/GerMP21/Omnisnap/tree/main/internal/groundtruth), [`internal/bench`](https://github.com/GerMP21/Omnisnap/tree/main/internal/bench), [`cmd/omnisnap-lab`](https://github.com/GerMP21/Omnisnap/tree/main/cmd/omnisnap-lab), [`tools/train.py`](https://github.com/GerMP21/Omnisnap/blob/main/tools/train.py) | [Ground truth and the model](Ground-Truth-and-the-Model) |
 | `viewer` | [`internal/viewer`](https://github.com/GerMP21/Omnisnap/tree/main/internal/viewer) | [Viewer](Viewer) |
 | `cli` | [`internal/cli`](https://github.com/GerMP21/Omnisnap/tree/main/internal/cli), [`internal/pipeline`](https://github.com/GerMP21/Omnisnap/tree/main/internal/pipeline) | [CLI and orchestration](CLI-and-Orchestration) |
 | `install` | [`internal/install`](https://github.com/GerMP21/Omnisnap/tree/main/internal/install) | [Install](Install) |

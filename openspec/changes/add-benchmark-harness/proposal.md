@@ -15,7 +15,7 @@ Better benchmarks need several sources of known answers: a larger planted suite 
 - **Fixed metrics, each with its counts and a 95% Wilson interval where it is a proportion:**
   - recall on bug cases (Report tier, and Report or Info), broken down by set, source, engine pair and bug category;
   - precision of Report causes, on sets with per-cause labels only;
-  - false alarms per page, meaning Report causes on control and expected-difference cases plus Report causes beyond a bug case's budget;
+  - false alarms per page, meaning Report causes on control and expected-difference cases, Report causes beyond a bug case's budget, and Report causes in an engine pair a bug does not live in;
   - stability across runs, meaning the share of cases whose Report causes are the same in every run, with the causes that changed listed;
   - time per page and engine (capture, and diff plus triage), as median and p95, with the machine recorded.
 - **A versioned report.** `report.json` (schema `bench-report/1`) and `report.md` hold the Omnisnap version and commit, the engines with their versions, the OS and machine, the date, the sets with their manifest hashes, and every metric. Published reports are committed under `bench/results/<date>-<version>/`. Only the reports are committed, never captures.
