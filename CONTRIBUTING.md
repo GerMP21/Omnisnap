@@ -285,7 +285,8 @@ from your fork, and the maintainer merges.
 5. On your first pull request, [sign the CLA](#contributor-license-agreement-cla).
    Both are checked on every pull request, and neither can be waived.
 6. Make sure your change meets the [basic requirements](#basic-requirements).
-7. Write the description in your own words: why the change is needed, what
+7. Fill in the [pull request template](.github/pull_request_template.md), and
+   write the description in your own words: why the change is needed, what
    changed, how users will notice it, the exact commands you ran and what they
    reported, what's out of scope, and whether AI tools were used.
 

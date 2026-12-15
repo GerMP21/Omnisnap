@@ -14,6 +14,8 @@ contributors follow are in [`CONTRIBUTING.md`](https://github.com/GerMP21/Omnisn
 
 Both use `pull_request_target` because a pull request from a fork gets no write token on `pull_request`, and the CLA check must write. The price is that the token can write, so the workflow checks out the base branch (the event's default), never the pull request, and runs only `tools/contrib` from it. The commits are read as data through the REST API, the event payload is parsed by the Go code rather than interpolated into a shell, `persist-credentials` is off, and the Go cache is off, so a fork cannot seed it. GitHub takes `pull_request_target` from the workflow file on the base branch and `issue_comment` from the file on the default branch, so signing in a comment only works once the workflow is on `main`.
 
+Since 2026-12-02 GitHub blocks `pull_request_target` by default in public repositories that have no Actions event policy ([Securely using `pull_request_target`](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target)): the run ends in a startup failure, with no jobs and nothing in a log. The repository has an Actions policy (Settings, Actions, Policies) that targets only `contributions.yml` and allows `pull_request_target` and `issue_comment`. If the checks stop appearing on pull requests, check that policy and its Policy insights first. Do not widen it to other workflows.
+
 The checks report through commit statuses on the pull request's head, not through the jobs' own results. A job's check run belongs to the run that made it: when someone signs in a comment, that run cannot turn the pull request's earlier failed run green. A status with the same context can be replaced. So the CLA job exits 0 when signatures are missing (the status says so) and fails only when the check could not run; branch protection on `main` and `dev` should require the `Omnisnap DCO` and `Omnisnap CLA` statuses.
 
 ## The DCO check
@@ -56,4 +58,5 @@ The comment is found again by a marker at its start, and only a bot's comment wi
 - [`CLA.md`](https://github.com/GerMP21/Omnisnap/blob/main/CLA.md): the individual agreement
 - [`CLA-ENTITY.md`](https://github.com/GerMP21/Omnisnap/blob/main/CLA-ENTITY.md): the entity agreement
 - [`.github/ISSUE_TEMPLATE/entity_cla.yml`](https://github.com/GerMP21/Omnisnap/blob/main/.github/ISSUE_TEMPLATE/entity_cla.yml): the form an entity signs with
+- [`.github/pull_request_template.md`](https://github.com/GerMP21/Omnisnap/blob/main/.github/pull_request_template.md): the checklist that reminds contributors of both
 - [`DCO.txt`](https://github.com/GerMP21/Omnisnap/blob/main/DCO.txt): the Developer Certificate of Origin 1.1
