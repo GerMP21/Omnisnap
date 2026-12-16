@@ -606,7 +606,7 @@ fix the suite.
 | Driver conformance: Chrome, Edge, Firefox, WebKitGTK, Safari | passes on all three OSes |
 | Diff + triage, largest golden page / 10,000 elements | 72 ms / 62 ms |
 | Elements matched between engines, real sites (prototype) | **≥ 99.9%** |
-| Precision on real sites | **not measured yet**: needs a crawl with injected bugs |
+| Precision on real sites | **not measured yet**: needs real-site causes labelled as bug or not; bugs injected into real sites measure recall, not precision |
 
 ## Roadmap
 
