@@ -10,9 +10,9 @@ import (
 	"testing"
 )
 
-// The README's "Measured results" cite a committed benchmark report
+// The README's "Measured results" cite committed benchmark reports
 // (capability benchmark-harness, "Published numbers come from a committed
-// report"). A row whose value comes from it names the metric in a code span,
+// report"). A row whose value comes from one names the metric in a code span,
 // a dot path into report.json where `sets.<name>` picks a set by name; the
 // first number in the row's value cell must be that metric (design decision
 // 7 of add-benchmark-harness). Rows without a path are not checked.
@@ -36,21 +36,39 @@ func measuredResults(readme string) string {
 }
 
 // checkMeasuredResults compares the section's report rows with the cited
-// report and returns every difference, naming the row and both values.
+// reports and returns every difference, naming the row and both values.
 func checkMeasuredResults(t *testing.T, repo, section string) []string {
 	t.Helper()
-	m := citedReport.FindStringSubmatch(section)
-	if m == nil {
+	cited := citedReport.FindAllStringSubmatch(section, -1)
+	if cited == nil {
 		return []string{`"Measured results" cites no report under bench/results/`}
 	}
-	b, err := os.ReadFile(filepath.Join(repo, m[1], "report.json"))
-	if err != nil {
-		return []string{fmt.Sprintf("the cited report: %v", err)}
-	}
+	// Each published report measures one set; the rows pick theirs by name,
+	// so the cited reports' sets are read as one list. Paths outside sets
+	// (machine, omnisnap) read the first cited report.
 	var report map[string]any
-	if err := json.Unmarshal(b, &report); err != nil {
-		return []string{fmt.Sprintf("the cited report: %v", err)}
+	var sets []any
+	seen := map[string]bool{}
+	for _, m := range cited {
+		if seen[m[1]] {
+			continue
+		}
+		seen[m[1]] = true
+		b, err := os.ReadFile(filepath.Join(repo, m[1], "report.json"))
+		if err != nil {
+			return []string{fmt.Sprintf("the cited report %s: %v", m[1], err)}
+		}
+		var r map[string]any
+		if err := json.Unmarshal(b, &r); err != nil {
+			return []string{fmt.Sprintf("the cited report %s: %v", m[1], err)}
+		}
+		if report == nil {
+			report = r
+		}
+		s, _ := r["sets"].([]any)
+		sets = append(sets, s...)
 	}
+	report["sets"] = sets
 	var problems []string
 	rows := 0
 	for _, line := range strings.Split(section, "\n") {

@@ -575,16 +575,34 @@ Source: [SPEC-triage.md](specs/SPEC-triage.md).
 
 ## Measured results
 
-The planted suite is 31 pages: 24 with a known cross-engine bug, plus control,
-knowledge-base and native form-control pages that must stay quiet. CI runs it
-on every pull request.
+Rows that name a metric come from two committed reports,
+[`planted`](bench/results/2026-12-16-v0.3.0-10-g0c7ba42-planted/report.md) and
+[`planted-engines`](bench/results/2026-12-16-v0.3.0-10-g0c7ba42-planted-engines/report.md). Both were measured on one
+Linux machine with Chrome 158 as the baseline against Firefox 161 and WebKitGTK
+2.54, with two runs per page. A test fails if this table and the reports
+disagree.
+
+Both suites are synthetic. Each bug page plants a CSS rule that only one
+engine applies, modelled on a documented cross-engine difference, so they
+measure whether Omnisnap finds bugs of known shape, not its precision on real
+sites. The original suite has 31 pages: 24 bugs plus control, knowledge-base
+and native form-control pages, and CI runs it on every pull request. The
+planted-engines suite has 196 pages: 46 bugs, each planted in Gecko, WebKit and
+Blink, plus a control page for each and 10 pages with acceptable engine
+differences. Its held-out half is a set of templates that were never used to
+fix the suite.
 
 | Check | Result |
 |---|---|
-| Planted bugs found at the right element, Report tier | **24/24** |
-| Report causes on bug-free control pages | **0** |
-| Design-intent violations caught (planted) / false alarms on controls | **6/6** / **0** |
-| Same suite through the npm and PyPI packages, installed as published | Linux 24/24, Windows and macOS 23/24 (live captures on each runner's fonts); 0 on controls |
+| Original suite: planted bugs found at the right element, Report tier `sets.planted.metrics.recall.report` | **24/24** |
+| Original suite: Report causes that are not a planted bug `sets.planted.metrics.falseAlarms.count` | **1** over 31 pages (WebKitGTK, native form controls) |
+| Original suite: design-intent violations caught `sets.planted.metrics.intent` | **6/6** |
+| Planted-engines: bugs found at the right element, Report tier `sets.planted-engines.metrics.recall.report` | **88/138** (64%) |
+| Planted-engines: bugs found at the right element, Report or Info `sets.planted-engines.metrics.recall.reportOrInfo` | **118/138** (86%) |
+| Planted-engines, held-out half: bugs found, Report tier `sets.planted-engines.metrics.recall.bySplit.held-out.report` | **46/87** (53%) |
+| Planted-engines: Report causes that are not a planted bug `sets.planted-engines.metrics.falseAlarms.count` | **23** over 196 pages |
+| Planted-engines: pages with the same result in both runs `sets.planted-engines.stability.stable` | **196/196** |
+| Original suite through the npm and PyPI packages, installed as published | Linux 24/24, Windows and macOS 23/24 (live captures on each runner's fonts); 0 on controls |
 | Driver conformance: Chrome, Edge, Firefox, WebKitGTK, Safari | passes on all three OSes |
 | Diff + triage, largest golden page / 10,000 elements | 72 ms / 62 ms |
 | Elements matched between engines, real sites (prototype) | **≥ 99.9%** |

@@ -173,7 +173,7 @@ Two scorings of the same bundles with the same binary SHALL write byte-identical
 
 ### Requirement: Published numbers come from a committed report
 
-A report that the project publishes SHALL be committed under `bench/results/<YYYY-MM-DD>-<version>/`, with its `report.json` and `report.md` and without captures.
+A report that the project publishes SHALL be committed under `bench/results/<YYYY-MM-DD>-<version>-<set>/`, where `<set>` is the name of the set it measures, with its `report.json` and `report.md` and without captures.
 
 The README's "Measured results" section SHALL name the report it cites. A test SHALL fail when a number in that section differs from the cited report.
 

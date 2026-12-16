@@ -65,7 +65,7 @@ This wiki's pages are in [`docs/internals/`](https://github.com/GerMP21/Omnisnap
 | `TestEverySourceFileIsNamed` | a non-test Go file under `cmd/`, `internal/`, `tools/` or `assets/` is named in no page's "Source files", or a top-level item of `.github/workflows/`, `action/`, `packages/`, `schema/`, `scripts/`, `test/` or `tools/` has nothing under it named |
 | `TestWikiLinksResolve` | a link between pages, or to a heading on one, does not resolve (GitHub's anchor rule, with `-1`, `-2` on repeated headings) |
 | `TestSidebarLinksEveryPage` | a page is missing from `_Sidebar.md` |
-| `TestReadmeMatchesTheCitedReport` ([`readme_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/test/internals/readme_test.go)) | the README's "Measured results" cites no report under `bench/results/`, or a row that names a report metric in a code span shows another value than the cited `report.json` ([Benchmarks](Benchmarks#publishing-numbers)) |
+| `TestReadmeMatchesTheCitedReport` ([`readme_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/test/internals/readme_test.go)) | the README's "Measured results" cites no report under `bench/results/`, or a row that names a report metric in a code span shows another value than the cited `report.json` that measures its set ([Benchmarks](Benchmarks#publishing-numbers)) |
 
 Each test lists every offending page and item at once. Links inside code (fenced or inline) are not checked. The test cannot tell whether a page still says what the code does; the rule in [`CONTRIBUTING.md`](https://github.com/GerMP21/Omnisnap/blob/main/CONTRIBUTING.md) covers that.
 

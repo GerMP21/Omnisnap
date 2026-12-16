@@ -18,7 +18,7 @@ Better benchmarks need several sources of known answers: a larger planted suite 
   - false alarms per page, meaning Report causes on control and expected-difference cases, Report causes beyond a bug case's budget, and Report causes in an engine pair a bug does not live in;
   - stability across runs, meaning the share of cases whose Report causes are the same in every run, with the causes that changed listed;
   - time per page and engine (capture, and diff plus triage), as median and p95, with the machine recorded.
-- **A versioned report.** `report.json` (schema `bench-report/1`) and `report.md` hold the Omnisnap version and commit, the engines with their versions, the OS and machine, the date, the sets with their manifest hashes, and every metric. Published reports are committed under `bench/results/<date>-<version>/`. Only the reports are committed, never captures.
+- **A versioned report.** `report.json` (schema `bench-report/1`) and `report.md` hold the Omnisnap version and commit, the engines with their versions, the OS and machine, the date, the sets with their manifest hashes, and every metric. Published reports are committed under `bench/results/<date>-<version>-<set>/`. Only the reports are committed, never captures.
 - **The planted suite becomes the first set** (`bench/sets/planted`), generated from `testdata/planted/expectations.json`. `TestPlantedGates` stays the CI gate. A new test checks that `bench score` on the golden captures gives the same recall, budgets and control results as the gate.
 - **The README and the website cite a report.** "Measured results" names the report it was taken from, and a test fails when a number in that table differs from the cited `report.json`.
 

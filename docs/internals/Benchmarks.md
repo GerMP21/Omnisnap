@@ -68,9 +68,9 @@ The header records the Omnisnap version (`git describe` of the commit), the comm
 
 ## Publishing numbers
 
-A report the project publishes is committed under `bench/results/<YYYY-MM-DD>-<version>/` with its `report.json` and `report.md` and without captures. The README's "Measured results" names the report it cites, and each row whose value comes from it carries the metric's path in a code span, which a test in [`test/internals`](https://github.com/GerMP21/Omnisnap/tree/main/test/internals) compares with the report.
+A report the project publishes is committed under `bench/results/<YYYY-MM-DD>-<version>-<set>/`, one directory per set, with its `report.json` and `report.md` and without captures. The README's "Measured results" names the reports it cites, and each row whose value comes from one carries the metric's path in a code span (`sets.<name>` picks the report that measures that set), which a test in [`test/internals`](https://github.com/GerMP21/Omnisnap/tree/main/test/internals) compares with the report.
 
-To publish: build the lab from a clean tree, run `omnisnap-lab bench run --set bench/sets/planted --runs 2 --out <tmp>`, copy `report.json` and `report.md` into `bench/results/<date>-<version>/`, and update the README's rows and the report they cite.
+To publish: build the lab from a clean tree, run `omnisnap-lab bench run --set bench/sets/<set> --runs 2 --out <tmp>` for each set, copy each run's `report.json` and `report.md` into `bench/results/<date>-<version>-<set>/`, and update the README's rows and the report they cite.
 
 ## The scheduled run
 
@@ -104,3 +104,4 @@ Its last step is `bench check` ([`check.go`](https://github.com/GerMP21/Omnisnap
 - [`bench/sets/planted/set.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/sets/planted/set.json): the planted set
 - [`bench/sets/planted-engines/set.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/sets/planted-engines/set.json): the planted-engines set (generated)
 - [`.github/workflows/bench.yml`](https://github.com/GerMP21/Omnisnap/blob/main/.github/workflows/bench.yml): the scheduled run
+- [`bench/results/`](https://github.com/GerMP21/Omnisnap/tree/main/bench/results): the published reports, one directory per set (`<date>-<version>-<set>/`)

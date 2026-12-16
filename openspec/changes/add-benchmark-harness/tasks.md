@@ -42,15 +42,17 @@
 
 ## 4. Publishing the numbers
 
-- [ ] 4.1 Commit the first report under `bench/results/<date>-<version>/` (`report.json` and `report.md`, no captures), from a live `bench run --runs 2` on the planted set. Verify: the directory holds those two files only, and `report.md` names the commit it was run from.
-  - Note 2026-12-15 (open, the owner's call): the first report must come from a clean tree, so it waits for this change to be committed. Then: `go build -o /tmp/omnisnap-lab ./cmd/omnisnap-lab && /tmp/omnisnap-lab bench run --set bench/sets/planted --runs 2 --out /tmp/bench-planted` (about 20 minutes here), and copy `report.json` and `report.md` into `bench/results/<date>-<version>/`. A run from the uncommitted tree gave 24/24, 31/31 stable and one false alarm (WebKitGTK, `08-forms`); it is not committed because its report names a commit that lacks the code.
-- [ ] 4.2 Rewrite the README's "Measured results" to cite that report.
+- [x] 4.1 Commit the first report under `bench/results/<date>-<version>-<set>/` (`report.json` and `report.md`, no captures), from a live `bench run --runs 2` on the planted set. Verify: the directory holds those two files only, and `report.md` names the commit it was run from.
+  - Note 2026-12-15 (open, the owner's call): the first report must come from a clean tree, so it waits for this change to be committed. Then: `go build -o /tmp/omnisnap-lab ./cmd/omnisnap-lab && /tmp/omnisnap-lab bench run --set bench/sets/planted --runs 2 --out /tmp/bench-planted` (about 20 minutes here), and copy `report.json` and `report.md` into `bench/results/<date>-<version>-planted/`. A run from the uncommitted tree gave 24/24, 31/31 stable and one false alarm (WebKitGTK, `08-forms`); it is not committed because its report names a commit that lacks the code.
+  - Done 2026-12-16: `bench/results/2026-12-16-v0.3.0-10-g0c7ba42-planted/` holds `report.json` and `report.md` only, from a live `bench run --runs 2` built from the clean commit `0c7ba42` (no modified-tree banner). 24/24, 6/6 intent, 31/31 stable, one false alarm (WebKitGTK, `08-forms`). The directory carries the set name because the owner chose one directory per set (History ZANZIBAR-274).
+- [x] 4.2 Rewrite the README's "Measured results" to cite that report.
   - Rows whose value comes from the report carry their metric path in a code span (design decision 7).
   - A test in `test/internals` reads the cited report and fails on any difference, naming the row and both values.
   - The row "Precision on real sites" keeps saying it is not measured until `measure-real-site-precision` lands.
 
   Verify: the test passes, and fails after one value in a temporary copy of the README is changed.
   - Note 2026-12-15: the test is written, `TestReadmeMatchesTheCitedReport` in `test/internals/readme_test.go` (with `TestMetricValue`); it checks that a changed value is caught. Until the README cites a report (4.1), it fails.
+  - Done 2026-12-16: the section cites both published reports; every row from a report carries its metric path, and `test/internals/readme_test.go` reads every cited report (rows pick their set by name). `go test ./test/internals/` passes.
 - [x] 4.3 Document the harness.
   - Add a new wiki page, `docs/internals/Benchmarks.md`: set format, metrics, stability, timing, report, and how to publish. Its `## Source files` lists every new file. Link it from `_Sidebar.md`, `Ground-Truth-and-the-Model.md` and `Testing-and-CI.md`.
   - Add a "Benchmarks" section and the `bench` command to `specs/SPEC-ground-truth.md` (Commands, Project structure).
@@ -60,5 +62,6 @@
 
 ## 5. Integration
 
-- [ ] 5.1 Run the whole suite as CI runs it, `go test ./...` and `go test -tags e2e ./test/e2e/...`, and check that `omnisnap-lab` is still not built by `tools/release`. Verify: both pass, and `grep -n 'omnisnap-lab' tools/release/*.go` finds no build target.
+- [x] 5.1 Run the whole suite as CI runs it, `go test ./...` and `go test -tags e2e ./test/e2e/...`, and check that `omnisnap-lab` is still not built by `tools/release`. Verify: both pass, and `grep -n 'omnisnap-lab' tools/release/*.go` finds no build target.
+  - Done 2026-12-16: `go test ./...` passes (30 packages). `go test -tags e2e ./test/e2e/... -run Planted -count=1`, the selection `ci.yml` runs, passes in 852 s (`-timeout 40m`; the default 10 minutes is shorter than the run). A run of the whole e2e package without `-run` hit that 10-minute limit inside `TestGoldenGeometry` with no failure. `omnisnap-lab` appears in `tools/release` only in a comment and in the test that fails if a lab binary is built.
   - Note 2026-12-15 (open until 4.1): `go test ./...` passes except `TestReadmeMatchesTheCitedReport`, which waits for the report of 4.1 (`TestStitchBudget` failed once while a live benchmark ran in parallel, and passes on an idle machine). Every e2e test passes, `TestPlantedBenchParity` included, except `TestProgressStreamWithinTheCap`, which fails the same way on a clean worktree of `c810319`: this machine's Firefox has no Japanese font, so the run emits three "missing font" warnings the recorded stream lacks. On this machine the e2e suite needs `-timeout 40m` (`TestGoldenGeometry` alone takes 14 minutes). `tools/release/main.go` builds only `github.com/GerMP21/Omnisnap/cmd/omnisnap`; `omnisnap-lab` appears only in its comment.
