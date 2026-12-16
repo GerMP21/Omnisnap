@@ -1,0 +1,32 @@
+<!--
+id: pe-flex-wrap-max-width
+category: flex
+source: https://github.com/philipwalton/flexbugs
+models: Engines ignored min and max sizes when wrapping flex items (flexbugs #11), so one item grows past its max-width.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag { flex: 1 1 120px; max-width: 180px; padding: 6px 10px; border: 1px solid #bbb; border-radius: 14px; text-align: center; }
+/* planted */
+html.planted #target { max-width: none; }
+/* /planted */
+</style>
+<h1>Topics</h1>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<section class="tags">
+<span class="tag">Layout</span>
+<span class="tag">Fonts</span>
+<span class="tag">Forms</span>
+<span class="tag" id="target">Images</span>
+</section>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

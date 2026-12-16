@@ -30,6 +30,9 @@ type Recall struct {
 	ByPair     map[string]RecallPair `json:"byPair"`
 	ByCategory map[string]RecallPair `json:"byCategory"`
 	BySource   map[string]RecallPair `json:"bySource"`
+	// ByEngine is by the family the bug lives in, BySplit by half of the set.
+	ByEngine map[string]RecallPair `json:"byEngine,omitempty"`
+	BySplit  map[string]RecallPair `json:"bySplit,omitempty"`
 }
 
 // FalseAlarmCount is a count of false alarms over the cases scored.
@@ -42,7 +45,8 @@ type FalseAlarmCount struct {
 // FalseAlarms are false alarms overall and per engine pair.
 type FalseAlarms struct {
 	FalseAlarmCount
-	ByPair map[string]FalseAlarmCount `json:"byPair"`
+	ByPair  map[string]FalseAlarmCount `json:"byPair"`
+	BySplit map[string]FalseAlarmCount `json:"bySplit,omitempty"`
 }
 
 // Precision is the share of labelled Report causes that are bugs; unclear
@@ -104,6 +108,7 @@ func Aggregate(outcomes []CaseOutcome, run int, labelled bool) Metrics {
 	type tally struct{ k, kAny, n int }
 	overall := tally{}
 	byPair, byCat, bySrc := map[string]*tally{}, map[string]*tally{}, map[string]*tally{}
+	byEngine, bySplit := map[string]*tally{}, map[string]*tally{}
 	add := func(m map[string]*tally, key string, found, foundAny bool) {
 		t := m[key]
 		if t == nil {
@@ -118,7 +123,7 @@ func Aggregate(outcomes []CaseOutcome, run int, labelled bool) Metrics {
 			t.kAny++
 		}
 	}
-	fa := FalseAlarms{ByPair: map[string]FalseAlarmCount{}}
+	fa := FalseAlarms{ByPair: map[string]FalseAlarmCount{}, BySplit: map[string]FalseAlarmCount{}}
 	var m Metrics
 	intentK, intentN := 0, 0
 	var lc LabelCounts
@@ -129,6 +134,12 @@ func Aggregate(outcomes []CaseOutcome, run int, labelled bool) Metrics {
 		s := o.Runs[run]
 		fa.Cases++
 		fa.Count += s.FalseAlarm
+		if o.Case.Split != "" {
+			c := fa.BySplit[o.Case.Split]
+			c.Cases++
+			c.Count += s.FalseAlarm
+			fa.BySplit[o.Case.Split] = c
+		}
 		for _, p := range s.Pairs {
 			c := fa.ByPair[p.Engine]
 			c.Cases++
@@ -156,6 +167,10 @@ func Aggregate(outcomes []CaseOutcome, run int, labelled bool) Metrics {
 		}
 		add(byCat, o.Case.Category, s.Found, s.FoundAny)
 		add(bySrc, o.Case.Provenance.Source, s.Found, s.FoundAny)
+		add(byEngine, string(o.Case.Engine), s.Found, s.FoundAny)
+		if o.Case.Split != "" {
+			add(bySplit, o.Case.Split, s.Found, s.FoundAny)
+		}
 		for _, p := range s.Pairs {
 			if p.Relevant {
 				add(byPair, p.Engine, p.HitReport, p.HitAny)
@@ -178,11 +193,20 @@ func Aggregate(outcomes []CaseOutcome, run int, labelled bool) Metrics {
 		}
 		return out
 	}
-	m.Recall = Recall{RecallPair: pair(&overall), ByPair: breakdown(byPair), ByCategory: breakdown(byCat), BySource: breakdown(bySrc)}
+	m.Recall = Recall{RecallPair: pair(&overall), ByPair: breakdown(byPair), ByCategory: breakdown(byCat),
+		BySource: breakdown(bySrc), ByEngine: breakdown(byEngine), BySplit: breakdown(bySplit)}
+	if len(m.Recall.BySplit) == 0 {
+		m.Recall.BySplit = nil
+	}
 	fa.PerPage = perPage(fa.Count, fa.Cases)
-	for k, c := range fa.ByPair {
-		c.PerPage = perPage(c.Count, c.Cases)
-		fa.ByPair[k] = c
+	for _, by := range []map[string]FalseAlarmCount{fa.ByPair, fa.BySplit} {
+		for k, c := range by {
+			c.PerPage = perPage(c.Count, c.Cases)
+			by[k] = c
+		}
+	}
+	if len(fa.BySplit) == 0 {
+		fa.BySplit = nil
 	}
 	m.FalseAlarms = fa
 	if intentN > 0 {

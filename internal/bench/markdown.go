@@ -73,10 +73,11 @@ func setMarkdown(b *strings.Builder, s SetReport) {
 	breakdown(b, "Recall by engine pair", m.Recall.ByPair)
 	breakdown(b, "Recall by category", m.Recall.ByCategory)
 	breakdown(b, "Recall by source", m.Recall.BySource)
-	w("\n### False alarms by engine pair\n\n| Pair | False alarms | Per page |\n|---|---|---|\n")
-	for _, k := range sortedKeys(m.FalseAlarms.ByPair) {
-		c := m.FalseAlarms.ByPair[k]
-		w("| %s | %d over %d cases | %.2f |\n", k, c.Count, c.Cases, c.PerPage)
+	breakdown(b, "Recall by the engine the bug lives in", m.Recall.ByEngine)
+	breakdown(b, "Recall by half", m.Recall.BySplit)
+	falseAlarms(b, "False alarms by engine pair", "Pair", m.FalseAlarms.ByPair)
+	if len(m.FalseAlarms.BySplit) > 0 {
+		falseAlarms(b, "False alarms by half", "Half", m.FalseAlarms.BySplit)
 	}
 	if len(s.Stability.Unstable) > 0 {
 		w("\n### Unstable cases\n\n")
@@ -118,6 +119,14 @@ func breakdown(b *strings.Builder, title string, m map[string]RecallPair) {
 	fmt.Fprintf(b, "\n### %s\n\n| | Report tier | Report or Info |\n|---|---|---|\n", title)
 	for _, k := range sortedKeys(m) {
 		fmt.Fprintf(b, "| %s | %s | %s |\n", k, prop(m[k].Report), prop(m[k].ReportOrInfo))
+	}
+}
+
+func falseAlarms(b *strings.Builder, title, column string, m map[string]FalseAlarmCount) {
+	fmt.Fprintf(b, "\n### %s\n\n| %s | False alarms | Per page |\n|---|---|---|\n", title, column)
+	for _, k := range sortedKeys(m) {
+		c := m[k]
+		fmt.Fprintf(b, "| %s | %d over %d cases | %.2f |\n", k, c.Count, c.Cases, c.PerPage)
 	}
 }
 

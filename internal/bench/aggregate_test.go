@@ -113,3 +113,27 @@ func TestTiming(t *testing.T) {
 		t.Errorf("all %+v / %+v", tm.CaptureAll, tm.DiffAll)
 	}
 }
+
+func TestAggregateBySplitAndEngine(t *testing.T) {
+	o := fixtureOutcomes()
+	o[0].Case.Split, o[1].Case.Split, o[2].Case.Split = SplitDevelopment, SplitHeldOut, SplitHeldOut
+	m := Aggregate(o, 0, false)
+	if d := m.Recall.BySplit[SplitDevelopment].Report; d.K != 1 || d.N != 1 {
+		t.Errorf("development recall %d/%d; want 1/1", d.K, d.N)
+	}
+	if h := m.Recall.BySplit[SplitHeldOut].Report; h.K != 0 || h.N != 1 {
+		t.Errorf("held-out recall %d/%d; want 0/1", h.K, h.N)
+	}
+	if h := m.FalseAlarms.BySplit[SplitHeldOut]; h.Count != 1 || h.Cases != 2 || h.PerPage != 0.5 {
+		t.Errorf("held-out false alarms %+v; want 1 over 2 cases", h)
+	}
+	if g := m.Recall.ByEngine["gecko"].Report; g.K != 1 || g.N != 1 {
+		t.Errorf("gecko recall %d/%d", g.K, g.N)
+	}
+	if w := m.Recall.ByEngine["webkit"].Report; w.K != 0 || w.N != 1 {
+		t.Errorf("webkit recall %d/%d", w.K, w.N)
+	}
+	if none := Aggregate(fixtureOutcomes(), 0, false); none.Recall.BySplit != nil || none.FalseAlarms.BySplit != nil {
+		t.Error("a set without halves reports halves")
+	}
+}

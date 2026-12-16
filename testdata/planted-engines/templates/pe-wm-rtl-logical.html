@@ -1,0 +1,27 @@
+<!--
+id: pe-wm-rtl-logical
+category: writing-modes
+source: https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_logical_properties_and_values
+models: Logical properties arrived at different times; a page falling back to physical margins puts the indent on the wrong side in right-to-left text.
+expect: target
+budget: 3
+intent: false
+dir: rtl
+-->
+<style>
+.quote { margin: 0; margin-inline-start: 48px; padding-inline-start: 12px; border-inline-start: 4px solid #36c; }
+/* planted */
+html.planted #target { margin-inline-start: 0; margin-left: 48px; }
+/* /planted */
+</style>
+<h1>مقالة</h1>
+<p>يقارن هذا البرنامج طريقة عرض كل محرك للصفحة نفسها ويحدد العنصر الذي يبدأ عنده الاختلاف.</p>
+<blockquote class="quote" id="target">كل إصدار يصل إلى ثلاث عائلات من المحركات.</blockquote>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

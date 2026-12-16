@@ -1,6 +1,6 @@
 # Spec: ground-truth
 
-Module id: `ground-truth` · Packages: `cmd/omnisnap-lab`, `internal/groundtruth`, `internal/bench`, `tools/` (Python), `testdata/planted/` · Depends on: `capture`, `triage` · Milestone: M1 · Conventions: [CONVENTIONS.md](CONVENTIONS.md)
+Module id: `ground-truth` · Packages: `cmd/omnisnap-lab`, `internal/groundtruth`, `internal/bench`, `tools/` (Python), `testdata/planted/`, `testdata/planted-engines/` · Depends on: `capture`, `triage` · Milestone: M1 · Conventions: [CONVENTIONS.md](CONVENTIONS.md)
 
 ## Objective
 
@@ -21,6 +21,8 @@ Manual labels are not ground truth (withdrawn as unreliable, PRD 1.4.0). Ships n
 - **planted** (24): card width, heading wrap, overflow, missing element, padding, order, font, clip, gap, image, card CTA alignment, grid column, toolbar alignment, list rhythm, equal-height tiles, badge overlap, ellipsis, line-clamp, aspect-ratio, nav wrap, code scroll, hidden notice, table layout, flex min-width. `intent: true` on six.
 - **control** (4), **native** (1, genuine form-control differences, findings only on the controls), **kb** (2: K1, K2 fixtures).
 - Each page carries its expected answer (`expect` ids, `maxFindings`).
+
+**Planted-engines suite** (`testdata/planted-engines/`, capability `planted-suite`): the same idea in every engine family. Templates in `templates/` carry their answer in a header comment (id `pe-…`, kind, category, the source link where the difference is documented, the difference modelled, expected ids, budget, intent, optional `dir`) and a planted rule against `html.planted`. `omnisnap-lab planted gen` writes, per bug template, a Gecko, a WebKit and a Blink page (the rule rewritten for `html.gk`, `html.wk`, `html.bl`) and a control without it, one page per control or expected-difference template, and `bench/sets/planted-engines/set.json`; regenerating gives the same bytes, and a test keeps the committed files current. Each page's inline blocking script adds one class from the user agent: `gk` for `Firefox/`, `bl` for `Chrome/` or `Chromium/`, `wk` for any other `AppleWebKit/`. At least 40 bug templates, two per category (flex, grid, table, positioning, sizing, overflow, typography, forms, images, transforms, sticky, multi-column, writing modes and right-to-left, design intent, appearance), 30 controls and 10 expected differences. A template is held out when the first byte of SHA-256 of its id is odd; triage may be tuned on the development half only, and reports give each half apart. The suite is measured live by `.github/workflows/bench.yml` (weekly and on demand; Linux with Chrome, Firefox, WebKitGTK; macOS with Chrome, Firefox, Safari), with no golden captures; `omnisnap-lab serve` serves it under `/planted-engines/`. The old 31 pages, their path and their gate are unchanged.
 
 ### 2. Mutation testing (`omnisnap-lab mutate`)
 
@@ -62,7 +64,7 @@ each mutant against the clean baseline, so a mutant's findings and its
 The published accuracy, stability and speed numbers come from benchmark sets, not from the gates (capability `benchmark-harness`):
 
 - **Sets:** a directory under `bench/sets/` with one manifest, `set.json`: every case with its page, kind (`bug`, `control`, `expected-difference`), provenance and, for a bug, engine family, expected elements, category and budget. An incomplete manifest is rejected before any browser starts. `bench planted-set` generates `bench/sets/planted` from `testdata/planted/expectations.json`; a test keeps it current.
-- **Metrics:** recall in the Report tier and in Report or Info (a bug in the baseline's family counts only when every pair finds it), by pair, category and source, with Wilson 95% intervals; false alarms per page (Report causes on controls and expected differences, beyond a bug's budget, in a pair a bug does not live in, and, on labelled sets, labelled not a bug); the gate's budget breaks; intent; precision only on sets with per-cause labels.
+- **Metrics:** recall in the Report tier and in Report or Info (a bug in the baseline's family counts only when every pair finds it), by pair, category, source, the bug's family and half of the set, with Wilson 95% intervals; false alarms per page (Report causes on controls and expected differences, beyond a bug's budget, in a pair a bug does not live in, and, on labelled sets, labelled not a bug); the gate's budget breaks; intent; precision only on sets with per-cause labels.
 - **Runs:** `bench run` captures every case `--runs` times (2 by default) with the crawl's capturer and scores the captures; `bench score` scores bundles already on disk. A case is stable when its Report causes, matched by element across runs, are the same in every run; the report gives the first run and the worst run.
 - **Report:** `report.json` (`bench/report.schema.json`, `bench-report/1`) and `report.md`, with the version, commit and modified-tree flag, the engines, the machine, the command, the manifest hashes, and median and p95 capture and diff-and-triage times. Two scorings of the same bundles differ only in the date and the times. A published report is committed under `bench/results/<date>-<version>/`, and the README cites it.
 - **Parity:** `TestPlantedBenchParity` checks that the scorer agrees with `TestPlantedGates` case by case on the golden captures.
@@ -82,13 +84,16 @@ go run ./cmd/omnisnap-lab mutate --bundles ~/omnisnap-data/bundles [--require-ef
 go run ./cmd/omnisnap-lab dataset --bundles ~/omnisnap-data/bundles --group crawl --label 0 --out ~/omnisnap-data/dataset.csv
 go run ./cmd/omnisnap-lab bench run --set bench/sets/planted --runs 2 --out <dir>   # benchmark report
 go run ./cmd/omnisnap-lab bench score --set bench/sets/planted --bundles testdata/golden/planted --out <dir>
+go run ./cmd/omnisnap-lab planted gen                                    # planted-engines pages and bench/sets/planted-engines
+go run ./cmd/omnisnap-lab bench run --set bench/sets/planted-engines --runs 2 --out <dir>
+go run ./cmd/omnisnap-lab bench check --report <dir>/report.json [--min-recall <rate>] [--max-false-alarms <per page>]
 python tools/train.py --data ~/omnisnap-data --models assets/model
 go test ./internal/triage/... -run ModelParity
 ```
 
 ## Project structure
 
-`cmd/omnisnap-lab/` with its commands `version`, `serve`, `sites`, `crawl`, `fingerprints`, `mutate`, `diff`, `dataset` and `bench`; `internal/bench/` (sets, scoring, stability, the report) with `bench/` holding the sets, the report schema and the published results; `internal/groundtruth/{crawl.go, dataset.go, disk.go, disk_unix.go, disk_windows.go, label.go, labels.go, mutate.go, planted.go, probe.go, server.go, sites.go, tranco.go}`; the planted gates are `TestPlantedGates` in `test/e2e/planted_test.go`, and `TestPlantedBenchParity` in `test/e2e/bench_parity_test.go`; `internal/groundtruth/inject/mutate.js` (lab only: `go:embed` reaches only its own package directory, and a test keeps it out of `cmd/omnisnap`); `testdata/planted/`; `tools/{train.py, requirements.txt}`.
+`cmd/omnisnap-lab/` with its commands `version`, `serve`, `sites`, `crawl`, `fingerprints`, `mutate`, `diff`, `dataset`, `planted` and `bench`; `internal/bench/` (sets, scoring, stability, the report) with `bench/` holding the sets, the report schema and the published results; `internal/groundtruth/{crawl.go, dataset.go, disk.go, disk_unix.go, disk_windows.go, engines.go, label.go, labels.go, mutate.go, planted.go, probe.go, server.go, sites.go, tranco.go}`; the planted gates are `TestPlantedGates` in `test/e2e/planted_test.go`, and `TestPlantedBenchParity` in `test/e2e/bench_parity_test.go`; `internal/groundtruth/inject/mutate.js` (lab only: `go:embed` reaches only its own package directory, and a test keeps it out of `cmd/omnisnap`); `testdata/planted/`; `testdata/planted-engines/{templates,pages}/` with `bench/sets/planted-engines/set.json` generated from it; `.github/workflows/bench.yml`; `tools/{train.py, requirements.txt}`.
 
 ## Code style
 
@@ -138,5 +143,5 @@ Per conventions; Python follows PEP 8 with type hints, one script per step, no n
 - ~~Align § 2's mutate command block with the implemented flags, or keep both forms?~~ Answered: the Commands block shows the implemented form (`mutate --bundles … [--require-effective]`); the older `--per-engine 3 --resume --data` form is gone (`--per-engine` still exists, default 4). Asked 2026-11-18.
 - ~~Should `labels.json` also carry the *cause ids*, not only element uids?~~ Answered in code: since `omnisnap-lab` diffs mutants (§ 3b), `labels.json` carries `causes`, the finding ids the mutant marks positive (an empty list when none is), when the lab could diff the mutant (`internal/groundtruth/labels.go`). Asked 2026-11-18, when a cause id (`slugBase|kinds|selector`) only existed after a diff of the mutant and nothing produced one; the uids answered the identity need until then. B7's row in `tasks/backlog.md` is marked answered too.
 - ~~Round 6 results are pending~~ Answered 2026-11-19: the gate (§ success criterion 5) was run on the 457-site crawl and the model does not set the tier (`SPEC-triage.md` §3); it ranks causes.
-- Planted pages fire in Firefox only; add WebKit-only planted variants so the suite tests both pairs symmetrically?
+- ~~Planted pages fire in Firefox only; add WebKit-only planted variants so the suite tests both pairs symmetrically?~~ Answered 2026-12-15 (change `expand-planted-suite`): not as variants of the old pages, which stay as they are, but as the planted-engines suite (§ 1), where every bug template is planted in Gecko, WebKit and Blink in turn.
 - Keep training tooling in Python, or port the trainer to Go once the model choice is settled? Proposed: Python (LightGBM is the reference implementation).

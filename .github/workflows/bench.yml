@@ -1,0 +1,96 @@
+# The planted-engines benchmark, live (change expand-planted-suite, design
+# decision 5): every bug template planted in Gecko, WebKit and Blink, plus its
+# control and the expected differences, captured twice in three engines and
+# scored by `omnisnap-lab bench`. There are no golden captures: the 31-page
+# gate in the e2e job stays the gate for the comparison itself.
+#
+# Weekly and on demand; never on pull requests. Each job uploads its
+# report.json and report.md.
+#
+# Thresholds (task 4.3): empty until the owner picks them from measured
+# reports. While empty, `bench check` only prints the measured values. Once
+# set, the replacement for '' in the THRESHOLD_* lines below is the owner's
+# value, which also applies to the scheduled runs (a schedule has no inputs).
+name: Benchmark
+
+on:
+  schedule:
+    # Mondays 06:17 UTC: off the hour, as GitHub asks of scheduled workflows.
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      min_recall:
+        description: Lowest Report-tier recall allowed in any engine pair (empty = the stored value, or not checked)
+        required: false
+        default: ""
+      max_false_alarms:
+        description: Most false alarms per page allowed on controls and expected differences (empty = the stored value, or not checked)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    name: bench (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            engines: chrome,firefox,webkitgtk
+          - os: macos-latest
+            engines: chrome,firefox,safari
+    runs-on: ${{ matrix.os }}
+    # About 200 pages x 3 engines x 2 runs; WebKit takes ~5 s a page.
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    env:
+      THRESHOLD_MIN_RECALL: ${{ inputs.min_recall || '' }}
+      THRESHOLD_MAX_FALSE_ALARMS: ${{ inputs.max_false_alarms || '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      # The same engine setup as ci.yml's conformance job.
+      - name: Linux engines (WebKitGTK, Weston, font parity)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y weston fonts-liberation fonts-noto-mono
+          # 26.04 renamed the driver package; older images still use the first.
+          sudo apt-get install -y webkitgtk-webdriver libwebkitgtk-6.0-4 || \
+            sudo apt-get install -y webkit2gtk-driver libwebkitgtk-6.0-4
+      - name: Enable Safari (macOS)
+        if: runner.os == 'macOS'
+        run: sudo safaridriver --enable
+      - name: Build
+        run: go build -o bin/omnisnap-lab ./cmd/omnisnap-lab
+      - name: The pages are current
+        run: go test ./internal/bench/ -run PlantedEngines -count=1
+      - name: Run the benchmark
+        env:
+          # Ubuntu 24.04+ denies Chrome's sandbox its user namespaces (ci.yml).
+          OMNISNAP_NO_SANDBOX: ${{ runner.os == 'Linux' && '1' || '' }}
+        run: bin/omnisnap-lab bench run --set bench/sets/planted-engines --runs 2 --engines "${{ matrix.engines }}" --out "$RUNNER_TEMP/bench"
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Benchmark (${{ matrix.os }})"
+            cat "$RUNNER_TEMP/bench/report.md" 2>/dev/null || echo "No report."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: bench-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/bench/report.json
+            ${{ runner.temp }}/bench/report.md
+          if-no-files-found: warn
+      - name: Thresholds
+        run: bin/omnisnap-lab bench check --report "$RUNNER_TEMP/bench/report.json" --min-recall "$THRESHOLD_MIN_RECALL" --max-false-alarms "$THRESHOLD_MAX_FALSE_ALARMS"

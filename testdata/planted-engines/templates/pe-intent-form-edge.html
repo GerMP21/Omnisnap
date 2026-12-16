@@ -1,0 +1,35 @@
+<!--
+id: pe-intent-form-edge
+category: intent
+source: https://html.spec.whatwg.org/multipage/rendering.html#form-controls
+models: Form controls carry engine-specific user-agent margins; one input with a margin breaks the shared left edge of the form's fields.
+expect: target
+budget: 3
+intent: true
+-->
+<style>
+.form { display: grid; grid-template-columns: 140px 320px; gap: 12px 16px; align-items: center; }
+.form input { appearance: none; font: inherit; padding: 6px 8px; border: 1px solid #999; border-radius: 4px; margin: 0; }
+/* planted */
+html.planted #target { margin-left: 8px; }
+/* /planted */
+</style>
+<h1>Shipping</h1>
+<form class="form">
+<label for="a">Name</label>
+<input id="a">
+<label for="target">Street</label>
+<input id="target">
+<label for="c">City</label>
+<input id="c">
+<label for="d">Postcode</label>
+<input id="d">
+</form>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

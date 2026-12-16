@@ -1,0 +1,26 @@
+<!--
+id: pe-type-font-size-adjust
+category: typography
+source: https://developer.mozilla.org/en-US/docs/Web/CSS/font-size-adjust
+models: font-size-adjust was Firefox-only until Safari 17 and Chrome 127; elsewhere the text keeps its unadjusted size.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.lead { font-size-adjust: 0.7; width: fit-content; }
+/* planted */
+html.planted #target { font-size-adjust: none; }
+/* /planted */
+</style>
+<h1>About</h1>
+<p class="lead" id="target">Layout differences start somewhere. This tool finds where.</p>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

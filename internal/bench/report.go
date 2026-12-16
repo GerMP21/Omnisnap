@@ -81,6 +81,7 @@ type CaseResult struct {
 	Engine   string      `json:"engine,omitempty"`
 	Expect   []string    `json:"expect,omitempty"`
 	Budget   *int        `json:"budget,omitempty"`
+	Split    string      `json:"split,omitempty"`
 	Source   string      `json:"source"`
 	Origin   Origin      `json:"origin"`
 	Ref      string      `json:"ref,omitempty"`
@@ -104,7 +105,7 @@ func SetResult(set *Set, outcomes []CaseOutcome, runs int) SetReport {
 	for _, o := range outcomes {
 		c := o.Case
 		cr := CaseResult{ID: c.ID, Kind: c.Kind, Category: c.Category, Missing: o.Missing, Runs: o.Runs,
-			Engine: string(c.Engine), Expect: c.Expect, Budget: c.Budget,
+			Engine: string(c.Engine), Expect: c.Expect, Budget: c.Budget, Split: c.Split,
 			Source: c.Provenance.Source, Origin: c.Provenance.Origin, Ref: c.Provenance.Ref}
 		if o.Missing {
 			r.Missing = append(r.Missing, c.ID)

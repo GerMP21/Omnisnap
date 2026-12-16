@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -9,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -21,7 +23,7 @@ import (
 // generate the planted set, score bundles on disk, or capture and score a set.
 func benchCmd(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("bench needs a subcommand: planted-set, score or run")
+		return fmt.Errorf("bench needs a subcommand: planted-set, score, run or check")
 	}
 	switch args[0] {
 	case "planted-set":
@@ -30,8 +32,10 @@ func benchCmd(ctx context.Context, args []string) error {
 		return benchScore(args[1:])
 	case "run":
 		return benchRun(ctx, args[1:])
+	case "check":
+		return benchCheck(args[1:])
 	default:
-		return fmt.Errorf("bench: unknown subcommand %q (planted-set, score, run)", args[0])
+		return fmt.Errorf("bench: unknown subcommand %q (planted-set, score, run, check)", args[0])
 	}
 }
 
@@ -182,5 +186,55 @@ func benchRun(ctx context.Context, args []string) error {
 		fmt.Printf("bench: %d capture(s) failed; their cases may be listed as missing\n", failed)
 	}
 	printSummary(*out, rep)
+	return nil
+}
+
+// benchCheck is `bench check`: compare a report with the scheduled run's
+// thresholds (expand-planted-suite task 4.3). An empty threshold is not
+// checked, so the command only prints the measured values until the owner
+// sets them.
+func benchCheck(args []string) error {
+	fs := flag.NewFlagSet("bench check", flag.ContinueOnError)
+	report := fs.String("report", "", "report.json to check")
+	minRecall := fs.String("min-recall", "", "lowest Report-tier recall allowed in any engine pair (empty: not checked)")
+	maxFA := fs.String("max-false-alarms", "", "most false alarms per page allowed on controls and expected differences (empty: not checked)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *report == "" {
+		return fmt.Errorf("bench check: --report is required")
+	}
+	b, err := os.ReadFile(*report)
+	if err != nil {
+		return err
+	}
+	var r bench.Report
+	if err := json.Unmarshal(b, &r); err != nil {
+		return fmt.Errorf("bench check: %s: %w", *report, err)
+	}
+	var th bench.Thresholds
+	for _, f := range []struct {
+		name, v string
+		dst     **float64
+	}{{"--min-recall", *minRecall, &th.MinRecall}, {"--max-false-alarms", *maxFA, &th.MaxFalseAlarms}} {
+		if strings.TrimSpace(f.v) == "" {
+			continue
+		}
+		x, err := strconv.ParseFloat(strings.TrimSpace(f.v), 64)
+		if err != nil {
+			return fmt.Errorf("bench check: %s %q is not a number", f.name, f.v)
+		}
+		*f.dst = &x
+	}
+	measured, failures := bench.Check(&r, th)
+	for _, m := range measured {
+		fmt.Println(m)
+	}
+	for _, f := range failures {
+		fmt.Println("FAIL:", f)
+	}
+	if len(failures) > 0 {
+		return fmt.Errorf("bench check: %d threshold(s) not met", len(failures))
+	}
 	return nil
 }

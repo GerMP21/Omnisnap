@@ -1,0 +1,3075 @@
+{
+  "name": "planted-engines",
+  "version": "1",
+  "source": "planted",
+  "description": "Synthetic pages planted in every engine family: each bug template once in Gecko, WebKit and Blink, and once as a control, plus pages with acceptable engine differences. Templates are split into a development and a held-out half by a hash of their id. Generated from testdata/planted-engines/templates by `omnisnap-lab planted gen`.",
+  "pages": "testdata/planted-engines/pages",
+  "cases": [
+    {
+      "id": "pe-appearance-gradient-gk",
+      "page": "pe-appearance-gradient-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "appearance",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-appearance-gradient.html"
+      }
+    },
+    {
+      "id": "pe-appearance-gradient-wk",
+      "page": "pe-appearance-gradient-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "appearance",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-appearance-gradient.html"
+      }
+    },
+    {
+      "id": "pe-appearance-gradient-bl",
+      "page": "pe-appearance-gradient-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "appearance",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-appearance-gradient.html"
+      }
+    },
+    {
+      "id": "pe-appearance-gradient-control",
+      "page": "pe-appearance-gradient-control.html",
+      "kind": "control",
+      "category": "appearance",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-appearance-gradient.html"
+      }
+    },
+    {
+      "id": "pe-appearance-pixelated-gk",
+      "page": "pe-appearance-pixelated-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "appearance",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-appearance-pixelated.html"
+      }
+    },
+    {
+      "id": "pe-appearance-pixelated-wk",
+      "page": "pe-appearance-pixelated-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "appearance",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-appearance-pixelated.html"
+      }
+    },
+    {
+      "id": "pe-appearance-pixelated-bl",
+      "page": "pe-appearance-pixelated-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "appearance",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-appearance-pixelated.html"
+      }
+    },
+    {
+      "id": "pe-appearance-pixelated-control",
+      "page": "pe-appearance-pixelated-control.html",
+      "kind": "control",
+      "category": "appearance",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-appearance-pixelated.html"
+      }
+    },
+    {
+      "id": "pe-appearance-svg-fill-gk",
+      "page": "pe-appearance-svg-fill-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "appearance",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-appearance-svg-fill.html"
+      }
+    },
+    {
+      "id": "pe-appearance-svg-fill-wk",
+      "page": "pe-appearance-svg-fill-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "appearance",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-appearance-svg-fill.html"
+      }
+    },
+    {
+      "id": "pe-appearance-svg-fill-bl",
+      "page": "pe-appearance-svg-fill-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "appearance",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-appearance-svg-fill.html"
+      }
+    },
+    {
+      "id": "pe-appearance-svg-fill-control",
+      "page": "pe-appearance-svg-fill-control.html",
+      "kind": "control",
+      "category": "appearance",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-appearance-svg-fill.html"
+      }
+    },
+    {
+      "id": "pe-control-dashboard",
+      "page": "pe-control-dashboard.html",
+      "kind": "control",
+      "category": "intent",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-control-dashboard.html"
+      }
+    },
+    {
+      "id": "pe-control-rtl-article",
+      "page": "pe-control-rtl-article.html",
+      "kind": "control",
+      "category": "writing-modes",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-control-rtl-article.html"
+      }
+    },
+    {
+      "id": "pe-flex-auto-margin-column-gk",
+      "page": "pe-flex-auto-margin-column-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "flex",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-flex-auto-margin-column.html"
+      }
+    },
+    {
+      "id": "pe-flex-auto-margin-column-wk",
+      "page": "pe-flex-auto-margin-column-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "flex",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-flex-auto-margin-column.html"
+      }
+    },
+    {
+      "id": "pe-flex-auto-margin-column-bl",
+      "page": "pe-flex-auto-margin-column-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "flex",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-flex-auto-margin-column.html"
+      }
+    },
+    {
+      "id": "pe-flex-auto-margin-column-control",
+      "page": "pe-flex-auto-margin-column-control.html",
+      "kind": "control",
+      "category": "flex",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-flex-auto-margin-column.html"
+      }
+    },
+    {
+      "id": "pe-flex-basis-border-box-gk",
+      "page": "pe-flex-basis-border-box-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "flex",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-flex-basis-border-box.html"
+      }
+    },
+    {
+      "id": "pe-flex-basis-border-box-wk",
+      "page": "pe-flex-basis-border-box-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "flex",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-flex-basis-border-box.html"
+      }
+    },
+    {
+      "id": "pe-flex-basis-border-box-bl",
+      "page": "pe-flex-basis-border-box-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "flex",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-flex-basis-border-box.html"
+      }
+    },
+    {
+      "id": "pe-flex-basis-border-box-control",
+      "page": "pe-flex-basis-border-box-control.html",
+      "kind": "control",
+      "category": "flex",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-flex-basis-border-box.html"
+      }
+    },
+    {
+      "id": "pe-flex-gap-gk",
+      "page": "pe-flex-gap-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "flex",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-flex-gap.html"
+      }
+    },
+    {
+      "id": "pe-flex-gap-wk",
+      "page": "pe-flex-gap-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "flex",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-flex-gap.html"
+      }
+    },
+    {
+      "id": "pe-flex-gap-bl",
+      "page": "pe-flex-gap-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "flex",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-flex-gap.html"
+      }
+    },
+    {
+      "id": "pe-flex-gap-control",
+      "page": "pe-flex-gap-control.html",
+      "kind": "control",
+      "category": "flex",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-flex-gap.html"
+      }
+    },
+    {
+      "id": "pe-flex-wrap-max-width-gk",
+      "page": "pe-flex-wrap-max-width-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "flex",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-flex-wrap-max-width.html"
+      }
+    },
+    {
+      "id": "pe-flex-wrap-max-width-wk",
+      "page": "pe-flex-wrap-max-width-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "flex",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-flex-wrap-max-width.html"
+      }
+    },
+    {
+      "id": "pe-flex-wrap-max-width-bl",
+      "page": "pe-flex-wrap-max-width-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "flex",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-flex-wrap-max-width.html"
+      }
+    },
+    {
+      "id": "pe-flex-wrap-max-width-control",
+      "page": "pe-flex-wrap-max-width-control.html",
+      "kind": "control",
+      "category": "flex",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-flex-wrap-max-width.html"
+      }
+    },
+    {
+      "id": "pe-forms-button-padding-gk",
+      "page": "pe-forms-button-padding-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "forms",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-forms-button-padding.html"
+      }
+    },
+    {
+      "id": "pe-forms-button-padding-wk",
+      "page": "pe-forms-button-padding-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "forms",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-forms-button-padding.html"
+      }
+    },
+    {
+      "id": "pe-forms-button-padding-bl",
+      "page": "pe-forms-button-padding-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "forms",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-forms-button-padding.html"
+      }
+    },
+    {
+      "id": "pe-forms-button-padding-control",
+      "page": "pe-forms-button-padding-control.html",
+      "kind": "control",
+      "category": "forms",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-forms-button-padding.html"
+      }
+    },
+    {
+      "id": "pe-forms-input-width-gk",
+      "page": "pe-forms-input-width-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "forms",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-forms-input-width.html"
+      }
+    },
+    {
+      "id": "pe-forms-input-width-wk",
+      "page": "pe-forms-input-width-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "forms",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-forms-input-width.html"
+      }
+    },
+    {
+      "id": "pe-forms-input-width-bl",
+      "page": "pe-forms-input-width-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "forms",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-forms-input-width.html"
+      }
+    },
+    {
+      "id": "pe-forms-input-width-control",
+      "page": "pe-forms-input-width-control.html",
+      "kind": "control",
+      "category": "forms",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-forms-input-width.html"
+      }
+    },
+    {
+      "id": "pe-forms-textarea-height-gk",
+      "page": "pe-forms-textarea-height-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "forms",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-forms-textarea-height.html"
+      }
+    },
+    {
+      "id": "pe-forms-textarea-height-wk",
+      "page": "pe-forms-textarea-height-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "forms",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-forms-textarea-height.html"
+      }
+    },
+    {
+      "id": "pe-forms-textarea-height-bl",
+      "page": "pe-forms-textarea-height-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "forms",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-forms-textarea-height.html"
+      }
+    },
+    {
+      "id": "pe-forms-textarea-height-control",
+      "page": "pe-forms-textarea-height-control.html",
+      "kind": "control",
+      "category": "forms",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-forms-textarea-height.html"
+      }
+    },
+    {
+      "id": "pe-grid-areas-gk",
+      "page": "pe-grid-areas-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "grid",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-grid-areas.html"
+      }
+    },
+    {
+      "id": "pe-grid-areas-wk",
+      "page": "pe-grid-areas-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "grid",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-grid-areas.html"
+      }
+    },
+    {
+      "id": "pe-grid-areas-bl",
+      "page": "pe-grid-areas-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "grid",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-grid-areas.html"
+      }
+    },
+    {
+      "id": "pe-grid-areas-control",
+      "page": "pe-grid-areas-control.html",
+      "kind": "control",
+      "category": "grid",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-grid-areas.html"
+      }
+    },
+    {
+      "id": "pe-grid-subgrid-gk",
+      "page": "pe-grid-subgrid-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target",
+        "#target-cta"
+      ],
+      "category": "grid",
+      "budget": 3,
+      "intent": true,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-grid-subgrid.html"
+      }
+    },
+    {
+      "id": "pe-grid-subgrid-wk",
+      "page": "pe-grid-subgrid-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target",
+        "#target-cta"
+      ],
+      "category": "grid",
+      "budget": 3,
+      "intent": true,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-grid-subgrid.html"
+      }
+    },
+    {
+      "id": "pe-grid-subgrid-bl",
+      "page": "pe-grid-subgrid-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target",
+        "#target-cta"
+      ],
+      "category": "grid",
+      "budget": 3,
+      "intent": true,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-grid-subgrid.html"
+      }
+    },
+    {
+      "id": "pe-grid-subgrid-control",
+      "page": "pe-grid-subgrid-control.html",
+      "kind": "control",
+      "category": "grid",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-grid-subgrid.html"
+      }
+    },
+    {
+      "id": "pe-grid-track-sizing-gk",
+      "page": "pe-grid-track-sizing-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "grid",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-grid-track-sizing.html"
+      }
+    },
+    {
+      "id": "pe-grid-track-sizing-wk",
+      "page": "pe-grid-track-sizing-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "grid",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-grid-track-sizing.html"
+      }
+    },
+    {
+      "id": "pe-grid-track-sizing-bl",
+      "page": "pe-grid-track-sizing-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "grid",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-grid-track-sizing.html"
+      }
+    },
+    {
+      "id": "pe-grid-track-sizing-control",
+      "page": "pe-grid-track-sizing-control.html",
+      "kind": "control",
+      "category": "grid",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-grid-track-sizing.html"
+      }
+    },
+    {
+      "id": "pe-img-aspect-ratio-gk",
+      "page": "pe-img-aspect-ratio-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "images",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-img-aspect-ratio.html"
+      }
+    },
+    {
+      "id": "pe-img-aspect-ratio-wk",
+      "page": "pe-img-aspect-ratio-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "images",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-img-aspect-ratio.html"
+      }
+    },
+    {
+      "id": "pe-img-aspect-ratio-bl",
+      "page": "pe-img-aspect-ratio-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "images",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-img-aspect-ratio.html"
+      }
+    },
+    {
+      "id": "pe-img-aspect-ratio-control",
+      "page": "pe-img-aspect-ratio-control.html",
+      "kind": "control",
+      "category": "images",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-img-aspect-ratio.html"
+      }
+    },
+    {
+      "id": "pe-img-column-ratio-gk",
+      "page": "pe-img-column-ratio-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "images",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-img-column-ratio.html"
+      }
+    },
+    {
+      "id": "pe-img-column-ratio-wk",
+      "page": "pe-img-column-ratio-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "images",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-img-column-ratio.html"
+      }
+    },
+    {
+      "id": "pe-img-column-ratio-bl",
+      "page": "pe-img-column-ratio-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "images",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-img-column-ratio.html"
+      }
+    },
+    {
+      "id": "pe-img-column-ratio-control",
+      "page": "pe-img-column-ratio-control.html",
+      "kind": "control",
+      "category": "images",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-img-column-ratio.html"
+      }
+    },
+    {
+      "id": "pe-img-object-fit-gk",
+      "page": "pe-img-object-fit-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "images",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-img-object-fit.html"
+      }
+    },
+    {
+      "id": "pe-img-object-fit-wk",
+      "page": "pe-img-object-fit-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "images",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-img-object-fit.html"
+      }
+    },
+    {
+      "id": "pe-img-object-fit-bl",
+      "page": "pe-img-object-fit-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "images",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-img-object-fit.html"
+      }
+    },
+    {
+      "id": "pe-img-object-fit-control",
+      "page": "pe-img-object-fit-control.html",
+      "kind": "control",
+      "category": "images",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-img-object-fit.html"
+      }
+    },
+    {
+      "id": "pe-intent-card-footer-gk",
+      "page": "pe-intent-card-footer-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target",
+        "#target-card"
+      ],
+      "category": "intent",
+      "budget": 3,
+      "intent": true,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-intent-card-footer.html"
+      }
+    },
+    {
+      "id": "pe-intent-card-footer-wk",
+      "page": "pe-intent-card-footer-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target",
+        "#target-card"
+      ],
+      "category": "intent",
+      "budget": 3,
+      "intent": true,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-intent-card-footer.html"
+      }
+    },
+    {
+      "id": "pe-intent-card-footer-bl",
+      "page": "pe-intent-card-footer-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target",
+        "#target-card"
+      ],
+      "category": "intent",
+      "budget": 3,
+      "intent": true,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-intent-card-footer.html"
+      }
+    },
+    {
+      "id": "pe-intent-card-footer-control",
+      "page": "pe-intent-card-footer-control.html",
+      "kind": "control",
+      "category": "intent",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-intent-card-footer.html"
+      }
+    },
+    {
+      "id": "pe-intent-form-edge-gk",
+      "page": "pe-intent-form-edge-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "intent",
+      "budget": 3,
+      "intent": true,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-intent-form-edge.html"
+      }
+    },
+    {
+      "id": "pe-intent-form-edge-wk",
+      "page": "pe-intent-form-edge-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "intent",
+      "budget": 3,
+      "intent": true,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-intent-form-edge.html"
+      }
+    },
+    {
+      "id": "pe-intent-form-edge-bl",
+      "page": "pe-intent-form-edge-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "intent",
+      "budget": 3,
+      "intent": true,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-intent-form-edge.html"
+      }
+    },
+    {
+      "id": "pe-intent-form-edge-control",
+      "page": "pe-intent-form-edge-control.html",
+      "kind": "control",
+      "category": "intent",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-intent-form-edge.html"
+      }
+    },
+    {
+      "id": "pe-intent-icon-size-gk",
+      "page": "pe-intent-icon-size-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "intent",
+      "budget": 3,
+      "intent": true,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-intent-icon-size.html"
+      }
+    },
+    {
+      "id": "pe-intent-icon-size-wk",
+      "page": "pe-intent-icon-size-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "intent",
+      "budget": 3,
+      "intent": true,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-intent-icon-size.html"
+      }
+    },
+    {
+      "id": "pe-intent-icon-size-bl",
+      "page": "pe-intent-icon-size-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "intent",
+      "budget": 3,
+      "intent": true,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-intent-icon-size.html"
+      }
+    },
+    {
+      "id": "pe-intent-icon-size-control",
+      "page": "pe-intent-icon-size-control.html",
+      "kind": "control",
+      "category": "intent",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-intent-icon-size.html"
+      }
+    },
+    {
+      "id": "pe-intent-tag-gap-gk",
+      "page": "pe-intent-tag-gap-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "intent",
+      "budget": 3,
+      "intent": true,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-intent-tag-gap.html"
+      }
+    },
+    {
+      "id": "pe-intent-tag-gap-wk",
+      "page": "pe-intent-tag-gap-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "intent",
+      "budget": 3,
+      "intent": true,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-intent-tag-gap.html"
+      }
+    },
+    {
+      "id": "pe-intent-tag-gap-bl",
+      "page": "pe-intent-tag-gap-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "intent",
+      "budget": 3,
+      "intent": true,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-intent-tag-gap.html"
+      }
+    },
+    {
+      "id": "pe-intent-tag-gap-control",
+      "page": "pe-intent-tag-gap-control.html",
+      "kind": "control",
+      "category": "intent",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-intent-tag-gap.html"
+      }
+    },
+    {
+      "id": "pe-multicol-break-inside-gk",
+      "page": "pe-multicol-break-inside-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "multicol",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-multicol-break-inside.html"
+      }
+    },
+    {
+      "id": "pe-multicol-break-inside-wk",
+      "page": "pe-multicol-break-inside-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "multicol",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-multicol-break-inside.html"
+      }
+    },
+    {
+      "id": "pe-multicol-break-inside-bl",
+      "page": "pe-multicol-break-inside-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "multicol",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-multicol-break-inside.html"
+      }
+    },
+    {
+      "id": "pe-multicol-break-inside-control",
+      "page": "pe-multicol-break-inside-control.html",
+      "kind": "control",
+      "category": "multicol",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-multicol-break-inside.html"
+      }
+    },
+    {
+      "id": "pe-multicol-fill-gk",
+      "page": "pe-multicol-fill-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "multicol",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-multicol-fill.html"
+      }
+    },
+    {
+      "id": "pe-multicol-fill-wk",
+      "page": "pe-multicol-fill-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "multicol",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-multicol-fill.html"
+      }
+    },
+    {
+      "id": "pe-multicol-fill-bl",
+      "page": "pe-multicol-fill-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "multicol",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-multicol-fill.html"
+      }
+    },
+    {
+      "id": "pe-multicol-fill-control",
+      "page": "pe-multicol-fill-control.html",
+      "kind": "control",
+      "category": "multicol",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-multicol-fill.html"
+      }
+    },
+    {
+      "id": "pe-multicol-span-gk",
+      "page": "pe-multicol-span-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "multicol",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-multicol-span.html"
+      }
+    },
+    {
+      "id": "pe-multicol-span-wk",
+      "page": "pe-multicol-span-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "multicol",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-multicol-span.html"
+      }
+    },
+    {
+      "id": "pe-multicol-span-bl",
+      "page": "pe-multicol-span-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "multicol",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-multicol-span.html"
+      }
+    },
+    {
+      "id": "pe-multicol-span-control",
+      "page": "pe-multicol-span-control.html",
+      "kind": "control",
+      "category": "multicol",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-multicol-span.html"
+      }
+    },
+    {
+      "id": "pe-native-buttons",
+      "page": "pe-native-buttons.html",
+      "kind": "expected-difference",
+      "category": "forms",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-native-buttons.html"
+      }
+    },
+    {
+      "id": "pe-native-check",
+      "page": "pe-native-check.html",
+      "kind": "expected-difference",
+      "category": "forms",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-native-check.html"
+      }
+    },
+    {
+      "id": "pe-native-date",
+      "page": "pe-native-date.html",
+      "kind": "expected-difference",
+      "category": "forms",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-native-date.html"
+      }
+    },
+    {
+      "id": "pe-native-details",
+      "page": "pe-native-details.html",
+      "kind": "expected-difference",
+      "category": "typography",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-native-details.html"
+      }
+    },
+    {
+      "id": "pe-native-file-color",
+      "page": "pe-native-file-color.html",
+      "kind": "expected-difference",
+      "category": "forms",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-native-file-color.html"
+      }
+    },
+    {
+      "id": "pe-native-number-search",
+      "page": "pe-native-number-search.html",
+      "kind": "expected-difference",
+      "category": "forms",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-native-number-search.html"
+      }
+    },
+    {
+      "id": "pe-native-range",
+      "page": "pe-native-range.html",
+      "kind": "expected-difference",
+      "category": "forms",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-native-range.html"
+      }
+    },
+    {
+      "id": "pe-native-scrollbars",
+      "page": "pe-native-scrollbars.html",
+      "kind": "expected-difference",
+      "category": "overflow",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-native-scrollbars.html"
+      }
+    },
+    {
+      "id": "pe-native-select",
+      "page": "pe-native-select.html",
+      "kind": "expected-difference",
+      "category": "forms",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-native-select.html"
+      }
+    },
+    {
+      "id": "pe-native-system-fonts",
+      "page": "pe-native-system-fonts.html",
+      "kind": "expected-difference",
+      "category": "typography",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-native-system-fonts.html"
+      }
+    },
+    {
+      "id": "pe-overflow-anywhere-gk",
+      "page": "pe-overflow-anywhere-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "overflow",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-overflow-anywhere.html"
+      }
+    },
+    {
+      "id": "pe-overflow-anywhere-wk",
+      "page": "pe-overflow-anywhere-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "overflow",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-overflow-anywhere.html"
+      }
+    },
+    {
+      "id": "pe-overflow-anywhere-bl",
+      "page": "pe-overflow-anywhere-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "overflow",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-overflow-anywhere.html"
+      }
+    },
+    {
+      "id": "pe-overflow-anywhere-control",
+      "page": "pe-overflow-anywhere-control.html",
+      "kind": "control",
+      "category": "overflow",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-overflow-anywhere.html"
+      }
+    },
+    {
+      "id": "pe-overflow-clip-gk",
+      "page": "pe-overflow-clip-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "overflow",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-overflow-clip.html"
+      }
+    },
+    {
+      "id": "pe-overflow-clip-wk",
+      "page": "pe-overflow-clip-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "overflow",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-overflow-clip.html"
+      }
+    },
+    {
+      "id": "pe-overflow-clip-bl",
+      "page": "pe-overflow-clip-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "overflow",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-overflow-clip.html"
+      }
+    },
+    {
+      "id": "pe-overflow-clip-control",
+      "page": "pe-overflow-clip-control.html",
+      "kind": "control",
+      "category": "overflow",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-overflow-clip.html"
+      }
+    },
+    {
+      "id": "pe-overflow-flex-min-size-gk",
+      "page": "pe-overflow-flex-min-size-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "overflow",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-overflow-flex-min-size.html"
+      }
+    },
+    {
+      "id": "pe-overflow-flex-min-size-wk",
+      "page": "pe-overflow-flex-min-size-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "overflow",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-overflow-flex-min-size.html"
+      }
+    },
+    {
+      "id": "pe-overflow-flex-min-size-bl",
+      "page": "pe-overflow-flex-min-size-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "overflow",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-overflow-flex-min-size.html"
+      }
+    },
+    {
+      "id": "pe-overflow-flex-min-size-control",
+      "page": "pe-overflow-flex-min-size-control.html",
+      "kind": "control",
+      "category": "overflow",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-overflow-flex-min-size.html"
+      }
+    },
+    {
+      "id": "pe-pos-abspos-flex-gk",
+      "page": "pe-pos-abspos-flex-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "positioning",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-pos-abspos-flex.html"
+      }
+    },
+    {
+      "id": "pe-pos-abspos-flex-wk",
+      "page": "pe-pos-abspos-flex-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "positioning",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-pos-abspos-flex.html"
+      }
+    },
+    {
+      "id": "pe-pos-abspos-flex-bl",
+      "page": "pe-pos-abspos-flex-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "positioning",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-pos-abspos-flex.html"
+      }
+    },
+    {
+      "id": "pe-pos-abspos-flex-control",
+      "page": "pe-pos-abspos-flex-control.html",
+      "kind": "control",
+      "category": "positioning",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-pos-abspos-flex.html"
+      }
+    },
+    {
+      "id": "pe-pos-inset-gk",
+      "page": "pe-pos-inset-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "positioning",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-pos-inset.html"
+      }
+    },
+    {
+      "id": "pe-pos-inset-wk",
+      "page": "pe-pos-inset-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "positioning",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-pos-inset.html"
+      }
+    },
+    {
+      "id": "pe-pos-inset-bl",
+      "page": "pe-pos-inset-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "positioning",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-pos-inset.html"
+      }
+    },
+    {
+      "id": "pe-pos-inset-control",
+      "page": "pe-pos-inset-control.html",
+      "kind": "control",
+      "category": "positioning",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-pos-inset.html"
+      }
+    },
+    {
+      "id": "pe-pos-table-cell-gk",
+      "page": "pe-pos-table-cell-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target",
+        "#target-cell"
+      ],
+      "category": "positioning",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-pos-table-cell.html"
+      }
+    },
+    {
+      "id": "pe-pos-table-cell-wk",
+      "page": "pe-pos-table-cell-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target",
+        "#target-cell"
+      ],
+      "category": "positioning",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-pos-table-cell.html"
+      }
+    },
+    {
+      "id": "pe-pos-table-cell-bl",
+      "page": "pe-pos-table-cell-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target",
+        "#target-cell"
+      ],
+      "category": "positioning",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-pos-table-cell.html"
+      }
+    },
+    {
+      "id": "pe-pos-table-cell-control",
+      "page": "pe-pos-table-cell-control.html",
+      "kind": "control",
+      "category": "positioning",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-pos-table-cell.html"
+      }
+    },
+    {
+      "id": "pe-size-clamp-gk",
+      "page": "pe-size-clamp-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "sizing",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-size-clamp.html"
+      }
+    },
+    {
+      "id": "pe-size-clamp-wk",
+      "page": "pe-size-clamp-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "sizing",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-size-clamp.html"
+      }
+    },
+    {
+      "id": "pe-size-clamp-bl",
+      "page": "pe-size-clamp-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "sizing",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-size-clamp.html"
+      }
+    },
+    {
+      "id": "pe-size-clamp-control",
+      "page": "pe-size-clamp-control.html",
+      "kind": "control",
+      "category": "sizing",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-size-clamp.html"
+      }
+    },
+    {
+      "id": "pe-size-fit-content-gk",
+      "page": "pe-size-fit-content-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "sizing",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-size-fit-content.html"
+      }
+    },
+    {
+      "id": "pe-size-fit-content-wk",
+      "page": "pe-size-fit-content-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "sizing",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-size-fit-content.html"
+      }
+    },
+    {
+      "id": "pe-size-fit-content-bl",
+      "page": "pe-size-fit-content-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "sizing",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-size-fit-content.html"
+      }
+    },
+    {
+      "id": "pe-size-fit-content-control",
+      "page": "pe-size-fit-content-control.html",
+      "kind": "control",
+      "category": "sizing",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-size-fit-content.html"
+      }
+    },
+    {
+      "id": "pe-size-percent-height-flex-gk",
+      "page": "pe-size-percent-height-flex-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "sizing",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-size-percent-height-flex.html"
+      }
+    },
+    {
+      "id": "pe-size-percent-height-flex-wk",
+      "page": "pe-size-percent-height-flex-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "sizing",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-size-percent-height-flex.html"
+      }
+    },
+    {
+      "id": "pe-size-percent-height-flex-bl",
+      "page": "pe-size-percent-height-flex-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "sizing",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-size-percent-height-flex.html"
+      }
+    },
+    {
+      "id": "pe-size-percent-height-flex-control",
+      "page": "pe-size-percent-height-flex-control.html",
+      "kind": "control",
+      "category": "sizing",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-size-percent-height-flex.html"
+      }
+    },
+    {
+      "id": "pe-sticky-sidebar-gk",
+      "page": "pe-sticky-sidebar-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "sticky",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-sticky-sidebar.html"
+      }
+    },
+    {
+      "id": "pe-sticky-sidebar-wk",
+      "page": "pe-sticky-sidebar-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "sticky",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-sticky-sidebar.html"
+      }
+    },
+    {
+      "id": "pe-sticky-sidebar-bl",
+      "page": "pe-sticky-sidebar-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "sticky",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-sticky-sidebar.html"
+      }
+    },
+    {
+      "id": "pe-sticky-sidebar-control",
+      "page": "pe-sticky-sidebar-control.html",
+      "kind": "control",
+      "category": "sticky",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-sticky-sidebar.html"
+      }
+    },
+    {
+      "id": "pe-sticky-thead-gk",
+      "page": "pe-sticky-thead-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "sticky",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-sticky-thead.html"
+      }
+    },
+    {
+      "id": "pe-sticky-thead-wk",
+      "page": "pe-sticky-thead-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "sticky",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-sticky-thead.html"
+      }
+    },
+    {
+      "id": "pe-sticky-thead-bl",
+      "page": "pe-sticky-thead-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "sticky",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-sticky-thead.html"
+      }
+    },
+    {
+      "id": "pe-sticky-thead-control",
+      "page": "pe-sticky-thead-control.html",
+      "kind": "control",
+      "category": "sticky",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-sticky-thead.html"
+      }
+    },
+    {
+      "id": "pe-table-auto-layout-gk",
+      "page": "pe-table-auto-layout-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "table",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-table-auto-layout.html"
+      }
+    },
+    {
+      "id": "pe-table-auto-layout-wk",
+      "page": "pe-table-auto-layout-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "table",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-table-auto-layout.html"
+      }
+    },
+    {
+      "id": "pe-table-auto-layout-bl",
+      "page": "pe-table-auto-layout-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "table",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-table-auto-layout.html"
+      }
+    },
+    {
+      "id": "pe-table-auto-layout-control",
+      "page": "pe-table-auto-layout-control.html",
+      "kind": "control",
+      "category": "table",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-table-auto-layout.html"
+      }
+    },
+    {
+      "id": "pe-table-border-collapse-gk",
+      "page": "pe-table-border-collapse-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "table",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-table-border-collapse.html"
+      }
+    },
+    {
+      "id": "pe-table-border-collapse-wk",
+      "page": "pe-table-border-collapse-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "table",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-table-border-collapse.html"
+      }
+    },
+    {
+      "id": "pe-table-border-collapse-bl",
+      "page": "pe-table-border-collapse-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "table",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-table-border-collapse.html"
+      }
+    },
+    {
+      "id": "pe-table-border-collapse-control",
+      "page": "pe-table-border-collapse-control.html",
+      "kind": "control",
+      "category": "table",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-table-border-collapse.html"
+      }
+    },
+    {
+      "id": "pe-table-colspan-gk",
+      "page": "pe-table-colspan-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "table",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-table-colspan.html"
+      }
+    },
+    {
+      "id": "pe-table-colspan-wk",
+      "page": "pe-table-colspan-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "table",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-table-colspan.html"
+      }
+    },
+    {
+      "id": "pe-table-colspan-bl",
+      "page": "pe-table-colspan-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "table",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-table-colspan.html"
+      }
+    },
+    {
+      "id": "pe-table-colspan-control",
+      "page": "pe-table-colspan-control.html",
+      "kind": "control",
+      "category": "table",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-table-colspan.html"
+      }
+    },
+    {
+      "id": "pe-transform-origin-gk",
+      "page": "pe-transform-origin-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "transforms",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-transform-origin.html"
+      }
+    },
+    {
+      "id": "pe-transform-origin-wk",
+      "page": "pe-transform-origin-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "transforms",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-transform-origin.html"
+      }
+    },
+    {
+      "id": "pe-transform-origin-bl",
+      "page": "pe-transform-origin-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "transforms",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-transform-origin.html"
+      }
+    },
+    {
+      "id": "pe-transform-origin-control",
+      "page": "pe-transform-origin-control.html",
+      "kind": "control",
+      "category": "transforms",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-transform-origin.html"
+      }
+    },
+    {
+      "id": "pe-transform-scale-gk",
+      "page": "pe-transform-scale-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "transforms",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-transform-scale.html"
+      }
+    },
+    {
+      "id": "pe-transform-scale-wk",
+      "page": "pe-transform-scale-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "transforms",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-transform-scale.html"
+      }
+    },
+    {
+      "id": "pe-transform-scale-bl",
+      "page": "pe-transform-scale-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "transforms",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-transform-scale.html"
+      }
+    },
+    {
+      "id": "pe-transform-scale-control",
+      "page": "pe-transform-scale-control.html",
+      "kind": "control",
+      "category": "transforms",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-transform-scale.html"
+      }
+    },
+    {
+      "id": "pe-transform-translate-gk",
+      "page": "pe-transform-translate-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "transforms",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-transform-translate.html"
+      }
+    },
+    {
+      "id": "pe-transform-translate-wk",
+      "page": "pe-transform-translate-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "transforms",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-transform-translate.html"
+      }
+    },
+    {
+      "id": "pe-transform-translate-bl",
+      "page": "pe-transform-translate-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "transforms",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-transform-translate.html"
+      }
+    },
+    {
+      "id": "pe-transform-translate-control",
+      "page": "pe-transform-translate-control.html",
+      "kind": "control",
+      "category": "transforms",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-transform-translate.html"
+      }
+    },
+    {
+      "id": "pe-type-balance-gk",
+      "page": "pe-type-balance-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "typography",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-type-balance.html"
+      }
+    },
+    {
+      "id": "pe-type-balance-wk",
+      "page": "pe-type-balance-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "typography",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-type-balance.html"
+      }
+    },
+    {
+      "id": "pe-type-balance-bl",
+      "page": "pe-type-balance-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "typography",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-type-balance.html"
+      }
+    },
+    {
+      "id": "pe-type-balance-control",
+      "page": "pe-type-balance-control.html",
+      "kind": "control",
+      "category": "typography",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-type-balance.html"
+      }
+    },
+    {
+      "id": "pe-type-font-size-adjust-gk",
+      "page": "pe-type-font-size-adjust-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "typography",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-type-font-size-adjust.html"
+      }
+    },
+    {
+      "id": "pe-type-font-size-adjust-wk",
+      "page": "pe-type-font-size-adjust-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "typography",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-type-font-size-adjust.html"
+      }
+    },
+    {
+      "id": "pe-type-font-size-adjust-bl",
+      "page": "pe-type-font-size-adjust-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "typography",
+      "budget": 3,
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-type-font-size-adjust.html"
+      }
+    },
+    {
+      "id": "pe-type-font-size-adjust-control",
+      "page": "pe-type-font-size-adjust-control.html",
+      "kind": "control",
+      "category": "typography",
+      "split": "development",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-type-font-size-adjust.html"
+      }
+    },
+    {
+      "id": "pe-type-small-caps-gk",
+      "page": "pe-type-small-caps-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "typography",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-type-small-caps.html"
+      }
+    },
+    {
+      "id": "pe-type-small-caps-wk",
+      "page": "pe-type-small-caps-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "typography",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-type-small-caps.html"
+      }
+    },
+    {
+      "id": "pe-type-small-caps-bl",
+      "page": "pe-type-small-caps-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "typography",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-type-small-caps.html"
+      }
+    },
+    {
+      "id": "pe-type-small-caps-control",
+      "page": "pe-type-small-caps-control.html",
+      "kind": "control",
+      "category": "typography",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-type-small-caps.html"
+      }
+    },
+    {
+      "id": "pe-wm-rtl-logical-gk",
+      "page": "pe-wm-rtl-logical-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "writing-modes",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-wm-rtl-logical.html"
+      }
+    },
+    {
+      "id": "pe-wm-rtl-logical-wk",
+      "page": "pe-wm-rtl-logical-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "writing-modes",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-wm-rtl-logical.html"
+      }
+    },
+    {
+      "id": "pe-wm-rtl-logical-bl",
+      "page": "pe-wm-rtl-logical-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "writing-modes",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-wm-rtl-logical.html"
+      }
+    },
+    {
+      "id": "pe-wm-rtl-logical-control",
+      "page": "pe-wm-rtl-logical-control.html",
+      "kind": "control",
+      "category": "writing-modes",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-wm-rtl-logical.html"
+      }
+    },
+    {
+      "id": "pe-wm-text-orientation-gk",
+      "page": "pe-wm-text-orientation-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "writing-modes",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-wm-text-orientation.html"
+      }
+    },
+    {
+      "id": "pe-wm-text-orientation-wk",
+      "page": "pe-wm-text-orientation-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "writing-modes",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-wm-text-orientation.html"
+      }
+    },
+    {
+      "id": "pe-wm-text-orientation-bl",
+      "page": "pe-wm-text-orientation-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "writing-modes",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-wm-text-orientation.html"
+      }
+    },
+    {
+      "id": "pe-wm-text-orientation-control",
+      "page": "pe-wm-text-orientation-control.html",
+      "kind": "control",
+      "category": "writing-modes",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-wm-text-orientation.html"
+      }
+    },
+    {
+      "id": "pe-wm-vertical-gk",
+      "page": "pe-wm-vertical-gk.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "writing-modes",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-wm-vertical.html"
+      }
+    },
+    {
+      "id": "pe-wm-vertical-wk",
+      "page": "pe-wm-vertical-wk.html",
+      "kind": "bug",
+      "engine": "webkit",
+      "expect": [
+        "#target"
+      ],
+      "category": "writing-modes",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-wm-vertical.html"
+      }
+    },
+    {
+      "id": "pe-wm-vertical-bl",
+      "page": "pe-wm-vertical-bl.html",
+      "kind": "bug",
+      "engine": "blink",
+      "expect": [
+        "#target"
+      ],
+      "category": "writing-modes",
+      "budget": 3,
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-wm-vertical.html"
+      }
+    },
+    {
+      "id": "pe-wm-vertical-control",
+      "page": "pe-wm-vertical-control.html",
+      "kind": "control",
+      "category": "writing-modes",
+      "split": "held-out",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted-engines/templates/pe-wm-vertical.html"
+      }
+    }
+  ]
+}

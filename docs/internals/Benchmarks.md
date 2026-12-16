@@ -8,6 +8,7 @@ Like the rest of the lab it is never released: [`tools/release`](https://github.
 omnisnap-lab bench planted-set [--out bench/sets/planted/set.json]
 omnisnap-lab bench score --set <dir> --bundles <dir> --out <dir>
 omnisnap-lab bench run   --set <dir> --out <dir> [--engines chrome,firefox,webkitgtk] [--runs 2]
+omnisnap-lab bench check --report <report.json> [--min-recall <rate>] [--max-false-alarms <per page>]
 ```
 
 ## Sets
@@ -22,18 +23,21 @@ A set is a directory under `bench/sets/` with one manifest, `set.json` ([`manife
 | `engine` | for a bug, the family it lives in (`blink`, `gecko`, `webkit`) |
 | `expect` | for a bug, the expected elements; a cause hits when its selector or one of its instances contains one |
 | `category`, `budget` | for a bug: the category recall is broken down by, and the most causes the page may have |
+| `split` | optional: `development` or `held-out`, the half of the set the case belongs to; the report then gives each half's recall and false alarms apart |
 | `provenance` | where the answer comes from: source, `project` or `external` origin, a reference, and a licence for external pages |
 
 Labelled sets also carry `labels`: one label (`bug`, `unclear`, or another value meaning not a bug) per Report cause, by case, engine and cause id. A manifest is rejected before any browser starts when a field is missing or unknown; the error names the case and the field. The report records the manifest's SHA-256.
 
 The first set, [`bench/sets/planted`](https://github.com/GerMP21/Omnisnap/tree/main/bench/sets/planted), is generated from [`testdata/planted/expectations.json`](https://github.com/GerMP21/Omnisnap/blob/main/testdata/planted/expectations.json) by `bench planted-set` ([`planted.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/planted.go)): 24 bugs (Firefox, `#<id>` elements, the page's `maxFindings` as budget), 4 controls, and 3 expected differences (the two knowledge-base pages and the native forms page). `TestPlantedSetIsCurrent` regenerates it and fails when the committed file differs. [Ground truth and the model](Ground-Truth-and-the-Model#the-planted-suite) describes the pages.
 
+The second, [`bench/sets/planted-engines`](https://github.com/GerMP21/Omnisnap/tree/main/bench/sets/planted-engines), is generated with its pages by `omnisnap-lab planted gen` from the templates in [`testdata/planted-engines`](https://github.com/GerMP21/Omnisnap/tree/main/testdata/planted-engines) ([`planted_engines.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/planted_engines.go); [Ground truth and the model](Ground-Truth-and-the-Model#the-planted-engines-suite) describes the pages). Each bug template gives three bug cases, one per engine family, and a control; with the expected differences and the hand-written controls, 46 templates give 138 bugs, 48 controls and 10 expected differences. Every case carries its template's `split`. `TestPlantedEnginesAreCurrent` regenerates the pages and the set and fails when a committed file differs or a page no template generates is left in the directory; `TestPlantedEnginesCoverage` holds the suite's minimums (40 bug templates, two per category, 30 controls, 10 expected differences).
+
 ## Metrics
 
 Scored per case, per engine pair and per run ([`score.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/score.go)), then aggregated per set ([`aggregate.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/aggregate.go)). A pair is *relevant* to a bug when it includes the bug's engine.
 
-- **Recall**: the share of bugs with a Report cause on an expected element in a relevant pair. A bug in the baseline's family (Blink) shows in both pairs and counts as found only when both find it. Recall is also given for Report or Info, and broken down by engine pair, category and source, each with its counts and a 95% Wilson interval ([`wilson.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/wilson.go), the same bound `TestPlantedGates` prints).
-- **False alarms per page**: Report causes on controls and expected differences; Report causes on a bug beyond its budget, in a relevant pair; Report causes on a bug in a pair it does not live in; on labelled sets, Report causes labelled not a bug. Divided by the cases scored, overall and per pair.
+- **Recall**: the share of bugs with a Report cause on an expected element in a relevant pair. A bug in the baseline's family (Blink) shows in both pairs and counts as found only when both find it. Recall is also given for Report or Info, and broken down by engine pair, category, source, the family the bug lives in and, when the cases carry a `split`, half of the set, each with its counts and a 95% Wilson interval ([`wilson.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/wilson.go), the same bound `TestPlantedGates` prints).
+- **False alarms per page**: Report causes on controls and expected differences; Report causes on a bug beyond its budget, in a relevant pair; Report causes on a bug in a pair it does not live in; on labelled sets, Report causes labelled not a bug. Divided by the cases scored, overall, per pair and, when the cases carry a `split`, per half.
 - **Budget breaks**: relevant pairs with more causes, of any tier, than the budget (the gate's rule).
 - **Intent**: the share of intent bugs with an intent violation on an expected element.
 - **Precision**: only on labelled sets: bug labels over bug plus not-bug labels; `unclear` and unlabelled causes are counted apart. The planted set has none, and its report says "not measured: no labels".
@@ -68,9 +72,15 @@ A report the project publishes is committed under `bench/results/<YYYY-MM-DD>-<v
 
 To publish: build the lab from a clean tree, run `omnisnap-lab bench run --set bench/sets/planted --runs 2 --out <tmp>`, copy `report.json` and `report.md` into `bench/results/<date>-<version>/`, and update the README's rows and the report they cite.
 
+## The scheduled run
+
+[`bench.yml`](https://github.com/GerMP21/Omnisnap/blob/main/.github/workflows/bench.yml) runs the planted-engines set weekly and on demand, never on pull requests: on Linux with Chrome, Firefox and WebKitGTK under a private Weston display, and on macOS with Chrome, Firefox and Safari. Each job checks that the pages are current, runs `bench run --runs 2` and uploads `report.json` and `report.md`. There are no golden captures for this set: the 31-page gate stays the gate for the comparison.
+
+Its last step is `bench check` ([`check.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/check.go)), which prints the Report-tier recall of every engine pair and the false alarms per page on the controls and expected differences, and fails when one is past a threshold: `--min-recall` for each pair, `--max-false-alarms` for the controls. An empty threshold is not checked. Both stay empty until the owner picks them from measured reports; the values then go in the workflow's `THRESHOLD_*` lines, so the scheduled runs use them too, and `workflow_dispatch` inputs can override them for one run.
+
 ## Tests
 
-- [`internal/bench`](https://github.com/GerMP21/Omnisnap/tree/main/internal/bench): the manifest's rejections, the planted set being current, the Wilson bound against the gate's, case scoring (a hit, an Info-only hit, a budget overrun, a Blink bug found in one pair only, a control with a Report cause, labels), stability (a cause that appears; a selector that moves), aggregation, the report against its schema (and a report without `machine` rejected), and the page handler.
+- [`internal/bench`](https://github.com/GerMP21/Omnisnap/tree/main/internal/bench): the manifest's rejections, the planted and planted-engines sets being current, the planted-engines coverage, the thresholds, the Wilson bound against the gate's, case scoring (a hit, an Info-only hit, a budget overrun, a Blink bug found in one pair only, a control with a Report cause, labels), stability (a cause that appears; a selector that moves), aggregation (recall and false alarms per half and per family included), the report against its schema (and a report without `machine` rejected), and the page handler.
 - [`TestPlantedBenchParity`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/bench_parity_test.go) and [`TestPlantedGates`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/planted_test.go), which now share the gate's comparison (`goldenPair`).
 
 ## Source files
@@ -89,4 +99,8 @@ To publish: build the lab from a clean tree, run `omnisnap-lab bench run --set b
 - [`internal/bench/serve.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/serve.go): serving a set's local pages
 - [`internal/bench/benchtest/benchtest.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/benchtest/benchtest.go): validating reports in tests
 - [`bench/report.schema.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/report.schema.json): the report format, `bench-report/1`
+- [`internal/bench/planted_engines.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/planted_engines.go): the planted-engines set and every file `planted gen` writes
+- [`internal/bench/check.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/check.go): the scheduled run's thresholds
 - [`bench/sets/planted/set.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/sets/planted/set.json): the planted set
+- [`bench/sets/planted-engines/set.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/sets/planted-engines/set.json): the planted-engines set (generated)
+- [`.github/workflows/bench.yml`](https://github.com/GerMP21/Omnisnap/blob/main/.github/workflows/bench.yml): the scheduled run

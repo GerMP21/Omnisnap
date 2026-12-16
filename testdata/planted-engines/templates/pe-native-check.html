@@ -1,0 +1,36 @@
+<!--
+id: pe-native-check
+kind: expected-difference
+category: forms
+models: Checkboxes and radio buttons keep each engine's native size and margins.
+-->
+<style>
+fieldset { border: 1px solid #ccc; border-radius: 8px; }
+</style>
+<h1>Notifications</h1>
+<form>
+<fieldset>
+<legend>Email me</legend>
+<label>
+<input type="checkbox" checked> Weekly report</label>
+<br>
+<label>
+<input type="checkbox"> Product news</label>
+</fieldset>
+<fieldset>
+<legend>Frequency</legend>
+<label>
+<input type="radio" name="f" checked> Daily</label>
+<br>
+<label>
+<input type="radio" name="f"> Weekly</label>
+</fieldset>
+</form>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

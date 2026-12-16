@@ -1,0 +1,33 @@
+<!--
+id: pe-flex-auto-margin-column
+category: flex
+source: https://github.com/philipwalton/flexbugs
+models: Column flex items ignored auto margins on the cross axis (flexbugs #15), so a centred button stretches across the box.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.stack { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
+.stack h2 { margin: 0; }
+button { appearance: none; font: inherit; padding: 6px 14px; border: 1px solid #333; border-radius: 4px; background: #eee; }
+.stack .cta { margin: 0 auto; }
+/* planted */
+html.planted #target { margin: 0; }
+/* /planted */
+</style>
+<h1>Newsletter</h1>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<section class="stack">
+<h2>Stay in touch</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+<button class="cta" id="target">Subscribe</button>
+</section>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

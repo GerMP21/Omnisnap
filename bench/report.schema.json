@@ -97,7 +97,9 @@
             "reportOrInfo": { "$ref": "#/$defs/proportion" },
             "byPair": { "$ref": "#/$defs/recallMap" },
             "byCategory": { "$ref": "#/$defs/recallMap" },
-            "bySource": { "$ref": "#/$defs/recallMap" }
+            "bySource": { "$ref": "#/$defs/recallMap" },
+            "byEngine": { "description": "By the family the bug lives in.", "$ref": "#/$defs/recallMap" },
+            "bySplit": { "description": "By half of the set (development, held-out); absent when the set has no halves.", "$ref": "#/$defs/recallMap" }
           }
         },
         "falseAlarms": {
@@ -108,7 +110,8 @@
             "count": { "type": "integer", "minimum": 0 },
             "cases": { "type": "integer", "minimum": 0 },
             "perPage": { "type": "number", "minimum": 0 },
-            "byPair": { "type": "object", "additionalProperties": { "$ref": "#/$defs/falseAlarmCount" } }
+            "byPair": { "type": "object", "additionalProperties": { "$ref": "#/$defs/falseAlarmCount" } },
+            "bySplit": { "type": "object", "additionalProperties": { "$ref": "#/$defs/falseAlarmCount" } }
           }
         },
         "budgetBreaks": { "type": "integer", "minimum": 0 },
@@ -266,6 +269,7 @@
               "engine": { "enum": ["blink", "gecko", "webkit"] },
               "expect": { "type": "array", "items": { "type": "string" } },
               "budget": { "type": "integer", "minimum": 0 },
+              "split": { "enum": ["development", "held-out"] },
               "source": { "enum": ["planted", "mutation", "labelled", "reference"] },
               "origin": { "enum": ["project", "external"] },
               "ref": { "type": "string" }

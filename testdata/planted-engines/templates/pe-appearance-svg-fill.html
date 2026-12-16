@@ -1,0 +1,30 @@
+<!--
+id: pe-appearance-svg-fill
+category: appearance
+source: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/fill
+models: SVG paint from currentColor and inherited fills has resolved differently across engines, so an icon changes colour.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.icon { display: block; width: 96px; height: 96px; color: #3366cc; }
+.icon rect { fill: currentColor; }
+/* planted */
+html.planted #target rect { fill: #cc6633; }
+/* /planted */
+</style>
+<h1>Icons</h1>
+<svg class="icon" id="target" viewBox="0 0 96 96" role="img" aria-label="box">
+<rect x="8" y="8" width="80" height="80" rx="12">
+</rect>
+</svg>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

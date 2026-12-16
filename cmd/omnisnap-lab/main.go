@@ -26,16 +26,18 @@ const usage = `usage: omnisnap-lab <command>
 
 Commands:
   version
-  serve  --dir testdata/planted --addr 127.0.0.1:8099
+  serve  --dir testdata/planted [--engines testdata/planted-engines] --addr 127.0.0.1:8099
   sites  --n 500 --out crawl-sites.json [--scan 6000]
   crawl  --list crawl-sites.json --out crawl-out [--limit N] [--shards N --shard I] [--engines chrome,firefox]
   fingerprints --bundles crawl-out --out assets/model/fingerprints.json
   mutate --bundles <dirs> [--engines chrome,firefox] [--per-engine 4] [--only slug] [--require-effective]
   diff --bundles <dirs> [--baseline id] [--only slug]
   dataset --bundles <dirs> --group planted|crawl|mut --label -1|0|1 --out dataset.csv
+  planted gen [--root .]          (testdata/planted-engines pages and bench/sets/planted-engines)
   bench planted-set [--out bench/sets/planted/set.json]
   bench score --set <dir> --bundles <dir> --out <dir>
   bench run   --set <dir> --out <dir> [--engines chrome,firefox,webkitgtk] [--runs 2]
+  bench check --report <report.json> [--min-recall 0.8] [--max-false-alarms 0.1]
 
 The lab is not shipped; the release tooling builds only ./cmd/omnisnap.
 `
@@ -82,6 +84,10 @@ func main() {
 		if err := benchCmd(ctx, os.Args[2:]); err != nil {
 			fail(err)
 		}
+	case "planted":
+		if err := plantedCmd(os.Args[2:]); err != nil {
+			fail(err)
+		}
 	default:
 		fmt.Fprint(os.Stderr, usage)
 		os.Exit(2)
@@ -97,6 +103,7 @@ func fail(err error) {
 func serve(args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	dir := fs.String("dir", "testdata/planted", "planted pages directory")
+	engines := fs.String("engines", groundtruth.EnginesDir, "planted-engines directory, served under /planted-engines/ (empty: not served)")
 	addr := fs.String("addr", "127.0.0.1:8099", "listen address")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -105,7 +112,17 @@ func serve(args []string) error {
 	if err != nil {
 		return err
 	}
-	srv := &http.Server{Addr: *addr, Handler: h, ReadHeaderTimeout: 10 * time.Second}
+	mux := http.NewServeMux()
+	mux.Handle("/", h)
+	if *engines != "" {
+		e, err := groundtruth.NewEnginesHandler(*engines)
+		if err != nil {
+			return err
+		}
+		mux.Handle("/planted-engines/", http.StripPrefix("/planted-engines", e))
+		fmt.Println("serving", *engines, "on http://"+*addr+"/planted-engines/")
+	}
+	srv := &http.Server{Addr: *addr, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	fmt.Println("serving", *dir, "on http://"+*addr)
 	return srv.ListenAndServe()
 }

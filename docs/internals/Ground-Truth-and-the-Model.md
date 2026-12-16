@@ -5,14 +5,15 @@
 `omnisnap-lab` is never released: [`tools/release`](https://github.com/GerMP21/Omnisnap/tree/main/tools/release) builds only `./cmd/omnisnap`. Its commands ([`main.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/main.go)):
 
 ```
-omnisnap-lab serve  --dir testdata/planted --addr 127.0.0.1:8099
+omnisnap-lab serve  --dir testdata/planted [--engines testdata/planted-engines] --addr 127.0.0.1:8099
+omnisnap-lab planted gen [--root .]
 omnisnap-lab sites  --n 500 --out crawl-sites.json
 omnisnap-lab crawl  --list crawl-sites.json --out crawl-out [--shards N --shard I]
 omnisnap-lab diff   --bundles <dirs>
 omnisnap-lab mutate --bundles <dirs> [--per-engine 4] [--require-effective]
 omnisnap-lab dataset --bundles <dirs> --group planted|crawl|mut --label -1|0|1 --out dataset.csv
 omnisnap-lab fingerprints --bundles crawl-out --out assets/model/fingerprints.json
-omnisnap-lab bench planted-set | score | run      (see Benchmarks)
+omnisnap-lab bench planted-set | score | run | check      (see Benchmarks)
 ```
 
 The published accuracy, stability and speed numbers come from the `bench` command and its versioned reports, not from these gates: [Benchmarks](Benchmarks).
@@ -27,6 +28,17 @@ The published accuracy, stability and speed numbers come from the `bench` comman
 - **native** (1): genuine form-control differences, not scored.
 
 The Go port adds pages of its own, not in `expectations.json`: `audit-*` ([DOM audit](DOM-Audit)), `appearance-*`, and [`selector-hidden-sibling.html`](https://github.com/GerMP21/Omnisnap/blob/main/testdata/planted/selector-hidden-sibling.html), whose planted differences follow `display: none` siblings of the same tag, so a selector must count them as CSS does, and [`selector-nbsp-class.html`](https://github.com/GerMP21/Omnisnap/blob/main/testdata/planted/selector-nbsp-class.html), whose planted button has a class with a non-breaking space next to a sibling whose class is the same two words, so a selector must keep it as one class ([`TestPlantedSelectors`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/selector_test.go)).
+
+## The planted-engines suite
+
+The planted suite plants every bug in Firefox, so it measures one engine pair. [`testdata/planted-engines`](https://github.com/GerMP21/Omnisnap/tree/main/testdata/planted-engines) plants the same kind of bug in each family in turn (OpenSpec change `expand-planted-suite`, capability `planted-suite`). It is measured live by the benchmark and has no golden captures; the old suite, its path on the server and everything that reads it are unchanged.
+
+- **Templates** ([`templates/`](https://github.com/GerMP21/Omnisnap/tree/main/testdata/planted-engines/templates), loaded by [`engines.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/engines.go)): one HTML file each, a header comment with `id` (`pe-…`, never one of the old slugs), `kind` (`bug`, `control` or `expected-difference`), `category`, `source` (a link to where the cross-engine difference is documented: MDN's compatibility tables, flexbugs, CSS 2.1, Compat 2021, Interop), `models` (that difference in one sentence), `expect` (element ids, any one of which is a hit), `budget`, `intent` and optionally `dir: rtl`; then a `<style>` and the page's main content. A bug's planted rule sits between `/* planted */` and `/* /planted */` and selects `html.planted`. The loader rejects a template without a source link, expected ids, a budget or a planted rule, an expected id the body lacks, or an unknown category or header key, and names the template.
+- **Pages** ([`pages/`](https://github.com/GerMP21/Omnisnap/tree/main/testdata/planted-engines/pages)), written by `omnisnap-lab planted gen` ([`planted.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/planted.go)): for a bug template `<id>-gk`, `<id>-wk` and `<id>-bl`, with the planted rule rewritten for `html.gk`, `html.wk` or `html.bl`, and `<id>-control` without it; one page for any other template. Every page shares the old pages' header, navigation and footer, and one inline blocking script that adds exactly one class to `<html>` from the user agent: `gk` for `Firefox/`, `bl` for `Chrome/` or `Chromium/` (Edge and Brave included), `wk` for any other `AppleWebKit/` (Safari, WebKitGTK, WPE). Feature queries were rejected: they follow engine versions and would break silently. The command also writes the benchmark set and prints the counts per category and per half; the output has no timestamps and a fixed order, so regenerating gives the same bytes.
+- **Coverage**: 46 bug templates over 15 categories (flex, grid, table, positioning, sizing, overflow, typography, forms, images, transforms, sticky, multi-column, writing modes and right-to-left, design intent, appearance), at least two each; 10 expected differences (native select, date, range, check, file and colour, number and search inputs, unstyled buttons, scrollbars, system fonts, details and list markers), whose answer is no Report cause; 2 hand-written controls besides the 46 generated ones.
+- **The held-out half**: a template is held out when the first byte of SHA-256 of its id is odd. The rule needs no list and adding a template never moves another; with the first 58 templates the halves came out 23 and 35. Triage work may be tuned on the development half only, and the benchmark reports each half apart ([Benchmarks](Benchmarks)).
+
+`omnisnap-lab serve` serves these pages under `/planted-engines/` next to the old ones (`--engines ""` turns it off); `bench run` serves them itself.
 
 ## The gates
 
@@ -75,6 +87,7 @@ The crawl's biggest result was a rule instead: 72% of the Report causes on real 
 
 ## Tests
 
+- The planted-engines templates: [`engines_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/engines_test.go) (a valid template and its four pages; a template without a source link, without expected ids, with an expected id its body lacks, without a planted rule, with an unknown category or key, each rejected by name; the split) and, with the `browsers` tag, [`engines_browsers_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/engines_browsers_test.go): in each installed family the user-agent script sets that family's class, so the planted rule applies on that family's page only.
 - [`TestPlantedGates`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/planted_test.go); [`TestGoldenPlantedCoversTheSuite`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/golden_test.go); [`planted_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/planted_test.go) (the expectations match the pages, strict fields, the server).
 - [`mutate_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/mutate_test.go), [`label_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/label_test.go), [`labels_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/labels_test.go), [`dataset_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/dataset_test.go), [`sites_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/sites_test.go), [`crawl_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/crawl_test.go).
 - The mutant labels: `TestPositiveCausesInOneShadowTree`, `TestPositiveCausesExcludesTheSameElement` and `TestCleanSetUnmatchedNode` (the clean-diff exclusion by element, [`label_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/label_test.go)); `TestWriteLabelsIneffective` (`"causes": []` when diffed, no key when not); `TestDatasetIneffectiveMutantFromWriter` and `TestDatasetMutantWithOldLabels` (such a mutant is counted and gives no rows, [`dataset_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/dataset_test.go)).
@@ -93,6 +106,9 @@ Nothing found: the commands, the crawl list's source and the shipped frequency t
 - [`cmd/omnisnap-lab/main.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/main.go): the lab binary's commands
 - [`cmd/omnisnap-lab/capture.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/capture.go): the lab's capturer, shared by the crawl and `bench run`
 - [`cmd/omnisnap-lab/diff.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/diff.go): re-diffing bundles, with the lab's comparison in [`internal/bench/bundle.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/bundle.go) (a lab bundle has no `host.json`, so the thirds' families come from their ids, `discovery.FamilyOf`)
+- [`cmd/omnisnap-lab/planted.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/planted.go): `planted gen`, the planted-engines pages and set
+- [`internal/groundtruth/engines.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/groundtruth/engines.go): planted-engines templates, the user-agent script, the split, the pages and their handler
+- [`testdata/planted-engines`](https://github.com/GerMP21/Omnisnap/tree/main/testdata/planted-engines): the templates and the generated pages
 - [`cmd/omnisnap-lab/fingerprints.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/fingerprints.go): building the novelty table
 - [`cmd/omnisnap-lab/mutate.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/mutate.go): mutation testing
 - [`cmd/omnisnap-lab/webkit_linux.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/webkit_linux.go): the lab's WebKit on Linux

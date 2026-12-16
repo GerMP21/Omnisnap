@@ -74,9 +74,19 @@ type Case struct {
 	Budget *int `json:"budget,omitempty"`
 	// Intent marks a bug that breaks a design relation; the report counts
 	// the intent violations found on these.
-	Intent     bool       `json:"intent,omitempty"`
+	Intent bool `json:"intent,omitempty"`
+	// Split puts a case in the development or the held-out half of a set:
+	// tuning may look only at the first, and the report gives each half's
+	// numbers apart (capability planted-suite).
+	Split      string     `json:"split,omitempty"`
 	Provenance Provenance `json:"provenance"`
 }
+
+// Halves of a set.
+const (
+	SplitDevelopment = "development"
+	SplitHeldOut     = "held-out"
+)
 
 // Provenance is where a case's answer comes from.
 type Provenance struct {
@@ -185,6 +195,9 @@ func (c Case) validate() error {
 		return fmt.Errorf("missing provenance.source")
 	case !sources[c.Provenance.Source]:
 		return fmt.Errorf("provenance.source %q is not one of planted, mutation, labelled, reference", c.Provenance.Source)
+	}
+	if c.Split != "" && c.Split != SplitDevelopment && c.Split != SplitHeldOut {
+		return fmt.Errorf("split %q is not one of development, held-out", c.Split)
 	}
 	switch c.Provenance.Origin {
 	case OriginProject:

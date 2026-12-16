@@ -1,0 +1,27 @@
+<!--
+id: pe-appearance-gradient
+category: appearance
+source: https://developer.mozilla.org/en-US/docs/Web/CSS/gradient/linear-gradient
+models: Gradient interpolation colour spaces (in oklab, in hsl longer hue) arrived at different times, so the same gradient paints different colours.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.hero { height: 160px; border-radius: 8px; background-image: linear-gradient(90deg, #3366cc, #66cc33); }
+/* planted */
+html.planted #target { background-image: linear-gradient(90deg in hsl longer hue, #3366cc, #66cc33); }
+/* /planted */
+</style>
+<h1>Welcome</h1>
+<div class="hero" id="target">
+</div>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

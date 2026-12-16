@@ -1,0 +1,31 @@
+<!--
+id: pe-overflow-anywhere
+category: overflow
+source: https://developer.mozilla.org/en-US/docs/Web/CSS/overflow-wrap
+models: overflow-wrap: anywhere (Safari 15.4) also lowers the min-content size; without it a long unbroken token widens its flex item.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.links { display: flex; gap: 16px; }
+.links > div { flex: 1 1 0; padding: 12px; border: 1px solid #ccc; border-radius: 8px; }
+.url { overflow-wrap: anywhere; }
+/* planted */
+html.planted #target { overflow-wrap: normal; }
+/* /planted */
+</style>
+<h1>Links</h1>
+<section class="links">
+<div>Docs</div>
+<div class="url" id="target">9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08</div>
+<div>Status</div>
+</section>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

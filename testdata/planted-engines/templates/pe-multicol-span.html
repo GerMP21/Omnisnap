@@ -1,0 +1,34 @@
+<!--
+id: pe-multicol-span
+category: multicol
+source: https://developer.mozilla.org/en-US/docs/Web/CSS/column-span
+models: column-span arrived in Firefox 71; without it a spanning heading stays inside the first column.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.cols { column-count: 3; column-gap: 24px; }
+.cols p { height: 72px; margin: 0; overflow: hidden; break-inside: avoid; }
+.cols h2 { column-span: all; margin: 12px 0; }
+/* planted */
+html.planted #target { column-span: none; }
+/* /planted */
+</style>
+<h1>Essay</h1>
+<article class="cols">
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+<h2 id="target">Part two</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</article>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>
