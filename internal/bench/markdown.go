@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/GerMP21/Omnisnap/internal/groundtruth"
 )
 
 // Markdown renders a report for people: report.md, next to report.json.
@@ -55,7 +57,14 @@ func setMarkdown(b *strings.Builder, s SetReport) {
 	}
 	w("| Recall, Report tier | %s | %s |\n", prop(m.Recall.Report), worstRecall)
 	w("| Recall, Report or Info | %s | |\n", prop(m.Recall.ReportOrInfo))
-	w("| False alarms | %d over %d cases, %.2f per page | %s |\n", m.FalseAlarms.Count, m.FalseAlarms.Cases, m.FalseAlarms.PerPage, worstFA)
+	if m.FalseAlarms.Cases > 0 {
+		w("| False alarms | %d over %d cases, %.2f per page | %s |\n", m.FalseAlarms.Count, m.FalseAlarms.Cases, m.FalseAlarms.PerPage, worstFA)
+	} else {
+		w("| False alarms | not measured: no control pages | |\n")
+	}
+	if m.CleanReport != nil {
+		w("| Report causes per clean page (unlabelled) | %d over %d pages, %.2f per page | |\n", m.CleanReport.Count, m.CleanReport.Cases, m.CleanReport.PerPage)
+	}
 	w("| Budget breaks | %d | |\n", m.BudgetBreaks)
 	if m.Intent != nil {
 		w("| Intent violations found | %s | |\n", prop(*m.Intent))
@@ -75,7 +84,22 @@ func setMarkdown(b *strings.Builder, s SetReport) {
 	breakdown(b, "Recall by source", m.Recall.BySource)
 	breakdown(b, "Recall by the engine the bug lives in", m.Recall.ByEngine)
 	breakdown(b, "Recall by half", m.Recall.BySplit)
-	falseAlarms(b, "False alarms by engine pair", "Pair", m.FalseAlarms.ByPair)
+	if len(m.Recall.ByCategoryEngine) > 0 {
+		operatorRecall(b, m.Recall.ByCategoryEngine)
+	}
+	if m.FalseAlarms.Cases > 0 {
+		falseAlarms(b, "False alarms by engine pair", "Pair", m.FalseAlarms.ByPair)
+	}
+	if m.CleanReport != nil {
+		w("\n### Report causes per clean page (unlabelled), by engine pair\n\nNatural engine differences on real pages are not labelled, so these counts are neither false alarms nor a precision.\n\n| Pair | Report causes | Per page |\n|---|---|---|\n")
+		for _, k := range sortedKeys(m.CleanReport.ByPair) {
+			c := m.CleanReport.ByPair[k]
+			w("| %s | %d over %d pages | %.2f |\n", k, c.Count, c.Cases, c.PerPage)
+		}
+	}
+	if s.Mutation != nil {
+		mutationMarkdown(b, s)
+	}
 	if len(m.FalseAlarms.BySplit) > 0 {
 		falseAlarms(b, "False alarms by half", "Half", m.FalseAlarms.BySplit)
 	}
@@ -159,4 +183,80 @@ func sortedKeys[V any](m map[string]V) []string {
 	}
 	sort.Strings(keys)
 	return keys
+}
+
+// operatorRecall is each operator's Report-tier recall per engine family,
+// marked when its effective mutants fall short of the quota.
+func operatorRecall(b *strings.Builder, m map[string]map[string]RecallPair) {
+	families := map[string]bool{}
+	for _, by := range m {
+		for f := range by {
+			families[f] = true
+		}
+	}
+	cols := sortedKeys(families)
+	fmt.Fprintf(b, "\n### Recall by operator and engine, Report tier\n\nAn operator with fewer than %d effective mutants in an engine is marked under quota.\n\n| Operator |", MutationQuota)
+	for _, f := range cols {
+		fmt.Fprintf(b, " %s |", f)
+	}
+	b.WriteString("\n|---|")
+	for range cols {
+		b.WriteString("---|")
+	}
+	b.WriteString("\n")
+	// Every operator is listed, so one that no mutant exercised shows as
+	// under quota instead of disappearing from the table.
+	ops := map[string]bool{}
+	for _, op := range groundtruth.MutateOps {
+		ops[op] = true
+	}
+	for op := range m {
+		ops[op] = true
+	}
+	for _, op := range sortedKeys(ops) {
+		fmt.Fprintf(b, "| %s |", op)
+		for _, f := range cols {
+			r, ok := m[op][f]
+			switch {
+			case !ok:
+				b.WriteString(" none, under quota (0) |")
+			case r.Report.N < MutationQuota:
+				fmt.Fprintf(b, " %s, under quota (%d) |", prop(r.Report), r.Report.N)
+			default:
+				fmt.Fprintf(b, " %s |", prop(r.Report))
+			}
+		}
+		b.WriteString("\n")
+	}
+}
+
+// mutationMarkdown traces a mutation set to its inputs.
+func mutationMarkdown(b *strings.Builder, s SetReport) {
+	w := func(format string, a ...any) { fmt.Fprintf(b, format, a...) }
+	mi := s.Mutation
+	w("\n### Inputs\n\n")
+	w("- Site list: `%s`, SHA-256 `%s`, written %s; rejected:", mi.Sites, mi.SitesSHA256, mi.SitesGenerated)
+	for _, k := range sortedKeys(mi.SitesRejected) {
+		w(" %s %d,", k, mi.SitesRejected[k])
+	}
+	w("\n- Training site list SHA-256 `%s` (`assets/model/training-sites.txt`)\n", mi.TrainingSHA256)
+	w("- `mutate.js` SHA-256 `%s`\n", mi.MutateJSSHA256)
+	for i, d := range s.RunDates {
+		w("- Run %d sessions: %s\n", i+1, d)
+	}
+	w("- Sites left out of the set: %d\n", len(mi.Excluded))
+	if len(mi.Ineffective) > 0 {
+		w("\n### Ineffective mutants\n\nMutants that moved nothing: counted, and left out of recall.\n\n| Operator | Engine | Ineffective |\n|---|---|---|\n")
+		for _, op := range sortedKeys(mi.Ineffective) {
+			for _, e := range sortedKeys(mi.Ineffective[op]) {
+				w("| %s | %s | %d |\n", op, e, mi.Ineffective[op][e])
+			}
+		}
+	}
+	if len(mi.Excluded) > 0 {
+		w("\n### Sites left out\n\n")
+		for _, slug := range sortedKeys(mi.Excluded) {
+			w("- `%s`: %s\n", slug, mi.Excluded[slug])
+		}
+	}
 }

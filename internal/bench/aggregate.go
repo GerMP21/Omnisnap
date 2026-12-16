@@ -33,6 +33,10 @@ type Recall struct {
 	// ByEngine is by the family the bug lives in, BySplit by half of the set.
 	ByEngine map[string]RecallPair `json:"byEngine,omitempty"`
 	BySplit  map[string]RecallPair `json:"bySplit,omitempty"`
+	// ByCategoryEngine is by category and engine family, for mutation sets:
+	// each operator's recall in each engine pair, with its count against the
+	// quota.
+	ByCategoryEngine map[string]map[string]RecallPair `json:"byCategoryEngine,omitempty"`
 }
 
 // FalseAlarmCount is a count of false alarms over the cases scored.
@@ -57,13 +61,23 @@ type Precision struct {
 	Unlabelled int `json:"unlabelled"`
 }
 
+// CleanReport counts the Report causes on clean real pages, overall and per
+// engine pair. They are unlabelled: neither precision nor false alarms.
+type CleanReport struct {
+	FalseAlarmCount
+	ByPair map[string]FalseAlarmCount `json:"byPair"`
+}
+
 // Metrics are one run's measurements on a set.
 type Metrics struct {
-	Recall       Recall      `json:"recall"`
-	FalseAlarms  FalseAlarms `json:"falseAlarms"`
-	BudgetBreaks int         `json:"budgetBreaks"`
-	Intent       *Proportion `json:"intent,omitempty"`
-	Precision    *Precision  `json:"precision,omitempty"`
+	Recall      Recall      `json:"recall"`
+	FalseAlarms FalseAlarms `json:"falseAlarms"`
+	// CleanReport is "Report causes per clean page (unlabelled)", on sets
+	// with clean real pages.
+	CleanReport  *CleanReport `json:"cleanReport,omitempty"`
+	BudgetBreaks int          `json:"budgetBreaks"`
+	Intent       *Proportion  `json:"intent,omitempty"`
+	Precision    *Precision   `json:"precision,omitempty"`
 }
 
 // Worst is the worst value of each headline metric over all runs.
@@ -109,6 +123,8 @@ func Aggregate(outcomes []CaseOutcome, run int, labelled bool) Metrics {
 	overall := tally{}
 	byPair, byCat, bySrc := map[string]*tally{}, map[string]*tally{}, map[string]*tally{}
 	byEngine, bySplit := map[string]*tally{}, map[string]*tally{}
+	byCatEngine := map[string]map[string]*tally{}
+	var clean *CleanReport
 	add := func(m map[string]*tally, key string, found, foundAny bool) {
 		t := m[key]
 		if t == nil {
@@ -132,7 +148,31 @@ func Aggregate(outcomes []CaseOutcome, run int, labelled bool) Metrics {
 			continue
 		}
 		s := o.Runs[run]
-		fa.Cases++
+		if o.Case.Kind == KindClean {
+			if clean == nil {
+				clean = &CleanReport{ByPair: map[string]FalseAlarmCount{}}
+			}
+			clean.Cases++
+			for _, p := range s.Pairs {
+				clean.Count += p.Report
+				c := clean.ByPair[p.Engine]
+				c.Cases++
+				c.Count += p.Report
+				clean.ByPair[p.Engine] = c
+			}
+			continue
+		}
+		mutant := o.Case.Kind == KindBug && o.Case.Provenance.Source == "mutation"
+		if mutant {
+			if byCatEngine[o.Case.Category] == nil {
+				byCatEngine[o.Case.Category] = map[string]*tally{}
+			}
+			add(byCatEngine[o.Case.Category], string(o.Case.Engine), s.Found, s.FoundAny)
+		} else {
+			// A mutant has no false alarms to count: its only pair is the
+			// one its bug lives in, and it has no cause budget.
+			fa.Cases++
+		}
 		fa.Count += s.FalseAlarm
 		if o.Case.Split != "" {
 			c := fa.BySplit[o.Case.Split]
@@ -141,10 +181,12 @@ func Aggregate(outcomes []CaseOutcome, run int, labelled bool) Metrics {
 			fa.BySplit[o.Case.Split] = c
 		}
 		for _, p := range s.Pairs {
-			c := fa.ByPair[p.Engine]
-			c.Cases++
-			c.Count += p.FalseAlarms
-			fa.ByPair[p.Engine] = c
+			if !mutant {
+				c := fa.ByPair[p.Engine]
+				c.Cases++
+				c.Count += p.FalseAlarms
+				fa.ByPair[p.Engine] = c
+			}
 			if p.BudgetBreak {
 				m.BudgetBreaks++
 			}
@@ -195,6 +237,20 @@ func Aggregate(outcomes []CaseOutcome, run int, labelled bool) Metrics {
 	}
 	m.Recall = Recall{RecallPair: pair(&overall), ByPair: breakdown(byPair), ByCategory: breakdown(byCat),
 		BySource: breakdown(bySrc), ByEngine: breakdown(byEngine), BySplit: breakdown(bySplit)}
+	if len(byCatEngine) > 0 {
+		m.Recall.ByCategoryEngine = map[string]map[string]RecallPair{}
+		for cat, t := range byCatEngine {
+			m.Recall.ByCategoryEngine[cat] = breakdown(t)
+		}
+	}
+	if clean != nil {
+		clean.PerPage = perPage(clean.Count, clean.Cases)
+		for k, c := range clean.ByPair {
+			c.PerPage = perPage(c.Count, c.Cases)
+			clean.ByPair[k] = c
+		}
+		m.CleanReport = clean
+	}
 	if len(m.Recall.BySplit) == 0 {
 		m.Recall.BySplit = nil
 	}

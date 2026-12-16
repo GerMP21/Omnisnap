@@ -68,6 +68,10 @@ type SetReport struct {
 	Stability Stability    `json:"stability"`
 	Timing    Timing       `json:"timing"`
 	Results   []CaseResult `json:"results"`
+	// Mutation is a mutation set's provenance, and RunDates each run's
+	// first and last session dates ("2026-12-16 to 2026-12-17").
+	Mutation *MutationInfo `json:"mutation,omitempty"`
+	RunDates []string      `json:"runDates,omitempty"`
 }
 
 // CaseResult is one case's score in each run.
@@ -230,7 +234,18 @@ func Score(setDir, bundles, command, repo string, now time.Time) (*Report, error
 		return nil, err
 	}
 	r := NewReport(command, BuildInfo(repo), ThisMachine(), engines, len(runs), now)
-	r.Sets = []SetReport{SetResult(set, outcomes, len(runs))}
+	sr := SetResult(set, outcomes, len(runs))
+	if set.Mutation != nil {
+		sr.Mutation = set.Mutation
+		for _, run := range runs {
+			first, last, err := SessionDates(run)
+			if err != nil {
+				return nil, err
+			}
+			sr.RunDates = append(sr.RunDates, first+" to "+last)
+		}
+	}
+	r.Sets = []SetReport{sr}
 	return r, nil
 }
 

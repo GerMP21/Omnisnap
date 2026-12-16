@@ -53,6 +53,9 @@ type Set struct {
 	Pages  string  `json:"pages,omitempty"`
 	Cases  []Case  `json:"cases"`
 	Labels []Label `json:"labels,omitempty"`
+	// Mutation traces a mutation set to its site list, training list,
+	// injected script and sessions (capability mutation-benchmark).
+	Mutation *MutationInfo `json:"mutation,omitempty"`
 
 	// Hash is the SHA-256 of the manifest file's bytes, filled by Load.
 	Hash string `json:"-"`
@@ -184,11 +187,11 @@ func (c Case) validate() error {
 		return fmt.Errorf("missing page")
 	}
 	switch c.Kind {
-	case KindBug, KindControl, KindExpectedDifference:
+	case KindBug, KindControl, KindExpectedDifference, KindClean:
 	case "":
 		return fmt.Errorf("missing kind")
 	default:
-		return fmt.Errorf("kind %q is not one of bug, control, expected-difference", c.Kind)
+		return fmt.Errorf("kind %q is not one of bug, control, expected-difference, clean", c.Kind)
 	}
 	switch {
 	case c.Provenance.Source == "":
@@ -225,7 +228,8 @@ func (c Case) validate() error {
 		return fmt.Errorf("missing expect (expected elements)")
 	case c.Category == "":
 		return fmt.Errorf("missing category")
-	case c.Budget == nil:
+	case c.Budget == nil && c.Provenance.Source != "mutation":
+		// A mutant is scored by its label, which has no cause budget.
 		return fmt.Errorf("missing budget")
 	}
 	for _, e := range c.Expect {

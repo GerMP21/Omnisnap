@@ -51,21 +51,38 @@ func ScoreBundles(set *Set, runDirs []string) ([]CaseOutcome, []Engine, error) {
 		var pairsByRun [][]PairRun
 		var capsByRun []map[string]Captures
 		for _, run := range runDirs {
-			dir := filepath.Join(run, c.ID)
-			caps, err := PageCaptures(dir)
-			if err != nil {
-				o.Missing = true
-				break
+			var cr CaseRun
+			var pc map[string]Captures
+			if set.Source == "mutation" && c.Kind == KindBug {
+				// A mutant is scored from the labels and findings the lab
+				// wrote in its session (<run>/<site>/<mutant>/).
+				var err error
+				cr, pc, err = scoreMutant(filepath.Join(run, filepath.FromSlash(c.Page)), engines)
+				if err != nil {
+					o.Missing = true
+					break
+				}
+			} else {
+				dir := filepath.Join(run, c.ID)
+				caps, err := PageCaptures(dir)
+				if err != nil {
+					o.Missing = true
+					break
+				}
+				cr, pc, err = scorePage(dir, c.ID, caps, engines)
+				if err != nil {
+					return nil, nil, fmt.Errorf("bench: %s: %w", dir, err)
+				}
 			}
-			cr, pc, err := scorePage(dir, c.ID, caps, engines)
-			if err != nil {
-				return nil, nil, fmt.Errorf("bench: %s: %w", dir, err)
-			}
-			for e, ms := range cr.CaptureMS {
-				o.CaptureMS[e] = append(o.CaptureMS[e], ms)
-			}
-			for _, p := range cr.Pairs {
-				o.DiffMS[p.Engine] = append(o.DiffMS[p.Engine], p.DiffMS)
+			// A mutant's capture and diff ran in its session and were not
+			// timed: the time per page comes from the clean pages.
+			if cr.Positives == nil {
+				for e, ms := range cr.CaptureMS {
+					o.CaptureMS[e] = append(o.CaptureMS[e], ms)
+				}
+				for _, p := range cr.Pairs {
+					o.DiffMS[p.Engine] = append(o.DiffMS[p.Engine], p.DiffMS)
+				}
 			}
 			var labels func(string) map[string]string
 			if labelled {

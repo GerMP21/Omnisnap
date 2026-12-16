@@ -99,7 +99,8 @@
             "byCategory": { "$ref": "#/$defs/recallMap" },
             "bySource": { "$ref": "#/$defs/recallMap" },
             "byEngine": { "description": "By the family the bug lives in.", "$ref": "#/$defs/recallMap" },
-            "bySplit": { "description": "By half of the set (development, held-out); absent when the set has no halves.", "$ref": "#/$defs/recallMap" }
+            "bySplit": { "description": "By half of the set (development, held-out); absent when the set has no halves.", "$ref": "#/$defs/recallMap" },
+            "byCategoryEngine": { "description": "By category and engine family, on mutation sets: each operator's recall in each engine.", "type": "object", "additionalProperties": { "$ref": "#/$defs/recallMap" } }
           }
         },
         "falseAlarms": {
@@ -112,6 +113,18 @@
             "perPage": { "type": "number", "minimum": 0 },
             "byPair": { "type": "object", "additionalProperties": { "$ref": "#/$defs/falseAlarmCount" } },
             "bySplit": { "type": "object", "additionalProperties": { "$ref": "#/$defs/falseAlarmCount" } }
+          }
+        },
+        "cleanReport": {
+          "description": "Report causes per clean page (unlabelled), on sets with clean real pages: neither false alarms nor a precision.",
+          "type": "object",
+          "required": ["count", "cases", "perPage", "byPair"],
+          "additionalProperties": false,
+          "properties": {
+            "count": { "type": "integer", "minimum": 0 },
+            "cases": { "type": "integer", "minimum": 0 },
+            "perPage": { "type": "number", "minimum": 0 },
+            "byPair": { "type": "object", "additionalProperties": { "$ref": "#/$defs/falseAlarmCount" } }
           }
         },
         "budgetBreaks": { "type": "integer", "minimum": 0 },
@@ -247,7 +260,7 @@
             "additionalProperties": false,
             "properties": {
               "id": { "type": "string", "minLength": 1 },
-              "kind": { "enum": ["bug", "control", "expected-difference"] },
+              "kind": { "enum": ["bug", "control", "expected-difference", "clean"] },
               "category": { "type": "string" },
               "missing": { "type": "boolean" },
               "runs": {
@@ -275,7 +288,26 @@
               "ref": { "type": "string" }
             }
           }
-        }
+        },
+        "mutation": {
+          "description": "A mutation set's provenance: the site list, the training list it excludes, the injected script, the sites left out and the ineffective mutants.",
+          "type": "object",
+          "required": ["sites", "sitesSha256", "sitesGenerated", "sitesRejected", "trainingSha256", "mutateJsSha256", "excluded", "ineffective", "firstSession", "lastSession"],
+          "additionalProperties": false,
+          "properties": {
+            "sites": { "type": "string" },
+            "sitesSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "sitesGenerated": { "type": "string" },
+            "sitesRejected": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+            "trainingSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "mutateJsSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "excluded": { "type": "object", "additionalProperties": { "type": "string" } },
+            "ineffective": { "type": "object", "additionalProperties": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } } },
+            "firstSession": { "type": "string" },
+            "lastSession": { "type": "string" }
+          }
+        },
+        "runDates": { "description": "Each run's first and last session dates, on mutation sets.", "type": "array", "items": { "type": "string" } }
       }
     }
   }

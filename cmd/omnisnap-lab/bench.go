@@ -34,8 +34,10 @@ func benchCmd(ctx context.Context, args []string) error {
 		return benchRun(ctx, args[1:])
 	case "check":
 		return benchCheck(args[1:])
+	case "mutation-set":
+		return benchMutationSet(args[1:])
 	default:
-		return fmt.Errorf("bench: unknown subcommand %q (planted-set, score, run, check)", args[0])
+		return fmt.Errorf("bench: unknown subcommand %q (planted-set, mutation-set, score, run, check)", args[0])
 	}
 }
 
@@ -69,6 +71,56 @@ func benchPlantedSet(args []string) error {
 		return err
 	}
 	fmt.Printf("bench: wrote %s (%d cases)\n", *out, len(s.Cases))
+	return nil
+}
+
+// benchMutationSet writes the mutation set's manifest from a finished run of
+// `omnisnap-lab session` (design decision 5 of benchmark-mutation-recall).
+func benchMutationSet(args []string) error {
+	fs := flag.NewFlagSet("bench mutation-set", flag.ContinueOnError)
+	bundles := fs.String("bundles", "", "the run's session directory (run-1)")
+	out := fs.String("out", bench.MutationSetPath, "manifest to write")
+	sites := fs.String("sites", filepath.Join("bench", "sets", "mutation", "sites.json"), "the site list the run used")
+	training := fs.String("training", filepath.Join("assets", "model", "training-sites.txt"), "the training site list")
+	mutateJS := fs.String("mutate-js", filepath.Join("internal", "groundtruth", "inject", "mutate.js"), "the injected script")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *bundles == "" {
+		return fmt.Errorf("bench mutation-set needs --bundles")
+	}
+	s, err := bench.MutationSet(*bundles, bench.MutationInputs{Sites: *sites, Training: *training, MutateJS: *mutateJS})
+	if err != nil {
+		return err
+	}
+	b, err := bench.Marshal(s)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(*out), 0o755); err != nil {
+		return err
+	}
+	if err := fsutil.WriteAtomic(*out, func(w io.Writer) error {
+		_, err := w.Write(b)
+		return err
+	}); err != nil {
+		return err
+	}
+	bugs, clean, ineffective := 0, 0, 0
+	for _, c := range s.Cases {
+		if c.Kind == bench.KindBug {
+			bugs++
+		} else {
+			clean++
+		}
+	}
+	for _, by := range s.Mutation.Ineffective {
+		for _, n := range by {
+			ineffective += n
+		}
+	}
+	fmt.Printf("bench: wrote %s: %d effective mutants, %d clean pages, %d ineffective mutants, %d sites left out\n",
+		*out, bugs, clean, ineffective, len(s.Mutation.Excluded))
 	return nil
 }
 

@@ -25,6 +25,9 @@ type CaseRun struct {
 	Pairs          []PairRun
 	// CaptureMS is each engine's capture time (the compared run's own ms).
 	CaptureMS map[string]int64
+	// Positives, on a mutant, are the cause ids its label marks positive: a
+	// cause hits when it is one of them, not when its selector matches.
+	Positives map[string]bool
 }
 
 // PairScore is how one engine pair scored on a case in one run.
@@ -82,7 +85,11 @@ func ScoreCase(c Case, run CaseRun, labels func(engine string) map[string]string
 		if c.Kind == KindBug && (p.Family == c.Engine || c.Engine == run.BaselineFamily) {
 			ps.Relevant = true
 			for _, cause := range p.Causes {
-				if !hits(cause.Cause, c.Expect) {
+				if run.Positives != nil {
+					if !run.Positives[cause.ID] {
+						continue
+					}
+				} else if !hits(cause.Cause, c.Expect) {
 					continue
 				}
 				ps.HitAny = true
@@ -101,9 +108,10 @@ func ScoreCase(c Case, run CaseRun, labels func(engine string) map[string]string
 					}
 				}
 			}
-		} else {
+		} else if c.Kind != KindClean {
 			// A control, an expected difference, or a pair the bug does not
-			// live in: nothing may be a Report cause.
+			// live in: nothing may be a Report cause. A clean real page's
+			// causes are counted, unlabelled, and never judged.
 			ps.FalseAlarms = ps.Report
 		}
 		if labels != nil {

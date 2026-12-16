@@ -6,6 +6,7 @@ Like the rest of the lab it is never released: [`tools/release`](https://github.
 
 ```
 omnisnap-lab bench planted-set [--out bench/sets/planted/set.json]
+omnisnap-lab bench mutation-set --bundles <run-1 dir> [--out bench/sets/mutation/set.json]
 omnisnap-lab bench score --set <dir> --bundles <dir> --out <dir>
 omnisnap-lab bench run   --set <dir> --out <dir> [--engines chrome,firefox,webkitgtk] [--runs 2]
 omnisnap-lab bench check --report <report.json> [--min-recall <rate>] [--max-false-alarms <per page>]
@@ -19,10 +20,10 @@ A set is a directory under `bench/sets/` with one manifest, `set.json` ([`manife
 |---|---|
 | `id` | unique in the set; also the bundle directory's name |
 | `page` | a file in the pages directory, or an `http(s)` URL captured where it lives |
-| `kind` | `bug`, `control` (no difference expected) or `expected-difference` (a real but acceptable difference: native form controls, the knowledge-base fixtures) |
+| `kind` | `bug`, `control` (no difference expected), `expected-difference` (a real but acceptable difference: native form controls, the knowledge-base fixtures) or `clean` (a real page with no injected bug, whose Report causes are counted but not judged) |
 | `engine` | for a bug, the family it lives in (`blink`, `gecko`, `webkit`) |
 | `expect` | for a bug, the expected elements; a cause hits when its selector or one of its instances contains one |
-| `category`, `budget` | for a bug: the category recall is broken down by, and the most causes the page may have |
+| `category`, `budget` | for a bug: the category recall is broken down by, and the most causes the page may have (not on mutants, which are scored by their label) |
 | `split` | optional: `development` or `held-out`, the half of the set the case belongs to; the report then gives each half's recall and false alarms apart |
 | `provenance` | where the answer comes from: source, `project` or `external` origin, a reference, and a licence for external pages |
 
@@ -31,6 +32,8 @@ Labelled sets also carry `labels`: one label (`bug`, `unclear`, or another value
 The first set, [`bench/sets/planted`](https://github.com/GerMP21/Omnisnap/tree/main/bench/sets/planted), is generated from [`testdata/planted/expectations.json`](https://github.com/GerMP21/Omnisnap/blob/main/testdata/planted/expectations.json) by `bench planted-set` ([`planted.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/planted.go)): 24 bugs (Firefox, `#<id>` elements, the page's `maxFindings` as budget), 4 controls, and 3 expected differences (the two knowledge-base pages and the native forms page). `TestPlantedSetIsCurrent` regenerates it and fails when the committed file differs. [Ground truth and the model](Ground-Truth-and-the-Model#the-planted-suite) describes the pages.
 
 The second, [`bench/sets/planted-engines`](https://github.com/GerMP21/Omnisnap/tree/main/bench/sets/planted-engines), is generated with its pages by `omnisnap-lab planted gen` from the templates in [`testdata/planted-engines`](https://github.com/GerMP21/Omnisnap/tree/main/testdata/planted-engines) ([`planted_engines.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/planted_engines.go); [Ground truth and the model](Ground-Truth-and-the-Model#the-planted-engines-suite) describes the pages). Each bug template gives three bug cases, one per engine family, and a control; with the expected differences and the hand-written controls, 46 templates give 138 bugs, 48 controls and 10 expected differences. Every case carries its template's `split`. `TestPlantedEnginesAreCurrent` regenerates the pages and the set and fails when a committed file differs or a page no template generates is left in the directory; `TestPlantedEnginesCoverage` holds the suite's minimums (40 bug templates, two per category, 30 controls, 10 expected differences).
+
+The third, `bench/sets/mutation`, measures recall on real pages ([`mutation.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/mutation.go), OpenSpec change `benchmark-mutation-recall`). Its sites, [`bench/sets/mutation/sites.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/sets/mutation/sites.json), come from `omnisnap-lab sites --exclude assets/model/training-sites.txt`, so none shares a domain or a brand with the crawl the model was trained on ([Ground truth and the model](Ground-Truth-and-the-Model#mutation-testing)). `omnisnap-lab session` captures each site clean in Chrome, Firefox and WebKitGTK and mutates it in Firefox and WebKitGTK in the same session, and the whole list is run twice, into `run-1` and `run-2`. The manifest is written after the run by `bench mutation-set`, because a mutant's expected elements are known only once it is labelled: one `bug` case per effective mutant (its operator as category, its label's positive elements as `expect`, its page `<site>/<mutant>`), one `clean` case per site, and a `mutation` block with the site list's hash, generation date and rejections, the training list's and `mutate.js`'s hashes, the sites left out with their reason, the ineffective mutants per operator and engine, and the session dates. A mutant is scored from the `labels.json` and `findings.json` its session wrote: found in the Report tier when a cause its label marks positive is a Report cause, in Report or Info when any positive cause exists. No captures are committed; the sessions stay on the maintainer's disk.
 
 ## Metrics
 
@@ -41,6 +44,8 @@ Scored per case, per engine pair and per run ([`score.go`](https://github.com/Ge
 - **Budget breaks**: relevant pairs with more causes, of any tier, than the budget (the gate's rule).
 - **Intent**: the share of intent bugs with an intent violation on an expected element.
 - **Precision**: only on labelled sets: bug labels over bug plus not-bug labels; `unclear` and unlabelled causes are counted apart. The planted set has none, and its report says "not measured: no labels".
+- **Report causes per clean page (unlabelled)**: on `clean` cases, the Report causes per page, overall and per pair. Natural engine differences on real pages are not labelled, so the count is neither false alarms nor precision; a set with no controls reports false alarms as "not measured".
+- **Recall by operator and engine**: on the mutation set, each operator's recall per engine family, marked "under quota" below 50 effective mutants; the report also lists the ineffective mutants, which recall leaves out.
 
 A case without a bundle is listed as missing and left out of every denominator.
 
@@ -103,5 +108,7 @@ Its last step is `bench check` ([`check.go`](https://github.com/GerMP21/Omnisnap
 - [`internal/bench/check.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/check.go): the scheduled run's thresholds
 - [`bench/sets/planted/set.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/sets/planted/set.json): the planted set
 - [`bench/sets/planted-engines/set.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/sets/planted-engines/set.json): the planted-engines set (generated)
+- [`internal/bench/mutation.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/mutation.go): the mutation set from a session run, and scoring a mutant by its label
+- [`bench/sets/mutation/sites.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/sets/mutation/sites.json): the mutation set's sites, none from training
 - [`.github/workflows/bench.yml`](https://github.com/GerMP21/Omnisnap/blob/main/.github/workflows/bench.yml): the scheduled run
 - [`bench/results/`](https://github.com/GerMP21/Omnisnap/tree/main/bench/results): the published reports, one directory per set (`<date>-<version>-<set>/`)

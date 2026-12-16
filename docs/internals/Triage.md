@@ -64,6 +64,8 @@ The rule's weight (3 hard, 2 any consequence, 1 none; halved for an expected KB 
 
 **The model does not set the tier.** [`ShippedTierTau`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/model.go) reads `tier_tau` from `gbdt-meta.json`; the shipped metadata has none, so the switch in [`group.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/group.go) stays off. Why: [Ground truth and the model](Ground-Truth-and-the-Model).
 
+**Where the model and the novelty table come from.** Both were built from the 500 sites of the training crawl, listed in [`training-sites.txt`](https://github.com/GerMP21/Omnisnap/blob/main/assets/model/training-sites.txt). The list is kept current with the shipped model, and no benchmark uses a listed site or another site of its brand ([Ground truth and the model](Ground-Truth-and-the-Model)).
+
 ### 4. Evidence
 
 | Evidence | From | Says |
@@ -118,3 +120,4 @@ The summary carries a compact form (the perception score, the ink agreement); `f
 - [`internal/triage/evidence/consensus.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/evidence/consensus.go): consensus across engines
 - [`internal/triage/evidence/calibration.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/evidence/calibration.go): the perception model, calibrated from the baseline
 - [`assets/model/embed.go`](https://github.com/GerMP21/Omnisnap/blob/main/assets/model/embed.go): the shipped model and its metadata
+- [`assets/model/training-sites.txt`](https://github.com/GerMP21/Omnisnap/blob/main/assets/model/training-sites.txt): the sites the model and the novelty table were built from
