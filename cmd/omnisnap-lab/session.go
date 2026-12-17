@@ -80,12 +80,13 @@ func session(ctx context.Context, args []string) error {
 			return o, err
 		}
 		o.Mutants = map[string]groundtruth.SessionMutants{}
-		for _, e := range running {
+		for _, slot := range running {
 			if ctx.Err() != nil {
 				return o, ctx.Err()
 			}
+			e := slot.e
 			// --require-effective stays off: it biases the set (SPEC-ground-truth.md §2).
-			st, err := mutateOne(ctx, dir, base, e, *perEngine, false)
+			st, err := mutateOne(ctx, dir, base, slot, *perEngine, false)
 			m := groundtruth.SessionMutants{Mutants: st.mutants, Effective: st.effective}
 			if err != nil {
 				m.Error = err.Error()

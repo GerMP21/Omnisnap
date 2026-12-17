@@ -75,13 +75,14 @@ func mutate(ctx context.Context, args []string) error {
 			if *only != "" && !strings.Contains(base.Slug, *only) {
 				continue
 			}
-			for _, e := range running {
+			for _, slot := range running {
+				e := slot.e
 				if have := existingMutants(dir, base.Slug, e.id); have >= *perEngine {
 					fmt.Printf("  %s/%s: %d mutant(s) already there, skipped\n", base.Slug, e.id, have)
 					skipped++
 					continue
 				}
-				st, err := mutateOne(ctx, dir, base, e, *perEngine, *requireEffective)
+				st, err := mutateOne(ctx, dir, base, slot, *perEngine, *requireEffective)
 				total.pages += st.pages
 				total.mutants += st.mutants
 				total.effective += st.effective
@@ -117,9 +118,12 @@ type mutStats struct {
 	pages, mutants, effective, labeled int
 }
 
-// mutateOne injects and labels one page's mutants in one engine.
-func mutateOne(ctx context.Context, dir string, base pageMeta, e labEngine, perEngine int, requireEffective bool) (mutStats, error) {
+// mutateOne injects and labels one page's mutants in one engine. A browser that
+// refuses the session is relaunched, and one that cannot close it is marked
+// dead, so a page that hangs the browser costs that page only.
+func mutateOne(ctx context.Context, dir string, base pageMeta, slot *engineSlot, perEngine int, requireEffective bool) (mutStats, error) {
 	var st mutStats
+	e := slot.e
 	clean, clean2, ok, err := cleanPair(dir, e.id)
 	if err != nil {
 		return st, err
@@ -131,10 +135,11 @@ func mutateOne(ctx context.Context, dir string, base pageMeta, e labEngine, perE
 		return st, fmt.Errorf("the two runs disagree (%d vs %d nodes)", clean.Meta.Nodes, clean2.Meta.Nodes)
 	}
 	mask := layoutdiff.DynamicMask(layoutdiff.Prep(clean, ""), layoutdiff.Prep(clean2, ""))
-	sess, err := e.new(ctx)
+	sess, err := slot.session(ctx)
 	if err != nil {
 		return st, err
 	}
+	e = slot.e
 	results, err := groundtruth.CaptureMutants(ctx, sess, groundtruth.MutateOptions{
 		Out: dir, BaseSlug: base.Slug, URL: base.URL, Engine: e.id,
 		PerEngine: perEngine, RequireEffective: requireEffective,
@@ -148,7 +153,10 @@ func mutateOne(ctx context.Context, dir string, base pageMeta, e labEngine, perE
 		},
 		Logf: func(f string, a ...any) { fmt.Printf("  "+f+"\n", a...) },
 	})
-	_ = sess.Close(context.WithoutCancel(ctx))
+	if cerr := sess.Close(context.WithoutCancel(ctx)); cerr != nil {
+		fmt.Printf("  %s/%s: the session did not close, the browser is relaunched for the next page: %v\n", base.Slug, e.id, cerr)
+		slot.dead = true
+	}
 	if err != nil {
 		return st, err
 	}
@@ -276,7 +284,7 @@ func cleanPair(dir, engine string) (a, b *schema.Capture, ok bool, err error) {
 }
 
 // mutantEngines launches one browser per wanted family, in discovery order.
-func mutantEngines(ctx context.Context, wanted string) ([]labEngine, error) {
+func mutantEngines(ctx context.Context, wanted string) ([]*engineSlot, error) {
 	found, err := discovery.Find(ctx, discovery.Options{})
 	if err != nil {
 		return nil, err
@@ -287,7 +295,7 @@ func mutantEngines(ctx context.Context, wanted string) ([]labEngine, error) {
 			want[e] = true
 		}
 	}
-	var out []labEngine
+	var out []*engineSlot
 	seen := map[schema.Family]bool{}
 	for _, b := range found {
 		if seen[b.Family] {
@@ -302,14 +310,16 @@ func mutantEngines(ctx context.Context, wanted string) ([]labEngine, error) {
 			continue
 		}
 		seen[b.Family] = true
-		out = append(out, e)
+		out = append(out, &engineSlot{b: b, e: e})
 	}
 	return out, nil
 }
 
-func closeEngines(es []labEngine) {
+func closeEngines(es []*engineSlot) {
 	for i := len(es) - 1; i >= 0; i-- {
-		es[i].close()
+		if es[i].e.close != nil {
+			es[i].e.close()
+		}
 	}
 }
 

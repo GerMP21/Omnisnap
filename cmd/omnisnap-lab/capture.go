@@ -27,11 +27,59 @@ type labEngine struct {
 }
 
 // engineSlot is one engine's browser for the crawl; dead marks a browser that
-// crashed, so the next page relaunches it instead of failing forever.
+// crashed or hung, so the next page relaunches it instead of failing forever.
 type engineSlot struct {
 	b    discovery.Browser
 	e    labEngine
 	dead bool
+	// launch starts the browser; nil is launchLabEngine (tests replace it).
+	launch func(context.Context, discovery.Browser) (labEngine, error)
+}
+
+// relaunch closes the slot's browser and starts it again; a browser that does
+// not start leaves the slot dead.
+func (s *engineSlot) relaunch(ctx context.Context) error {
+	if s.e.close != nil {
+		s.e.close()
+	}
+	launch := s.launch
+	if launch == nil {
+		launch = launchLabEngine
+	}
+	// The browser outlives the page that relaunched it.
+	e, err := launch(context.WithoutCancel(ctx), s.b)
+	if err != nil {
+		s.dead = true
+		return err
+	}
+	s.e, s.dead = e, false
+	return nil
+}
+
+// session opens a session in the slot's browser, relaunching it first when it
+// is dead and once more when it refuses the session. A hung browser can keep
+// its last session open, and WebKitWebDriver allows one session at a time:
+// without the relaunch every later page fails with "Maximum number of active
+// sessions" (the mutation run of 2026-12-16 lost WebKitGTK for 66 sites so).
+func (s *engineSlot) session(ctx context.Context) (drivers.Session, error) {
+	if s.dead {
+		if err := s.relaunch(ctx); err != nil {
+			return nil, err
+		}
+	}
+	sess, err := s.e.new(ctx)
+	if err == nil {
+		return sess, nil
+	}
+	if err := s.relaunch(ctx); err != nil {
+		return nil, err
+	}
+	sess, err = s.e.new(ctx)
+	if err != nil {
+		s.dead = true
+		return nil, err
+	}
+	return sess, nil
 }
 
 // labCapturer captures one page in every launched engine into out/<slug>/,
@@ -96,22 +144,10 @@ func newCapturer(engines string) (labCapturer, func(), error) {
 		}
 		return nil
 	}
-	relaunch := func(slot *engineSlot) error {
-		if slot.e.close != nil {
-			slot.e.close()
-		}
-		e, err := launchLabEngine(ctx, slot.b)
-		if err != nil {
-			slot.dead = true
-			return err
-		}
-		slot.e, slot.dead = e, false
-		return nil
-	}
 	captureSite := func(ctx context.Context, out, group string, s groundtruth.Site) error {
 		for _, slot := range slots {
 			if slot.dead {
-				if err := relaunch(slot); err != nil {
+				if err := slot.relaunch(ctx); err != nil {
 					return fmt.Errorf("%s: %w", slot.b.ID, err)
 				}
 			}
@@ -126,7 +162,7 @@ func newCapturer(engines string) (labCapturer, func(), error) {
 			}
 			// The browser died between pages (a crash closes the connection):
 			// relaunch it and try this page once more.
-			if err := relaunch(slot); err != nil {
+			if err := slot.relaunch(ctx); err != nil {
 				return fmt.Errorf("%s: %w", slot.b.ID, err)
 			}
 			sess, err = slot.e.new(ctx)
