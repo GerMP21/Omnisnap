@@ -29,7 +29,7 @@
 - No new measurement. The page shows what the reports hold, and computes nothing new from them beyond choosing a report and formatting it.
 - No history of results over time. Only the newest usable report per set is shown; older reports stay in the repository.
 - No check that the measured commit's code equals the released commit's code. The version string is the check, and the publishing process keeps the two the same (decision 7).
-- No change to the reports' format, the README or the release workflows.
+- No change to the report format or the release workflows. The report's optional `capture` field comes from `reuse-benchmark-captures`.
 
 ## Decisions
 
@@ -106,10 +106,13 @@ The release's own code is measured before it is published. `release.yml` publish
    |
    | 1. git tag vX.Y.Z                     (local only; never pushed)
    v
- commit C carries vX.Y.Z  --> 2. build the lab, run and score every set
-   |                              (bench run; mutation sessions, then bench score;
-   |                               labelling, then score). Each report says
-   |                               version vX.Y.Z, commit C, dirty false
+ commit C carries vX.Y.Z  --> 2. build the lab; for each set, run the reuse
+   |                              check (decision 9). It passes: bench score
+   |                              the kept bundles. It fails: capture again
+   |                              (bench run; mutation sessions, then score).
+   |                              Labels carry over, new causes are labelled.
+   |                              Each report says version vX.Y.Z, commit C,
+   |                              dirty false, and names its capture build
    | 3. copy reports to bench/results/<date>-vX.Y.Z-<set>/,
    |    update the README rows, commit on dev
    | 4. git tag -d vX.Y.Z
@@ -126,10 +129,11 @@ What each rule guards against:
 
 - **Local only.** Pushing the tag in step 1 would publish a release from `dev` before any benchmark runs. Deleting a pushed tag afterwards does not undo the release or the packages.
 - **Score before deleting the tag.** The version is read when the report is written (Context). A set scored after step 4 says `<previous tag>-<n>-g<hash>`, and the site skips it. This matters for the sets whose scoring is a separate step: mutation after its sessions, precision after labelling.
-- **Check each report before committing.** Each `report.json` must have `omnisnap.version == "vX.Y.Z"` and `dirty == false`.
+- **Check each report before committing.** Each `report.json` must have `omnisnap.version == "vX.Y.Z"` and `dirty == false`, and its capture builds must be clean.
+- **Reuse only what the check allows.** A set is rescored from kept bundles only when the reuse check passes for every capture build its bundles name (decision 9). The check's output is kept with the release's notes in this step, so the owner sees why each set was or was not captured again.
 - **Main has nothing dev lacks.** M's code is then C's plus the committed reports and README rows. The site checks only the version string, so a hotfix made on `main` and not merged into `dev` would ship code the benchmarks never ran. It goes into `dev` first.
 - **Only the owner tags, deletes tags and pushes** (`AGENTS.md`, Git).
-- **A patch release** that skips steps 1–4 deploys with the earlier release's reports, named as such (decision 3).
+- **A patch release** that skips steps 1–4 deploys with the earlier release's reports, named as such (decision 3). With the reuse check, a patch release can also run steps 1–4 in hours instead of days when it changed nothing on the capture side.
 
 The process goes into the wiki's `Release-Process.md`, as a step before tagging, and into `Benchmarks.md` "Publishing numbers".
 
@@ -141,10 +145,21 @@ The process goes into the wiki's `Release-Process.md`, as a step before tagging,
 
 Report, manifest, site-list and wiki links use `https://github.com/GerMP21/Omnisnap/blob/<tag>/...`, as the docs' repository links do. The page and the files it cites then come from one commit.
 
+### 9. Captures are reused when the release changed nothing on the capture side
+
+Capturing is the long part of a release's benchmark run: the mutation set's two runs take about two days, and new captures give new causes that need labels. So the release scores the kept bundles again with its own build when `omnisnap-lab bench reuse-check` passes on them, and captures again only the sets it fails on. The check, the capture build that every capture records and the report's `capture` field come from `reuse-benchmark-captures` (the owner's call on 2026-12-19, backlog B45, History ZANZIBAR-284). Labels carry over with the captures (`measure-real-site-precision`, design decision 8).
+
+This change adds two things on top:
+- **The process runs the check** in step 2 of decision 7, and keeps its output with the release's notes, so the owner sees why each set was or was not captured again.
+- **The page names the capture build.** When a shown report's `capture` field names builds other than the scoring release, the measured-with line says "captured with" each of them by commit, and says when a build was stamped. A development build is never named as a release. A capture build from a modified tree stops the site build, like a scoring build from one.
+
+*Alternative:* capture everything again at every release (decision 7 as first written, History ZANZIBAR-280): about two days of machine time and a labelling round per release, and it measures changed page content as well as changed code.
+
 ## Risks / Trade-offs
 
 - **[A report format change (`bench-report/2`) breaks the deploy]** → This is intended. The build names the file and the unknown schema, and the site keeps its previous deployment until `build.py` learns the new format.
 - **[A release tag left behind in a report]**: a report measured on a local tag that was never released carries a release-looking version. → The process commits reports only for the release being made. A report whose version is later than the deployed tag stops the build, since the tag's tree cannot hold a later release's measurement.
+- **[Pages age]**: reused captures of real sites can be months old. → Each report already gives its run dates, and the page shows them. A set whose captures are older than the owner wants is captured again by choice; the check only allows reuse, it never requires it.
 - **[Code drift between C and M]** → Guarded by the process (main has nothing dev lacks), not by the build: the owner chose the string check. A tree comparison can be added later if this ever bites.
 - **[A long page]** → A table of contents, as the docs pages have, and the summary table first, so a visitor can stop after it.
 - **[Headline choice can flatter]** → Headlines are fixed in the template and reviewed like code. Where a set has halves, the held-out half's figure is the headline. Every breakdown is on the page regardless.
@@ -157,5 +172,7 @@ Report, manifest, site-list and wiki links use `https://github.com/GerMP21/Omnis
 - Rollback means redeploying the previous tag: the page exists only in the build output.
 
 ## Open Questions
+
+- The first mutation measurement (`benchmark-mutation-recall` task 3.4) was captured before capture builds were recorded. `reuse-benchmark-captures` stamps run 2 and run 1's 55 redone sites from the kept `e202b5f` lab, but run 1's other 245 sites cannot be stamped (their binary was overwritten). At the release, either run 1 is captured again, or run 2 becomes the scored run and run 1 the stability run. The owner decides when the release is prepared; the process and the page work the same either way.
 
 - Which figure is the headline for the WPT and published-dataset sets depends on which datasets pass the licence spike in `add-reference-benchmarks`. The template's `data-headline` is set when that change is done. The mechanism does not change.

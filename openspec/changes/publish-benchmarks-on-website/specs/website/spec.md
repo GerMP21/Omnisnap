@@ -67,8 +67,17 @@ Every measured figure on `/benchmarks/` and in the landing page's summary SHALL 
 - **WHEN** the site's tests build the page from fixture reports
 - **THEN** every figure on the built page equals the matching value in its fixture report
 
+### Requirement: A result scored from kept captures names the build that captured them
+When a usable report names capture builds other than the release that scored it, the benchmarks page SHALL name each of them by commit beside the release, and SHALL NOT call a development build a release.
+
+#### Scenario: A release scores captures kept from an earlier build
+- **GIVEN** the `mutation` report shown was scored with `v0.4.0` from bundles captured by a development build at commit `e202b5f`
+- **WHEN** a visitor reads the `mutation` results
+- **THEN** the page names `v0.4.0` as the release they were measured with, and says the pages were captured with commit `e202b5f`
+- **AND** it does not call `e202b5f` a release
+
 ### Requirement: A bad report stops the deploy
-A report under `bench/results/` that cannot be read, has a format the build does not know, records that it was measured from a modified tree, or names a release later than the deployed one SHALL stop the site build, with an error naming the file, and so the deploy. The live site SHALL then keep serving the previous deployment.
+A report under `bench/results/` that cannot be read, has a format the build does not know, records that it was measured or captured from a modified tree, or names a release later than the deployed one SHALL stop the site build, with an error naming the file, and so the deploy. The live site SHALL then keep serving the previous deployment.
 
 #### Scenario: A report from a modified tree stops the deploy
 - **GIVEN** a committed `report.json` measured with `v0.4.0` records that the tree was modified
@@ -80,6 +89,11 @@ A report under `bench/results/` that cannot be read, has a format the build does
 - **GIVEN** the site is deployed for `v0.4.0` and the tag holds a report measured with `v0.5.0`
 - **WHEN** a deploy runs
 - **THEN** the build fails with an error naming that file and both versions
+
+#### Scenario: A capture build from a modified tree stops the deploy
+- **GIVEN** a committed `report.json` measured with `v0.4.0` names a capture build whose tree was modified
+- **WHEN** a deploy runs
+- **THEN** the build fails with an error naming that file and the capture commit
 
 #### Scenario: A broken report stops the deploy
 - **GIVEN** a committed `report.json` is not valid JSON

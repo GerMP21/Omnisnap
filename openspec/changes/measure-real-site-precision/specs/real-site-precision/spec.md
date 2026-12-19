@@ -37,6 +37,21 @@ The owner SHALL then confirm or change every label. A cause SHALL count only onc
 - **WHEN** the model labels a cause `bug` and the owner changes it to `capture`
 - **THEN** the final label is `capture`, the model's label stays recorded, and the cause counts in the share the owner changed
 
+### Requirement: Labels carry over to a rescoring of the same captures
+
+When the same captures are scored again by a later build, a cause on the same page and engine pair, for the same element and with the same kinds, SHALL keep its labels. Only the other causes SHALL be labelled again by the model and reviewed by the owner. The report SHALL give how many labels were carried over and how many were made for it.
+
+#### Scenario: A release that changed only triage
+
+- **GIVEN** labelled captures, and a release that scores them again and keeps 400 of their causes unchanged while adding 30
+- **WHEN** the labels are prepared for the release's report
+- **THEN** the 400 keep their labels, only the 30 go to the model and the owner, and the report says 400 carried over and 30 new
+
+#### Scenario: The same element with different kinds
+
+- **WHEN** a rescoring gives a cause on the same element as a labelled cause but with different kinds
+- **THEN** it is labelled again
+
 ### Requirement: Agreement is measured on a blind sample
 
 Before reviewing, the owner SHALL label a random 10% of the causes, and at least 60, without seeing the model's labels.

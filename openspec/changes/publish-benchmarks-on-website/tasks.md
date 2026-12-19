@@ -2,7 +2,7 @@
 
 ## 1. Before starting
 
-- [ ] 1.1 Check the prerequisites: the five benchmark changes (`add-benchmark-harness`, `expand-planted-suite`, `benchmark-mutation-recall`, `add-reference-benchmarks`, `measure-real-site-precision`) are done, each with its report committed, and `redesign-website` is archived. Verify: `openspec list --json` shows each benchmark change with every task done, and `openspec/specs/website/spec.md` holds the redesign's requirements (themes, no JavaScript dependency, nothing from third parties).
+- [ ] 1.1 Check the prerequisites: the five benchmark changes (`add-benchmark-harness`, `expand-planted-suite`, `benchmark-mutation-recall`, `add-reference-benchmarks`, `measure-real-site-precision`) are done, each with its report committed, and `reuse-benchmark-captures` and `redesign-website` are archived. Verify: `openspec list --json` shows each benchmark change with every task done and no longer lists `reuse-benchmark-captures`, and `openspec/specs/website/spec.md` holds the redesign's requirements (themes, no JavaScript dependency, nothing from third parties).
 
 ## 2. Reading the reports
 
@@ -10,13 +10,14 @@
   - accept only `bench-report/1`;
   - keep only reports whose version is a release tag (reuse the tag pattern in `versions()`);
   - take the newest by `date`;
-  - stop the build, naming the file, on unreadable JSON, an unknown schema, a usable report with `dirty: true`, or a version later than the deployed tag.
+  - stop the build, naming the file, on unreadable JSON, an unknown schema, a usable report with `dirty: true` or a `capture` build with `dirty: true`, or a version later than the deployed tag.
 
   Verify: `tools/site/test_build.py` tests with fixture reports in `tools/site/testdata/bench/`: a development-build report is skipped, the newer of two release reports wins, and each stopping case fails with the file named.
 - [ ] 2.2 Resolve the placeholders `{{bench:<set>.<path>}}`, `{{bench-set:<set>}}`, `{{bench-summary}}` and `{{bench-results:<set>}}` (design decisions 1, 3 and 4). Rules:
   - a proportion renders as "k/n (rate%, 95% CI low–high%)";
   - not-measured values follow the same rules as `internal/bench/markdown.go`;
   - a report from an earlier release is named as such;
+  - a report whose `capture` field names builds other than the scoring release says "captured with" each of them by commit, and "stamped" where it applies;
   - a set with no usable report shows its `data-unmeasured` reason;
   - an unknown path or report field stops the build.
 
@@ -45,9 +46,9 @@
 
 ## 5. The process and the docs
 
-- [ ] 5.1 Write the publishing process (design decision 7) into the wiki:
-  - `docs/internals/Release-Process.md`, as a step before tagging the release: tag locally on `dev`, never push it; run and score every set while the tag exists; check each report's version and `dirty`; commit the reports and README rows; delete the local tag; merge `dev` into `main` with nothing on `main` that `dev` lacks; tag again on `main` and push;
-  - `docs/internals/Benchmarks.md` "Publishing numbers": the same steps, and that the site reads the newest release report per set and skips development-build reports.
+- [ ] 5.1 Write the publishing process (design decisions 7 and 9) into the wiki:
+  - `docs/internals/Release-Process.md`, as a step before tagging the release: tag locally on `dev`, never push it; for each set run `bench reuse-check`, then score the kept bundles when it passes or capture again when it fails, while the tag exists; carry labels over and label only new causes; check each report's version, `dirty` and capture builds; commit the reports and README rows; delete the local tag; merge `dev` into `main` with nothing on `main` that `dev` lacks; tag again on `main` and push;
+  - `docs/internals/Benchmarks.md` "Publishing numbers": the same steps with the reuse check, and that the site reads the newest release report per set and skips development-build reports.
 
   Verify: `go test ./test/internals/` passes.
 - [ ] 5.2 Update `specs/SPEC-website.md` (the pages table gains `/benchmarks/` and its source, and the behaviour gains the report rules and the version exception) and `docs/internals/Website.md` (the page, the placeholders, `site/benchmarks.html` in its `## Source files`). Verify: `go test ./test/internals/` and `python3 -m unittest discover tools/site` pass, and `openspec validate publish-benchmarks-on-website` passes.
@@ -56,7 +57,7 @@
 
 - [ ] 6.1 With the owner, after the owner's analysis and fixes, follow the publishing process for the next release:
   1. the owner tags it locally;
-  2. every set is run and scored;
+  2. each set's reuse check is run; sets that pass are scored from their kept bundles, the others are captured again and scored; labels carry over and new causes are labelled (design decision 9's open question on run 1 is settled with the owner first);
   3. the reports are checked and committed;
   4. the owner deletes the tag, merges into `main`, tags again and pushes.
 

@@ -1699,3 +1699,55 @@ open.
    their slugs.
 2. The self-test that greps the Not checked table for the bot-wall page
    (`e2e-report.yml`) accepts the new name.
+
+## B45: A release's benchmark run recaptures every set, even when the release changed nothing on the capture side
+
+**Status:** planned (2026-12-19) in OpenSpec change [`reuse-benchmark-captures`](../openspec/changes/reuse-benchmark-captures/tasks.md) (capture builds, the reuse check, stamping); the publishing step and the page in [`publish-benchmarks-on-website`](../openspec/changes/publish-benchmarks-on-website/tasks.md), design decision 9 and tasks 5.1 and 6.1; the label carry-over in [`measure-real-site-precision`](../openspec/changes/measure-real-site-precision/tasks.md), design decision 8 and task 2.6. The owner's call (2026-12-19): reuse the captures when the release did not change how pages are captured. It changes History decision ZANZIBAR-280 (ZANZIBAR-284).
+
+### Problem
+
+The publishing process measures a release on a local tag before it is
+published (`publish-benchmarks-on-website`, design decision 7). Every set is
+run and scored with the release's own code, so every report names that release.
+For the real-site sets this means capturing everything again:
+
+- `benchmark-mutation-recall` runs its whole set twice, with one session per
+  site. Run 2 of the first measurement took from 2026-12-17 19:22 to
+  2026-12-19 04:04, about 33 hours including a reboot. Run 1 took about a day,
+  and 55 of its sites needed a redo of about 6.5 hours.
+- `measure-real-site-precision` labels every Report cause, with a model first
+  and the owner last. New captures can give new causes, which need new labels.
+
+The fixes made between a measurement and the release are usually in the
+comparison and the triage, not in the capture. Then the captures of the
+development build and the release's would be the same, and the only part
+that has to run again is the scoring. Pages also change over time, so a
+recapture measures different content as well as different code.
+
+A report today records only one build (`internal/bench/report.go`: `omnisnap`
+version and commit), the one that scored it. A report built from older
+captures would hide which build captured them.
+
+### Success criteria (proposed)
+
+1. A report records the build that captured its bundles (version, commit,
+   modified tree) separately from the build that scored them. If the bundles
+   do not record their capture build yet, they start to.
+2. A check, not a judgement, decides whether captures can be reused: it fails
+   when the diff between the capture commit and the release commit touches the
+   capture side. That covers the capture pipeline, the probe and injected
+   scripts, `mutate.js`, the drivers, the lab's session code and the engine
+   versions. The list of paths lives next to the check, with a test.
+3. When the check passes, the release's step 2 rescores the existing bundles
+   with the tagged build, and no set is recaptured. When it fails, only the
+   sets whose capture it affects are recaptured.
+4. Labels carry over: a cause whose finding id is unchanged keeps its final
+   label, and only new or changed causes go to the model and the owner's
+   review. The blind agreement sample is not redone unless the labelling
+   guide or the prompt changed.
+5. The benchmarks page and the README rows say when a set's pages were
+   captured with an earlier build than the one that scored them, and name
+   both builds.
+6. Design decision 7 and task 5.1 of `publish-benchmarks-on-website`, and the
+   wiki page that describes the process, describe the reuse rule.
+   ZANZIBAR-280 is superseded or amended by the owner.

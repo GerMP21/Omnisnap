@@ -15,6 +15,8 @@ A table row cannot say how each answer is known, what a set does not measure, or
 
 The figures must also describe the release people install. Today's reports were measured on a development build between releases (`v0.3.0-10-g0c7ba42`). The site's rule is that every version it shows names a release, and the owner plans to fix what the benchmarks find before the next release. So the results are measured on the release's own code: the benchmarks run on a local tag of the release before it is published.
 
+Capturing again at every release would cost about two days of machine time for the mutation set alone, plus a labelling round for any new causes. The fixes between a measurement and a release are usually in the comparison and the triage, which scoring re-runs on bundles already on disk. So the release rescores the kept captures with its own build when it changed nothing on the capture side, and captures again only what it did change (the owner's call, 2026-12-19, backlog B45).
+
 ## What Changes
 
 - **A benchmarks page at `/benchmarks/`** that shows **everything** the reports hold. It is built by `tools/site/build.py` from the reports committed at the deployed release's tag, using the newest report for each set. It has:
@@ -42,12 +44,13 @@ The figures must also describe the release people install. Today's reports were 
   - A set whose newest release report is from an earlier release shows it and names that release. A patch release can then ship without re-running the long benchmarks.
   - A report marked as measured from a modified tree stops the build.
 - **The publishing process is written down.** The owner tags the release locally on `dev` and never pushes that tag, since a pushed `v*` tag publishes a release. The owner then:
-  1. runs and scores every benchmark while the local tag exists;
+  1. runs and scores every benchmark while the local tag exists: a set whose captures pass the reuse check below is scored again from its kept bundles, and any other set is captured again;
   2. commits the reports;
   3. deletes the local tag and merges `dev` into `main`;
   4. tags the release again on `main` and pushes it.
 
   The release workflow then deploys the site with those reports. The steps go into the wiki's `Release-Process.md` and `Benchmarks.md`.
+- **Captures are reused when the capture side is unchanged.** The process scores kept bundles again when `omnisnap-lab bench reuse-check` passes on them, and the page names the build that captured them when it is not the scoring release. The capture builds, the check and stamping come from `reuse-benchmark-captures`; labels carry over in `measure-real-site-precision`.
 - **The build checks the numbers.** A report that cannot be read, has an unknown format, or was measured from a modified tree stops the build, and so the deploy. Tests build the page from fixture reports.
 - **No third-party content.** No screenshots or crops of third-party sites appear, matching the benchmarks, which commit none. The real-site lists are linked, not reproduced.
 - **Timing.** The change is applied after the five benchmark changes have committed their reports. The first deploy of the page is the release that follows the owner's analysis and fixes, measured with the process above.
@@ -72,13 +75,14 @@ None.
   - `site/benchmarks.html` (new): the page's prose and placeholders;
   - `site/index.html` and `site/site.css`.
 
-  Python standard library only, as today. `deploy.yml` and `release.yml` need no change, since the reports are in the tag.
+  The site build stays on the Python standard library only, as today. `deploy.yml` and `release.yml` need no change, since the reports are in the tag.
 - **Docs:**
   - `specs/SPEC-website.md`: the pages table and the behaviour;
   - the wiki pages:
     - `Website.md`;
-    - `Benchmarks.md` ("Publishing numbers": the release tag, and the site reading the same reports as the README);
-    - `Release-Process.md`: the benchmark run before a release.
+    - `Benchmarks.md` ("Publishing numbers": the release tag, the reuse check in the process, and the site reading the same reports as the README);
+    - `Release-Process.md`: the benchmark run before a release, with the reuse check.
 - **Depends on:**
   - the benchmark changes, each with its report committed: `add-benchmark-harness`, `expand-planted-suite`, `benchmark-mutation-recall`, `add-reference-benchmarks` and `measure-real-site-precision`;
+  - `reuse-benchmark-captures`, archived first: the capture builds, the report's `capture` field and `bench reuse-check`;
   - `redesign-website` archived first, so that this delta applies to the redesigned site's spec.

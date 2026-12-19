@@ -37,7 +37,9 @@ The owner decided how labels are made (2026-12-15): **a multimodal model labels 
   - false alarms per page, split into `acceptable` and `capture`;
   - real bugs found in the Info sample;
   - the blind kappa and the share the owner changed;
-  - per-category counts.
+  - per-category counts;
+  - how many labels were carried over and how many were made for the report.
+- **Labels carry over to the same captures.** When a release scores the kept captures again (`reuse-benchmark-captures`, backlog B45), a cause on the same element, page and pair with the same kinds keeps its labels. Only new or changed causes go to the model and the owner, so a release does not need a whole labelling round.
 - **The spec's rule changes from "never use human labels as ground truth" to "never train on, tune on or set tiers from labelled real-site causes: they measure precision only".**
 
 ## Capabilities

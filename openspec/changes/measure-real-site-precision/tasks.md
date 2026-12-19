@@ -18,7 +18,8 @@
   - a test of the server checks that it binds only to 127.0.0.1, that a decision is written at once, and that the blind mode's responses contain no model label;
   - a manual review of five fixture causes, recorded in this task's line.
 - [ ] 2.4 Add the dataset guard: a test asserts that `omnisnap-lab dataset` reads nothing under `bench/sets/real-sites/`. Verify: the test passes, and fails when a temporary change makes the exporter open that path.
-- [ ] 2.5 Document the label commands in `docs/internals/Benchmarks.md`, with the process diagram, and name every new file in `## Source files`. Verify: `go test ./test/internals/` passes.
+- [ ] 2.5 Document the label commands in `docs/internals/Benchmarks.md`, with the process diagram and the carry-over of task 2.6, and name every new file in `## Source files`. Verify: `go test ./test/internals/` passes.
+- [ ] 2.6 Carry labels over (design decision 8): `label export --labels <labels.json>` skips the causes whose label carries over (same page, pair, `side`, `nodeId` and kinds) and lists them, and `label import` and the scoring count carried and new labels apart. Verify: unit tests on a fixture with labels: an unchanged cause is skipped, a cause with changed kinds is exported, a gone cause is kept but not counted, and the counts are right.
 
 ## 3. Scoring with labels
 
@@ -33,6 +34,6 @@
 
 ## 5. The report
 
-- [ ] 5.1 Score the corpus, and commit the report with `labels.json` under `bench/results/`: held-out precision per pair as the headline, the development half and both halves beside it, false alarms by category, Info-sample bugs, the blind kappa, the share changed, the model id and the prompt hash. No crop. Verify: a script recounts one pair's categories from `labels.json` and matches the report, and `git status` shows no PNG under `bench/`.
+- [ ] 5.1 Score the corpus, and commit the report with `labels.json` under `bench/results/`: held-out precision per pair as the headline, the development half and both halves beside it, false alarms by category, Info-sample bugs, the blind kappa, the share changed, the labels carried over and made new, the model id and the prompt hash. No crop. Verify: a script recounts one pair's categories from `labels.json` and matches the report, and `git status` shows no PNG under `bench/`.
 - [ ] 5.2 Replace the README's "Precision on real sites: not measured yet" row with rows that cite the report: held-out precision per pair and the blind kappa. Verify: the README test from `add-benchmark-harness` passes.
 - [ ] 5.3 Describe the labelled corpus, the process and the boundary in `Ground-Truth-and-the-Model.md` and `Triage.md` (the boundary). In `Ground-Truth-and-the-Model.md`, the dataset's "so precision is never reported" stays true for the training dataset, and it gains a pointer to the labelled corpus as the place precision comes from. Verify: `go test ./test/internals/` passes, and `grep -n 'precision is never reported' docs/internals/Ground-Truth-and-the-Model.md` shows the line with that pointer.

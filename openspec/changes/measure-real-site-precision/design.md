@@ -66,6 +66,13 @@
 
 7. **Cohen's kappa is computed in Go**, in `internal/bench`, over the four categories and over `bug` against the rest, with the confusion table in the report. It needs no dependency.
 
+8. **Labels carry over when the same captures are scored again.** A release scores kept captures again with its own build when `bench reuse-check` shows it changed nothing on the capture side (`reuse-benchmark-captures`; the process in `publish-benchmarks-on-website`, design decision 9; the owner's call, 2026-12-19, backlog B45). The crops are then the same pixels, so a label still describes them.
+   - A label carries over when the new scoring has a cause on the same page and engine pair, for the same element (`side` and `nodeId` in those captures), with the same kinds. It keeps its model label, model id, prompt hash and the owner's final label.
+   - Any other cause is new: it is exported, labelled by the model and reviewed by the owner as in decisions 2 and 3. A label whose cause is gone is kept in `labels.json` but not counted.
+   - The blind sample and its kappa are carried over too. They are redone only when the guide or the prompt changes, since a new prompt hash means a new labelling run (Risks).
+   - The report gives how many labels were carried over and how many were made for it.
+   - Rejected: matching by finding id alone. The id comes from the scoring code, which is exactly what a release changes; the element in the captures does not.
+
 ## Risks / Trade-offs
 
 - [One validator: the owner's judgement is the truth] → The guide fixes the categories. The blind kappa shows how far a different labeller (the model) agrees. Every label, with the model's reason, is committed, so anyone can disagree in public.
