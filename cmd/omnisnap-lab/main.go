@@ -37,9 +37,11 @@ Commands:
   planted gen [--root .]          (testdata/planted-engines pages and bench/sets/planted-engines)
   bench planted-set [--out bench/sets/planted/set.json]
   bench mutation-set --bundles <run-1 dir> [--out bench/sets/mutation/set.json]
-  bench score --set <dir> --bundles <dir> --out <dir>
-  bench run   --set <dir> --out <dir> [--engines chrome,firefox,webkitgtk] [--runs 2]
+  bench score --set <dir> --bundles <dir> --out <dir> [--workers 1]
+  bench run   --set <dir> --out <dir> [--engines chrome,firefox,webkitgtk] [--runs 2] [--workers 1]
   bench check --report <report.json> [--min-recall 0.8] [--max-false-alarms 0.1]
+  bench reuse-check --bundles <dir> [--paths bench/capture-paths.txt]
+  bench stamp --bundles <run dir> --binary <lab binary> [--sites <file>]
 
 The lab is not shipped; the release tooling builds only ./cmd/omnisnap.
 `

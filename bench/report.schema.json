@@ -19,7 +19,25 @@
         "dirty": { "description": "The tree had uncommitted changes.", "type": "boolean" }
       }
     },
+    "capture": {
+      "description": "The builds that captured the bundles, present only when one of them is not the scoring build (reuse-benchmark-captures). An entry with an empty commit counts the case runs whose bundles name no build.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["version", "commit", "dirty", "caseRuns"],
+        "additionalProperties": false,
+        "properties": {
+          "version": { "type": "string" },
+          "commit": { "type": "string" },
+          "dirty": { "description": "The capture build's tree had uncommitted changes.", "type": "boolean" },
+          "stamped": { "description": "Recorded after the capture by `bench stamp`, from the binary said to have captured it.", "type": "boolean" },
+          "caseRuns": { "description": "Case runs this build captured; a case captured in two runs counts twice.", "type": "integer", "minimum": 1 }
+        }
+      }
+    },
     "command": { "description": "The command line, as typed.", "type": "string", "minLength": 1 },
+    "workers": { "description": "How many sites were scored at once, present only when more than one: the diff-and-triage times were then measured in parallel.", "type": "integer", "minimum": 2 },
     "machine": {
       "type": "object",
       "required": ["os", "arch", "cpu", "cpus", "memoryMB", "ci"],

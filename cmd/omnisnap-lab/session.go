@@ -96,7 +96,10 @@ func session(ctx context.Context, args []string) error {
 		return o, nil
 	}
 	fmt.Printf("session: %d site(s) in %s, into %s\n", len(doc.Sites), *list, *out)
-	res, err := groundtruth.RunSessions(ctx, doc.Sites, groundtruth.SessionOptions{Out: *out, Limit: *limit}, step,
+	// Every session.json names the build that captured it, so a later build
+	// can score the site again (bench reuse-check).
+	build := bench.BuildInfo(".").CaptureBuild()
+	res, err := groundtruth.RunSessions(ctx, doc.Sites, groundtruth.SessionOptions{Out: *out, Limit: *limit, Build: &build}, step,
 		func(format string, a ...any) { fmt.Printf(format+"\n", a...) })
 	fmt.Printf("session: %d done, %d excluded, %d already finished, %d restarted\n", res.Done, res.Excluded, res.Skipped, res.Restarted)
 	return err

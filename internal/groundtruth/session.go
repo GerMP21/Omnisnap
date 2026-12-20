@@ -29,6 +29,19 @@ const (
 	SessionExcluded = "excluded"
 )
 
+// CaptureBuild is the lab build that captured a site's bundles
+// (reuse-benchmark-captures): a later build may score them again only when
+// `bench reuse-check` finds nothing on the capture side changed since it.
+type CaptureBuild struct {
+	Version string `json:"version"`
+	Commit  string `json:"commit"`
+	// Dirty marks a build from a tree with uncommitted changes.
+	Dirty bool `json:"dirty"`
+	// Stamped marks a build recorded after the capture by `bench stamp`, from
+	// the binary the owner says captured the site, not by the capture itself.
+	Stamped bool `json:"stamped,omitempty"`
+}
+
 // SessionRecord is a finished site's session.json.
 type SessionRecord struct {
 	URL      string `json:"url"`
@@ -43,6 +56,9 @@ type SessionRecord struct {
 	Nodes map[string]int `json:"nodes,omitempty"`
 	// Mutants is each mutated engine's tally, or why it has none.
 	Mutants map[string]SessionMutants `json:"mutants,omitempty"`
+	// Capture is the build that captured the site; absent in sessions
+	// written before it was recorded.
+	Capture *CaptureBuild `json:"capture,omitempty"`
 }
 
 // SessionMutants is one engine's mutation result in a session.
@@ -69,6 +85,8 @@ type SessionOptions struct {
 	Limit int // 0: every site
 	Guard DiskGuard
 	Now   func() time.Time // the clock; nil is time.Now
+	// Build is written into every session.json as the capture build.
+	Build *CaptureBuild
 }
 
 // SessionResult is a run's tally.
@@ -170,7 +188,7 @@ func RunSessions(ctx context.Context, sites []Site, o SessionOptions, step Sessi
 		rec := SessionRecord{
 			URL: s.URL, Status: SessionDone,
 			Started: started.Format(time.RFC3339), Date: started.Format("2006-01-02"),
-			Nodes: outcome.Nodes, Mutants: outcome.Mutants,
+			Nodes: outcome.Nodes, Mutants: outcome.Mutants, Capture: o.Build,
 		}
 		switch {
 		case err != nil:
@@ -190,6 +208,11 @@ func RunSessions(ctx context.Context, sites []Site, o SessionOptions, step Sessi
 		res.Done++
 	}
 	return res, nil
+}
+
+// WriteSession rewrites a finished site's session.json (bench stamp).
+func WriteSession(out, slug string, rec SessionRecord) error {
+	return writeSession(filepath.Join(out, slug), rec)
 }
 
 func writeSession(dir string, rec SessionRecord) error {

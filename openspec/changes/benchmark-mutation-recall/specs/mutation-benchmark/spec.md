@@ -46,7 +46,7 @@ A site whose clean captures differ between engines in node count by more than 20
 
 ### Requirement: A mutant counts as found by its label
 
-An effective mutant SHALL count as found in the Report tier when at least one cause its `labels.json` marks positive is in the Report tier, and found in Report or Info when any positive cause exists.
+An effective mutant SHALL count as found in the Report tier when at least one of its positive causes is in the Report tier, and found in Report or Info when any positive cause exists. Its positive causes SHALL be the scoring build's causes on the elements its `labels.json` marks changed, by the labelling rule in `SPEC-ground-truth.md` §2.
 
 Ineffective mutants SHALL be counted and reported, and SHALL be left out of recall.
 

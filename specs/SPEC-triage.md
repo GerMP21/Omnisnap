@@ -96,9 +96,13 @@ Per conventions. KB entries are data, not code: each names one rule in `kbrules.
 - **Planted gates** (`SPEC-ground-truth.md`): recall in the Report tier, 0 Report on controls.
 - **Unit:** each consequence and each hard/soft decision, including the overflow modes and the image-replacement exception.
 
+### 7. Determinism
+
+The same captures give the same causes on every run: the same ids, order, tiers, kinds, selectors and instances. Ties, between instances to name a group after (equal impact and height) or between candidates for an element's dominant typography, go to the first in document order. No result may depend on Go's map order: a `range` over a map in `internal/layoutdiff`, `internal/triage`, `internal/triage/evidence` or `internal/pipeline` iterates in a fixed order or carries `// order-free: <reason>`, which `TestFindingsCodeDoesNotDependOnMapOrder` checks (change `make-findings-deterministic`, backlog B47).
+
 ## Boundaries
 
-- **Always:** explain every Info cause that has a KB match; keep tiers rule-based until the gate passes and the switch is approved.
+- **Always:** explain every Info cause that has a KB match; keep tiers rule-based until the gate passes and the switch is approved; give the same captures the same causes on every run.
 - **Ask first:** adding or changing a KB entry; changing the hard set; switching the tier to the model; retraining the shipped model.
 - **Never:** hide a hard consequence; let a score demote a hard consequence; use human labels.
 

@@ -50,7 +50,7 @@
 5. **The set manifest is written after the run.**
    - A mutant's expected elements are only known once it is labelled.
    - `bench mutation-set --bundles <dir>` writes one `bug` case per effective mutant, with its label's positive elements as expected elements, the operator as category and the engine as family. It writes one case per clean page as well.
-   - Scoring a mutant case uses its `labels.json` `causes` directly, so the published recall uses exactly the labelling rule in `SPEC-ground-truth.md` §2.
+   - Scoring a mutant case joins the scoring build's causes with its label's changed elements, by exactly the labelling rule in `SPEC-ground-truth.md` §2. Its `labels.json` `causes`, written at capture, are no longer read by the report (`reuse-benchmark-captures`, design decision 5, 2026-12-19): a later build that scores kept captures reports its own triage.
 
 6. **Clean pages are reported, not judged.** Real pages have real engine differences, and without labels nobody knows which Report causes on a clean page are wrong. The report gives the count per page under a name that says it is unlabelled (spec requirement), and leaves the judgement to `measure-real-site-precision`.
 

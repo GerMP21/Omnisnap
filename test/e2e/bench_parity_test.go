@@ -95,7 +95,7 @@ func gateResults(t *testing.T) map[string]gateOutcome {
 // every case where the result differs from the gate's.
 func parityDiffs(t *testing.T, setDir string, gate map[string]gateOutcome) []string {
 	t.Helper()
-	r, err := bench.Score(setDir, gateGoldenDir, "omnisnap-lab bench score (TestBenchParity)", "../..", time.Time{})
+	r, err := bench.Score(setDir, gateGoldenDir, "omnisnap-lab bench score (TestBenchParity)", "../..", time.Time{}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}

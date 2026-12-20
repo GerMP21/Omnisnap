@@ -531,7 +531,7 @@ func IntentViolations(A, B *Tree, M *Match, thirds []Third, maskA, maskB map[int
 			continue // a third engine's violations are reported in its own pair
 		}
 		var kinds []string
-		for k := range e.kinds {
+		for k := range e.kinds { // order-free: sorted right after
 			kinds = append(kinds, k)
 		}
 		sort.Strings(kinds)

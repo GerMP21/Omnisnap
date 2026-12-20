@@ -26,7 +26,7 @@
 ### 1. The capture build is written where the captures are
 
 - A mutation session adds `capture: {version, commit, dirty}` to the site's `session.json`, from the same `BuildInfo` the reports use. Each site records its own build, because one run can span builds: run 1 did.
-- `bench run` writes `capture.json` (the same object) at the top of its `--out`, beside `bundles/`.
+- `bench run` writes `capture.json` (the same object) inside `<out>/bundles/`, the directory `bench score --bundles` is given.
 - A stamped record adds `"stamped": true` (decision 4).
 
 *Alternative:* a field in every capture bundle (`schema.Capture`'s meta). Rejected: the bundle format is the product's public schema, and the capture build is a benchmark concern.
@@ -51,13 +51,13 @@ Its exit status is 0 only when everything passed.
 `bench/capture-paths.txt` holds one glob per line, with comments. It covers what decides a capture's content:
 - the capture pipeline and its scripts: `internal/capture/`, `internal/groundtruth/inject/`, `internal/domaudit/`;
 - the drivers and discovery: `internal/drivers/`, `internal/discovery/`, `internal/process/`;
-- the lab's capture and session code: `cmd/omnisnap-lab/capture.go`, `session.go`, `mutate.go`, and the mutation code in `internal/groundtruth/`;
+- the lab's capture and session code: `cmd/omnisnap-lab/capture.go`, `session.go`, `mutate.go`, and the capture, session and labelling files of `internal/groundtruth/` (`label.go` holds the answer key, decision 5);
 - the set manifests and page sources: `bench/sets/`;
 - the engine setup scripts.
 
 The exact list is settled when it is written, against the coverage test.
 
-**The coverage test** loads the packages the capture code imports (`go list -deps` of the lab's capture entry points, limited to this module), and fails when one is matched by no glob. A package can be excluded only on a line that says why.
+**The coverage test** loads the module packages that the capture packages import (`go list -deps` of `internal/capture`, `internal/drivers/...`, `internal/discovery` and the inject packages), and fails when one is matched by no glob. `internal/groundtruth` and `cmd/omnisnap-lab` are covered file by file instead: both mix capture code with labelling and scoring code, and their package dependencies reach triage, which a release must be free to change. A package can be excluded only on a line that says why.
 
 *Alternatives:*
 - The owner reads the diff: quick, but nothing stops a capture change from slipping into a reused measurement.
@@ -74,7 +74,39 @@ The exact list is settled when it is written, against the coverage test.
 
 The version is computed as `BuildInfo` does, with `git describe --tags` of the revision. A stamp is the owner's statement that this binary captured these sites. The mtime check catches some mistakes but not all: a binary replaced while an old process keeps running, as happened in run 1, is not detectable. So the report says the build was stamped.
 
-### 5. What this means for the first mutation measurement
+### 5. Scoring re-runs Omnisnap on mutants; the answer key stays as captured
+
+Today `scoreMutant` (`internal/bench/mutation.go`) reads the mutant's `findings.json` and `labels.json` `causes`, both written by the lab during the session (`cmd/omnisnap-lab/mutate.go`, `mutantFindings`). Clean pages, by contrast, are compared again by `bench score`. So rescoring kept mutation bundles would keep the capture build's triage for mutants.
+
+A mutant's verdict has two parts:
+- **the answer key**: which elements the mutation changed and whether it was effective. `groundtruth.LabelMutant` computes it from the same engine's clean and mutated captures, and `labels.json` stores it (`positives`, `positiveUids`, `effective`). `bench mutation-set` builds the set manifest from it, so it is part of the set;
+- **what Omnisnap reports**: the cross-engine diff of the mutant (`bench.Compare` against the baseline engine's clean run), the clean diff it is compared with, and the join of their causes to the answer key (`groundtruth.PositiveCauses`).
+
+`bench score` recomputes the second part from the captures with the scoring build, and reads the first from `labels.json`. One function in `internal/bench` does it, and the lab's `mutantFindings` calls the same function, so capture time and scoring time cannot drift apart. The clean diff is computed once per page and engine.
+
+`findings.json` and `labels.json` `causes` stay in the bundles. The lab still writes them, and the training dataset reads them (`groundtruth.RowsFromBundle`), but the report no longer does.
+
+Because the answer key is fixed at capture, `internal/groundtruth/label.go`, where `LabelMutant` lives, is on the capture path list. That also holds `PositiveCauses`, so a change to the join blocks reuse too; that is accepted rather than splitting the file now.
+
+*Alternatives:*
+- Recompute the answer key as well: a release that changes `layoutdiff` would change which mutants are effective, and with them the set's cases, which the committed manifest fixes.
+- Keep reading the stored causes: the report would name the release but show the capture build's mutant recall.
+
+### 6. Scoring sites in parallel
+
+Scoring again now runs Omnisnap on every mutant: about 5,200 for one mutation run, at roughly 13 seconds each on the maintainer's machine under load, so 10 to 20 hours for one run scored on one core. `bench score` and `bench run` take `--workers <n>`:
+- the cases are grouped by site in manifest order (a site's clean page and its mutants share one group, and one `MutantScorer`, so the page's clean captures and clean diff are read once);
+- a pool of `n` workers scores the groups, each with its own engine map and scorer cache;
+- each case's outcome goes to its manifest position, and the engine maps are merged in group order with the existing rule, so the report does not depend on which worker finished first;
+- the first error in group order is returned.
+
+The default stays 1 because the report publishes time per page, and parallel workers compete for the CPU and memory, which inflates the diff-and-triage times. When `n` is more than 1, `report.json` records `workers` and `report.md` says the times were measured with that many workers in parallel. Memory bounds `n`: each worker holds up to four pages' captures, and the maintainer's machine has 15 GB and 8 logical CPUs, so 4 is the practical choice there.
+
+*Alternatives:*
+- Parallelise inside one page (the pairs, or the mutants of one page): less to gain, and the clean diff a page's mutants share would be computed per goroutine or behind a lock.
+- Keep one worker and accept the hours: the reuse check exists to make releases cheap, and a day of scoring undoes most of it.
+
+### 7. What this means for the first mutation measurement
 
 - Run 2: stamped whole from `omnisnap-lab-e202b5f`. It can be reused.
 - Run 1: its 55 redone sites (`lost.txt`) can be stamped, but its other 245 cannot, so `reuse-check` fails on run 1 as a whole.
@@ -83,6 +115,8 @@ The version is computed as `BuildInfo` does, with `git describe --tags` of the r
 ## Risks / Trade-offs
 
 - [A capture change outside the path list] → The coverage test on the capture code's imports, and the list is reviewed with every change to it. Reuse saves time and never decides a figure: when in doubt, capture again.
+- [Mutant scoring takes longer] → Each mutant's diff is computed again: about 4,000 diffs for the first measurement, an hour or two, against seconds for reading files. The clean diff is shared per page and engine.
+- [The recomputed scoring differs from the session's for the same build] → Task 3.3 recomputes every mutant of run 2 with the capture build's code and compares with the stored `causes`; any difference is a bug to fix before reuse is trusted.
 - [Non-Go inputs to a capture: browser flags, fonts installed on the machine, the profile] → The flags and profile live in the covered packages. Fonts and other system state are not in any diff; the engine-version check catches browser updates, not system font changes. This is the same limit two runs on one machine already have, and the stability measure shows it.
 - [A wrong stamp] → Only the owner stamps, the binary must be clean, the mtime check catches binaries newer than the sites, and the report says "stamped".
 - [Old pages] → The reports already give each run's dates. Reuse is a choice, never forced.

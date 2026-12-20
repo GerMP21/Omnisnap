@@ -2,7 +2,7 @@
 
 ## 1. Before starting
 
-- [ ] 1.1 Check the prerequisites: the five benchmark changes (`add-benchmark-harness`, `expand-planted-suite`, `benchmark-mutation-recall`, `add-reference-benchmarks`, `measure-real-site-precision`) are done, each with its report committed, and `reuse-benchmark-captures` and `redesign-website` are archived. Verify: `openspec list --json` shows each benchmark change with every task done and no longer lists `reuse-benchmark-captures`, and `openspec/specs/website/spec.md` holds the redesign's requirements (themes, no JavaScript dependency, nothing from third parties).
+- [ ] 1.1 Check the prerequisites: the five benchmark changes (`add-benchmark-harness`, `expand-planted-suite`, `benchmark-mutation-recall`, `add-reference-benchmarks`, `measure-real-site-precision`) are done, each with its report committed, and `reuse-benchmark-captures` and `redesign-website` are archived. Verify: each benchmark change is archived under `openspec/changes/archive/` or shown by `openspec list --json` with every task done (`add-benchmark-harness` was archived on 2026-12-19), `reuse-benchmark-captures` is archived, and `openspec/specs/website/spec.md` holds the redesign's requirements (themes, no JavaScript dependency, nothing from third parties).
 
 ## 2. Reading the reports
 

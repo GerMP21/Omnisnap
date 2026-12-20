@@ -17,6 +17,25 @@ func (r *Report) Markdown() []byte {
 		w("> **Modified tree.** These numbers come from a build with uncommitted changes to commit `%s`; no commit holds the code that produced them.\n\n", short(r.Omnisnap.Commit))
 	}
 	w("- Omnisnap: %s, commit `%s`\n", r.Omnisnap.Version, r.Omnisnap.Commit)
+	if len(r.Capture) > 0 {
+		var builds []string
+		for _, c := range r.Capture {
+			switch {
+			case c.Commit == "":
+				builds = append(builds, fmt.Sprintf("no recorded build (%d case runs)", c.CaseRuns))
+				continue
+			case c.Stamped && c.Dirty:
+				builds = append(builds, fmt.Sprintf("%s, commit `%s`, modified tree, stamped (%d case runs)", c.Version, short(c.Commit), c.CaseRuns))
+			case c.Stamped:
+				builds = append(builds, fmt.Sprintf("%s, commit `%s`, stamped (%d case runs)", c.Version, short(c.Commit), c.CaseRuns))
+			case c.Dirty:
+				builds = append(builds, fmt.Sprintf("%s, commit `%s`, modified tree (%d case runs)", c.Version, short(c.Commit), c.CaseRuns))
+			default:
+				builds = append(builds, fmt.Sprintf("%s, commit `%s` (%d case runs)", c.Version, short(c.Commit), c.CaseRuns))
+			}
+		}
+		w("- Captured with: %s\n", strings.Join(builds, "; "))
+	}
 	w("- Date: %s\n", r.Date)
 	w("- Command: `%s`\n", r.Command)
 	ci := "no"
@@ -35,12 +54,13 @@ func (r *Report) Markdown() []byte {
 	w("- Engines: %s\n", strings.Join(engines, ", "))
 	w("- Runs per case: %d\n", r.Runs)
 	for _, s := range r.Sets {
-		setMarkdown(&b, s)
+		setMarkdown(&b, s, r.Workers)
 	}
 	return []byte(b.String())
 }
 
-func setMarkdown(b *strings.Builder, s SetReport) {
+// workers is how many sites were scored at once (0 or 1: one at a time).
+func setMarkdown(b *strings.Builder, s SetReport, workers int) {
 	w := func(format string, a ...any) { fmt.Fprintf(b, format, a...) }
 	m := s.Metrics
 	w("\n## Set `%s` (version %s)\n\n", s.Name, s.Version)
@@ -111,7 +131,11 @@ func setMarkdown(b *strings.Builder, s SetReport) {
 			}
 		}
 	}
-	w("\n### Time per page\n\nThe diff-and-triage time includes reading the bundle from disk.\n\n| Engine | Capture median | Capture p95 | Diff and triage median | Diff and triage p95 |\n|---|---|---|---|---|\n")
+	w("\n### Time per page\n\nThe diff-and-triage time includes reading the bundle from disk.")
+	if workers > 1 {
+		w(" These times were measured with %d sites scored in parallel, so they are higher than one site at a time would give.", workers)
+	}
+	w("\n\n| Engine | Capture median | Capture p95 | Diff and triage median | Diff and triage p95 |\n|---|---|---|---|---|\n")
 	engines := map[string]bool{}
 	for e := range s.Timing.Capture {
 		engines[e] = true

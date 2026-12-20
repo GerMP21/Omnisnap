@@ -1,0 +1,39 @@
+# What decides a capture's content (reuse-benchmark-captures, design decision 3).
+#
+# `omnisnap-lab bench reuse-check` refuses to score kept bundles again when the
+# diff from the build that captured them to HEAD touches any path listed here.
+# When in doubt, list it: reuse saves time, it never decides a figure.
+#
+# One entry per line. An entry ending in / covers everything under that
+# directory; any other entry is a path.Match pattern on a repository path.
+# A line "!<package dir> <reason>" leaves a package out of the coverage test
+# (TestCapturePathsCoverTheCaptureCode), which fails when a module package the
+# capture packages import is covered by no entry.
+
+# The capture pipeline, its injected scripts and the capture format.
+internal/capture/
+assets/inject/
+internal/schema/
+internal/fsutil/
+
+# Browsers: finding them, launching them, talking to them.
+internal/discovery/
+internal/process/
+internal/drivers/
+
+# Sessions, mutation, the injected mutation script and the answer key
+# (groundtruth.LabelMutant, written to labels.json at capture).
+internal/groundtruth/
+
+# The lab's capture, session and mutation code, and the WebKit launchers.
+cmd/omnisnap-lab/capture.go
+cmd/omnisnap-lab/session.go
+cmd/omnisnap-lab/mutate.go
+cmd/omnisnap-lab/webkit_*.go
+
+# The pages `bench run` serves, and the sets' pages and manifests.
+internal/bench/serve.go
+bench/sets/
+
+# Test doubles: no capture runs through them.
+!internal/drivers/replaytest test-only replay driver, never used by the lab

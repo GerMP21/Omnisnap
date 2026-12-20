@@ -25,14 +25,20 @@ const ReportSchema = "bench-report/1"
 // per set. Apart from Date and the measured times, two scorings of the same
 // bundles with the same binary give the same report.
 type Report struct {
-	Schema   string      `json:"schema"`
-	Date     string      `json:"date"`
-	Omnisnap Build       `json:"omnisnap"`
-	Command  string      `json:"command"`
-	Machine  Machine     `json:"machine"`
-	Engines  []Engine    `json:"engines"`
-	Runs     int         `json:"runs"`
-	Sets     []SetReport `json:"sets"`
+	Schema   string `json:"schema"`
+	Date     string `json:"date"`
+	Omnisnap Build  `json:"omnisnap"`
+	// Capture lists the builds that captured the bundles, when any of them
+	// is not the scoring build (reuse-benchmark-captures).
+	Capture []CaptureEntry `json:"capture,omitempty"`
+	Command string         `json:"command"`
+	Machine Machine        `json:"machine"`
+	Engines []Engine       `json:"engines"`
+	Runs    int            `json:"runs"`
+	// Workers is how many sites were scored at once, when more than one:
+	// the diff-and-triage times were then measured in parallel.
+	Workers int         `json:"workers,omitempty"`
+	Sets    []SetReport `json:"sets"`
 }
 
 // Build identifies the code that produced the numbers.
@@ -218,9 +224,9 @@ func (r *Report) JSON() ([]byte, error) {
 }
 
 // Score scores bundles already on disk (`omnisnap-lab bench score`): every
-// run under bundles, every case of the set at setDir. repo is where the
-// fallback version and commit are read.
-func Score(setDir, bundles, command, repo string, now time.Time) (*Report, error) {
+// run under bundles, every case of the set at setDir, workers sites at once.
+// repo is where the fallback version and commit are read.
+func Score(setDir, bundles, command, repo string, now time.Time, workers int) (*Report, error) {
 	set, err := Load(setDir)
 	if err != nil {
 		return nil, err
@@ -229,11 +235,18 @@ func Score(setDir, bundles, command, repo string, now time.Time) (*Report, error
 	if err != nil {
 		return nil, err
 	}
-	outcomes, engines, err := ScoreBundles(set, runs)
+	outcomes, engines, err := ScoreBundlesParallel(set, runs, workers)
 	if err != nil {
 		return nil, err
 	}
-	r := NewReport(command, BuildInfo(repo), ThisMachine(), engines, len(runs), now)
+	build := BuildInfo(repo)
+	r := NewReport(command, build, ThisMachine(), engines, len(runs), now)
+	if workers > 1 {
+		r.Workers = workers
+	}
+	if r.Capture, err = CaptureEntries(set, runs, bundles, outcomes, build); err != nil {
+		return nil, err
+	}
 	sr := SetResult(set, outcomes, len(runs))
 	if set.Mutation != nil {
 		sr.Mutation = set.Mutation

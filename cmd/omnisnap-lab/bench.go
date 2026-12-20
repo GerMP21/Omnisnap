@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/GerMP21/Omnisnap/internal/bench"
+	"github.com/GerMP21/Omnisnap/internal/discovery"
 	"github.com/GerMP21/Omnisnap/internal/fsutil"
 	"github.com/GerMP21/Omnisnap/internal/groundtruth"
 )
@@ -23,7 +24,7 @@ import (
 // generate the planted set, score bundles on disk, or capture and score a set.
 func benchCmd(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("bench needs a subcommand: planted-set, score, run or check")
+		return fmt.Errorf("bench needs a subcommand: planted-set, mutation-set, score, run, check, reuse-check or stamp")
 	}
 	switch args[0] {
 	case "planted-set":
@@ -36,8 +37,12 @@ func benchCmd(ctx context.Context, args []string) error {
 		return benchCheck(args[1:])
 	case "mutation-set":
 		return benchMutationSet(args[1:])
+	case "reuse-check":
+		return benchReuseCheck(ctx, args[1:])
+	case "stamp":
+		return benchStamp(args[1:])
 	default:
-		return fmt.Errorf("bench: unknown subcommand %q (planted-set, mutation-set, score, run, check)", args[0])
+		return fmt.Errorf("bench: unknown subcommand %q (planted-set, mutation-set, score, run, check, reuse-check, stamp)", args[0])
 	}
 }
 
@@ -130,13 +135,14 @@ func benchScore(args []string) error {
 	setDir := fs.String("set", "", "benchmark set directory (holds set.json)")
 	bundles := fs.String("bundles", "", "bundle directory: run-1, run-2, … or one run's <case id>/ directories")
 	out := fs.String("out", "", "directory for report.json and report.md")
+	workers := fs.Int("workers", 1, "sites scored at once; more than 1 inflates the published diff-and-triage times")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if *setDir == "" || *bundles == "" || *out == "" {
 		return fmt.Errorf("bench score needs --set, --bundles and --out")
 	}
-	r, err := bench.Score(*setDir, *bundles, commandLine(), ".", time.Now())
+	r, err := bench.Score(*setDir, *bundles, commandLine(), ".", time.Now(), *workers)
 	if err != nil {
 		return err
 	}
@@ -173,6 +179,7 @@ func benchRun(ctx context.Context, args []string) error {
 	// left to discovery, the first Blink browser found (Brave, say) would be.
 	engines := fs.String("engines", "chrome,firefox,webkitgtk", "engines to capture, by id or family")
 	runs := fs.Int("runs", 2, "runs per case (2 or more measure stability)")
+	workers := fs.Int("workers", 1, "sites scored at once after capturing; more than 1 inflates the published diff-and-triage times")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -190,6 +197,10 @@ func benchRun(ctx context.Context, args []string) error {
 	bundles := filepath.Join(*out, "bundles")
 	if _, err := os.Stat(bundles); err == nil {
 		return fmt.Errorf("bench run: %s exists; use a new --out", bundles)
+	}
+	// The captures name the build that took them (bench reuse-check).
+	if err := bench.WriteCaptureBuild(bundles, bench.BuildInfo(".").CaptureBuild()); err != nil {
+		return err
 	}
 	h, err := bench.PageHandler(set)
 	if err != nil {
@@ -227,7 +238,7 @@ func benchRun(ctx context.Context, args []string) error {
 			}
 		}
 	}
-	rep, err := bench.Score(*setDir, bundles, commandLine(), ".", time.Now())
+	rep, err := bench.Score(*setDir, bundles, commandLine(), ".", time.Now(), *workers)
 	if err != nil {
 		return err
 	}
@@ -288,5 +299,71 @@ func benchCheck(args []string) error {
 	if len(failures) > 0 {
 		return fmt.Errorf("bench check: %d threshold(s) not met", len(failures))
 	}
+	return nil
+}
+
+// benchReuseCheck is `bench reuse-check`: may the kept bundles be scored
+// again by this build? (reuse-benchmark-captures, design decision 3). It
+// exits non-zero unless every capture build passes.
+func benchReuseCheck(ctx context.Context, args []string) error {
+	fs := flag.NewFlagSet("bench reuse-check", flag.ContinueOnError)
+	bundles := fs.String("bundles", "", "the bundles to score again: a bench run's bundles/, or the directory holding a mutation measurement's run-1, run-2")
+	paths := fs.String("paths", bench.CapturePathsFile, "the capture path list")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *bundles == "" {
+		return fmt.Errorf("bench reuse-check needs --bundles")
+	}
+	cp, err := bench.LoadCapturePaths(*paths)
+	if err != nil {
+		return err
+	}
+	found, err := discovery.Find(ctx, discovery.Options{})
+	if err != nil {
+		return err
+	}
+	machine := map[string]string{}
+	for _, b := range found {
+		if _, ok := machine[b.ID]; !ok {
+			machine[b.ID] = b.Version
+		}
+	}
+	res, err := bench.ReuseCheck(*bundles, ".", cp, machine)
+	if err != nil {
+		return err
+	}
+	res.Print(os.Stdout)
+	if !res.OK() {
+		return fmt.Errorf("bench reuse-check: %s cannot be scored again by this build; capture it again", *bundles)
+	}
+	return nil
+}
+
+// benchStamp is `bench stamp`: record the capture build of sessions written
+// before builds were recorded, from the lab binary that captured them.
+func benchStamp(args []string) error {
+	fs := flag.NewFlagSet("bench stamp", flag.ContinueOnError)
+	run := fs.String("bundles", "", "one mutation run's session directory (run-2)")
+	binary := fs.String("binary", "", "the lab binary that captured those sites")
+	sites := fs.String("sites", "", "a file with one site slug per line; every finished site when empty")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *run == "" || *binary == "" {
+		return fmt.Errorf("bench stamp needs --bundles and --binary")
+	}
+	var list []string
+	if *sites != "" {
+		var err error
+		if list, err = bench.ReadSiteList(*sites); err != nil {
+			return err
+		}
+	}
+	n, err := bench.Stamp(*run, *binary, ".", list)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("bench: stamped %d site(s) in %s with the build of %s\n", n, *run, *binary)
 	return nil
 }

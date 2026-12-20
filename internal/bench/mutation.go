@@ -13,7 +13,6 @@ import (
 
 	"github.com/GerMP21/Omnisnap/internal/discovery"
 	"github.com/GerMP21/Omnisnap/internal/groundtruth"
-	"github.com/GerMP21/Omnisnap/internal/pipeline"
 )
 
 // The mutation benchmark (capability mutation-benchmark): bugs injected into
@@ -60,12 +59,31 @@ type MutationInputs struct {
 	MutateJS string // internal/groundtruth/inject/mutate.js
 }
 
-// mutantLabel is the part of a mutant's labels.json the benchmark reads.
+// mutantLabel is the part of a mutant's labels.json the benchmark reads: the
+// answer key, fixed when the mutant was captured. Causes are the positive
+// finding ids the capture build found; scoring computes its own.
 type mutantLabel struct {
-	Op        string    `json:"op"`
-	Effective bool      `json:"effective"`
-	Positives []string  `json:"positives"`
-	Causes    *[]string `json:"causes,omitempty"`
+	Op           string    `json:"op"`
+	Target       string    `json:"target"`
+	Scope        int       `json:"scope"`
+	Effective    bool      `json:"effective"`
+	Changed      int       `json:"changed"`
+	Positives    []string  `json:"positives"`
+	PositiveUIDs []int     `json:"positiveUids"`
+	Causes       *[]string `json:"causes,omitempty"`
+}
+
+// answerKey is the label as the labelling rule takes it.
+func (l mutantLabel) answerKey() groundtruth.MutantLabel {
+	k := groundtruth.MutantLabel{Target: l.Target, Scope: l.Scope, Effective: l.Effective,
+		Positives: l.Positives, Changed: l.Changed, Op: l.Op}
+	if len(l.PositiveUIDs) > 0 {
+		k.PositiveUIDs = map[int]bool{}
+		for _, uid := range l.PositiveUIDs {
+			k.PositiveUIDs[uid] = true
+		}
+	}
+	return k
 }
 
 func readMutantLabel(dir string) (mutantLabel, error) {
@@ -193,46 +211,56 @@ func MutationSet(run string, in MutationInputs) (*Set, error) {
 	return set, nil
 }
 
-// scoreMutant reads one run's mutant: the pair its findings.json holds (the
-// mutant against the baseline's clean capture) and the cause ids its label
-// marks positive. A mutant that moved nothing in this run has no positives,
-// so it counts as missed there and its case as unstable. The captures it
-// returns let the stability check match causes between runs.
-func scoreMutant(dir string, engines map[string]Engine) (CaseRun, map[string]Captures, error) {
+// scoreMutant scores a mutant (<run>/<site>/<mutant>/) with this build: its
+// cross-engine diff and positive causes are computed again from the
+// captures by MutantScorer, against the answer key its labels.json fixed at
+// capture (reuse-benchmark-captures, design decision 5). scorers holds the
+// recent pages' scorers, so a page's clean diff is computed once per engine.
+func scoreMutant(dir string, engines map[string]Engine, scorers map[string]*MutantScorer) (CaseRun, map[string]Captures, error) {
 	l, err := readMutantLabel(dir)
 	if err != nil {
 		return CaseRun{}, nil, err
 	}
-	b, err := os.ReadFile(filepath.Join(dir, "findings.json"))
+	page := filepath.Dir(dir)
+	name := filepath.Base(dir) // <site>~<engine>~<n>
+	parts := strings.Split(name, "~")
+	if len(parts) < 3 {
+		return CaseRun{}, nil, fmt.Errorf("%s: not a mutant directory", dir)
+	}
+	engine := parts[len(parts)-2]
+	mutated, err := ReadCapture(filepath.Join(dir, engine+"-a.json"))
 	if err != nil {
 		return CaseRun{}, nil, err
 	}
-	var f pipeline.FindingsFile
-	if err := json.Unmarshal(b, &f); err != nil {
-		return CaseRun{}, nil, fmt.Errorf("%s/findings.json: %w", dir, err)
+	sc, ok := scorers[page]
+	if !ok {
+		if len(scorers) >= 4 {
+			clear(scorers) // a page's mutants are scored together; keep memory bounded
+		}
+		if sc, err = NewMutantScorer(page, filepath.Base(page)); err != nil {
+			return CaseRun{}, nil, err
+		}
+		scorers[page] = sc
 	}
-	if len(f.Pairs) != 1 {
-		return CaseRun{}, nil, fmt.Errorf("%s/findings.json: %d pairs, want 1", dir, len(f.Pairs))
+	v, err := sc.Score(engine, dir, mutated, l.answerKey())
+	if err != nil {
+		return CaseRun{}, nil, fmt.Errorf("%s: %w", dir, err)
 	}
-	p := f.Pairs[0]
-	cr := CaseRun{Baseline: p.Baseline, BaselineFamily: discovery.FamilyOf(p.Baseline), CaptureMS: map[string]int64{}, Positives: map[string]bool{}}
-	if l.Effective && l.Causes != nil {
-		for _, id := range *l.Causes {
+	cr := CaseRun{Baseline: v.Baseline, BaselineFamily: discovery.FamilyOf(v.Baseline), CaptureMS: map[string]int64{}, Positives: map[string]bool{}}
+	if l.Effective {
+		for _, id := range v.Positives {
 			cr.Positives[id] = true
 		}
 	}
-	cr.Pairs = []PairRun{{Engine: p.Engine, Family: discovery.FamilyOf(p.Engine), Causes: p.Causes}}
-	page := filepath.Dir(dir)
-	caps := Captures{BaselineEngine: p.Baseline}
-	caps.A, _ = ReadCapture(filepath.Join(page, p.Baseline+"-a.json"))
-	caps.A2, _ = ReadCapture(filepath.Join(page, p.Baseline+"-b.json"))
-	caps.B, _ = ReadCapture(filepath.Join(dir, p.Engine+"-a.json"))
-	if caps.B != nil {
-		if e, ok := engines[p.Engine]; !ok || (e.Version == "" && caps.B.Meta.Version != "") {
-			engines[p.Engine] = Engine{ID: p.Engine, Family: discovery.FamilyOf(p.Engine), Version: caps.B.Meta.Version}
-		}
+	cr.Pairs = []PairRun{{Engine: engine, Family: discovery.FamilyOf(engine), Causes: v.Pair.Causes}}
+	caps := Captures{BaselineEngine: v.Baseline}
+	caps.A, _ = ReadCapture(filepath.Join(page, v.Baseline+"-a.json"))
+	caps.A2, _ = ReadCapture(filepath.Join(page, v.Baseline+"-b.json"))
+	caps.B = mutated
+	if e, ok := engines[engine]; !ok || (e.Version == "" && mutated.Meta.Version != "") {
+		engines[engine] = Engine{ID: engine, Family: discovery.FamilyOf(engine), Version: mutated.Meta.Version}
 	}
-	return cr, map[string]Captures{p.Engine: caps}, nil
+	return cr, map[string]Captures{engine: caps}, nil
 }
 
 // SessionDates are the first and last session dates in one run's directory.

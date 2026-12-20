@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 
 	"github.com/GerMP21/Omnisnap/internal/bench"
@@ -161,6 +160,9 @@ func mutateOne(ctx context.Context, dir string, base pageMeta, slot *engineSlot,
 		return st, err
 	}
 	st.pages++
+	// The page's clean captures are read once for all its mutants; a page
+	// without them still gets labels (mutantFindings notes it).
+	scorer, _ := bench.NewMutantScorer(dir, base.Slug)
 	for _, r := range results {
 		st.mutants++
 		if r.Err != nil {
@@ -178,7 +180,7 @@ func mutateOne(ctx context.Context, dir string, base pageMeta, slot *engineSlot,
 		if len(label.Positives) > 0 {
 			st.labeled++
 		}
-		causes, note := mutantFindings(dir, base, e.id, r, clean, clean2, label)
+		causes, note := mutantFindings(scorer, dir, base, e.id, r, label)
 		if note != "" {
 			fmt.Printf("  %s: %s\n", r.Mutant.Slug, note)
 		}
@@ -324,71 +326,19 @@ func closeEngines(es []*engineSlot) {
 }
 
 // mutantFindings diffs a mutant against a baseline engine's clean run, writes
-// the mutant's findings.json and returns the positive cause ids. A note
-// explains why it was skipped (a mutant without a baseline still gets labels).
-func mutantFindings(pageDir string, base pageMeta, engine string, r groundtruth.MutantResult, clean, clean2 *schema.Capture, label groundtruth.MutantLabel) ([]string, string) {
-	caps, err := bench.PageCaptures(pageDir)
-	if err != nil {
+// the mutant's findings.json and returns the positive cause ids, scored by
+// bench.MutantScorer as `bench score` scores them. A note explains why it was
+// skipped (a mutant without a baseline still gets labels).
+func mutantFindings(scorer *bench.MutantScorer, pageDir string, base pageMeta, engine string, r groundtruth.MutantResult, label groundtruth.MutantLabel) ([]string, string) {
+	if scorer == nil {
 		return nil, "findings skipped: no captures"
 	}
-	baselineID := pickBaselineExcept(caps, engine)
-	if baselineID == "" {
-		return nil, "findings skipped: no baseline engine"
+	v, err := scorer.Score(engine, filepath.Join(pageDir, r.Mutant.Slug), r.Capture, label)
+	if err != nil {
+		return nil, "findings skipped: " + err.Error()
 	}
-	bA, bA2 := caps[baselineID][0], caps[baselineID][1]
-	if bA == nil {
-		return nil, "findings skipped: baseline has no run a"
-	}
-	mutantDir := filepath.Join(pageDir, r.Mutant.Slug)
-	_, pair := bench.Compare(pageDir, mutantDir, base.Slug, baselineID, engine, bA, bA2, r.Capture, nil, caps)
-	if _, err := pipeline.WriteFindings(pageDir, r.Mutant.Slug, base.URL, []pipeline.FindingsPair{pair}); err != nil {
+	if _, err := pipeline.WriteFindings(pageDir, r.Mutant.Slug, base.URL, []pipeline.FindingsPair{v.Pair}); err != nil {
 		return nil, "findings: " + err.Error()
 	}
-	// A cause the clean cross-engine diff already had existed before the
-	// injection: never positive. Its refs carry the clean capture's node ids,
-	// so the exclusion compares elements, not selectors.
-	var cleanRefs []groundtruth.CauseRef
-	_, cp := bench.Compare(pageDir, pageDir, base.Slug, baselineID, engine, bA, bA2, clean, clean2, caps)
-	cleanRefs = causeRefs(cp.Causes)
-	pos := groundtruth.PositiveCauses(groundtruth.CauseJoin{
-		Causes: causeRefs(pair.Causes), Label: label, Mutant: r.Capture, Clean: clean,
-		Baseline: bA, CleanCauses: cleanRefs,
-	})
-	ids := make([]string, 0, len(pos))
-	for id := range pos {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	return ids, ""
-}
-
-// causeRefs turns a diff's causes into the refs the label joins on.
-func causeRefs(causes []pipeline.FindingsCause) []groundtruth.CauseRef {
-	refs := make([]groundtruth.CauseRef, 0, len(causes))
-	for _, c := range causes {
-		ref := groundtruth.CauseRef{Cause: c.Cause, Side: c.Side}
-		if c.Node != nil {
-			ref.Node, ref.HasNode = *c.Node, true
-		}
-		refs = append(refs, ref)
-	}
-	return refs
-}
-
-// pickBaselineExcept prefers a Blink engine other than the mutated one.
-func pickBaselineExcept(caps map[string][2]*schema.Capture, engine string) string {
-	for _, id := range []string{"chrome", "chromium", "brave", "edge"} {
-		if id == engine {
-			continue
-		}
-		if c, ok := caps[id]; ok && c[0] != nil {
-			return id
-		}
-	}
-	for _, id := range bench.SortedEngines(caps) {
-		if id != engine && caps[id][0] != nil {
-			return id
-		}
-	}
-	return ""
+	return v.Positives, ""
 }

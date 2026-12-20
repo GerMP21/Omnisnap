@@ -1702,7 +1702,7 @@ open.
 
 ## B45: A release's benchmark run recaptures every set, even when the release changed nothing on the capture side
 
-**Status:** planned (2026-12-19) in OpenSpec change [`reuse-benchmark-captures`](../openspec/changes/reuse-benchmark-captures/tasks.md) (capture builds, the reuse check, stamping); the publishing step and the page in [`publish-benchmarks-on-website`](../openspec/changes/publish-benchmarks-on-website/tasks.md), design decision 9 and tasks 5.1 and 6.1; the label carry-over in [`measure-real-site-precision`](../openspec/changes/measure-real-site-precision/tasks.md), design decision 8 and task 2.6. The owner's call (2026-12-19): reuse the captures when the release did not change how pages are captured. It changes History decision ZANZIBAR-280 (ZANZIBAR-284).
+**Status:** implemented (2026-12-20, not released yet) in OpenSpec change [`reuse-benchmark-captures`](../openspec/changes/reuse-benchmark-captures/tasks.md) (capture builds, the reuse check, stamping, mutants scored from their captures, `--workers`); still planned: the publishing step and the page in [`publish-benchmarks-on-website`](../openspec/changes/publish-benchmarks-on-website/tasks.md), design decision 9 and tasks 5.1 and 6.1; the label carry-over in [`measure-real-site-precision`](../openspec/changes/measure-real-site-precision/tasks.md), design decision 8 and task 2.6. The owner's call (2026-12-19): reuse the captures when the release did not change how pages are captured. It changes History decision ZANZIBAR-280 (ZANZIBAR-284).
 
 ### Problem
 
@@ -1751,3 +1751,35 @@ captures would hide which build captured them.
 6. Design decision 7 and task 5.1 of `publish-benchmarks-on-website`, and the
    wiki page that describes the process, describe the reuse rule.
    ZANZIBAR-280 is superseded or amended by the owner.
+
+## B47: The same captures can give a cause a different id on each run
+
+**Status:** implemented (2026-12-20, not released yet) in OpenSpec change [`make-findings-deterministic`](../openspec/changes/make-findings-deterministic/tasks.md); two recomputations of the first mutation run's 5,114 mutants now agree byte for byte. Found by `reuse-benchmark-captures` task 3.3. (B46 is kept for the macOS `hdiutil` flake in `internal/install/install_test.go`, not written yet.)
+
+### Problem
+
+`internal/layoutdiff/analyze.go` builds the "only in one engine" and "children
+differ" causes by ranging over a Go map (`byParent`), and Go randomises map
+order on every run. Triage names a group of similar causes after its head
+instance; when instances tie on weight, visibility and height, the head is the
+first one, so the group's id follows the map order.
+
+Evidence (2026-12-19): scoring the mutants of the first mutation measurement's
+run 2 again with the capture build's code, 4 mutants differed from their stored
+`causes`, each in one id (altervista.org: `div#testimonial-carousel-slides-item-5`
+instead of `-item-3`). Scoring altervista.org three times with one binary gave
+the stored ids once and the others twice.
+
+Three other loops pick from map order: the table "columns" causes
+(`layoutdiff/tables.go`), and the dominant line height (`triage/kb.go`) and font
+(`triage/evidence/calibration.go`) on ties.
+
+### Success criteria (proposed)
+
+1. The same captures give the same causes on every run: ids, order, tiers,
+   instances.
+2. Ties are broken by document order.
+3. A test fails on a new `range` over a map in the findings code that is not
+   marked order-free with a reason.
+4. Two scorings of the same benchmark bundles give the same report apart from
+   the date and the times.

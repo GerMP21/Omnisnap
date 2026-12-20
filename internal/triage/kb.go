@@ -22,7 +22,8 @@ import (
 
 var formControls = map[string]bool{"input": true, "select": true, "textarea": true, "button": true}
 
-// dominantType is the typography most of an element's text uses.
+// dominantType is the typography most of an element's text uses; on a tie,
+// the one met first in document order (make-findings-deterministic).
 func dominantType(n *layoutdiff.Node) (schema.LineHeight, float64, string, string, bool) {
 	type count struct {
 		lh     schema.LineHeight
@@ -31,6 +32,7 @@ func dominantType(n *layoutdiff.Node) (schema.LineHeight, float64, string, strin
 		weight int
 	}
 	counts := map[string]*count{}
+	var order []*count // first appearance in the walk
 	var visit func(x *layoutdiff.Node)
 	visit = func(x *layoutdiff.Node) {
 		if x.N.Text != nil && !bool(x.N.Hid) {
@@ -40,6 +42,7 @@ func dominantType(n *layoutdiff.Node) (schema.LineHeight, float64, string, strin
 			if c == nil {
 				c = &count{lh: t.LH, fs: t.FS, ff: t.FF, fw: t.FW}
 				counts[key] = c
+				order = append(order, c)
 			}
 			w := t.LN
 			if w == 0 {
@@ -53,7 +56,7 @@ func dominantType(n *layoutdiff.Node) (schema.LineHeight, float64, string, strin
 	}
 	visit(n)
 	var best *count
-	for _, c := range counts {
+	for _, c := range order {
 		if best == nil || c.weight > best.weight {
 			best = c
 		}
@@ -165,7 +168,7 @@ func loadKB(fsys fs.FS) ([]*kbEntry, error) {
 				return nil, fmt.Errorf("%s: rule %s needs param %q", name, e.Rule, p)
 			}
 		}
-		for p := range e.Params {
+		for p := range e.Params { // order-free: validation; any unknown param fails the load
 			if !slices.Contains(r.params, p) {
 				return nil, fmt.Errorf("%s: rule %s has no param %q", name, e.Rule, p)
 			}

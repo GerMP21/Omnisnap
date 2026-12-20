@@ -2,8 +2,20 @@ package layoutdiff
 
 import (
 	"math"
+	"sort"
 	"strings"
 )
+
+// sortedUIDs is a uid-keyed map's keys in ascending order: document order,
+// since Prep numbers nodes in pre-order.
+func sortedUIDs[V any](m map[int]V) []int {
+	uids := make([]int, 0, len(m))
+	for uid := range m { // order-free: sorted below
+		uids = append(uids, uid)
+	}
+	sort.Ints(uids)
+	return uids
+}
 
 // TableColumns replaces per-cell width causes with one cause on the table when
 // the columns were sized differently (table-layout, column rules): the cells'
@@ -34,7 +46,8 @@ func TableColumns(res *Analysis, a, b *Tree, m *Match) {
 	for _, n := range a.All {
 		byUID[n.UID] = n
 	}
-	for uid, idx := range byTable {
+	for _, uid := range sortedUIDs(byTable) { // document order, as Analyze emits causes
+		idx := byTable[uid]
 		t := byUID[uid]
 		if t == nil {
 			continue

@@ -2,6 +2,7 @@ package bench
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -28,8 +29,11 @@ func writeJSON(t *testing.T, path string, v any) {
 }
 
 // mutationFixture is one run of `omnisnap-lab session` on two sites: a.com
-// finished with an effective Firefox mutant whose only positive is an Info
-// cause, and an ineffective WebKit mutant; b.com was left out.
+// finished, with real clean captures (a golden planted page), an effective
+// Firefox mutant with real captures and an ineffective WebKit mutant; b.com
+// was left out. The mutant's labels.json lists a cause id no build produces,
+// as an older build's triage would have, so a test can tell the scored
+// causes from the stored ones.
 func mutationFixture(t *testing.T) (run string, in MutationInputs) {
 	t.Helper()
 	root := t.TempDir()
@@ -51,18 +55,9 @@ func mutationFixture(t *testing.T) (run string, in MutationInputs) {
 	writeJSON(t, filepath.Join(run, "t-a.com", groundtruth.SessionFile), groundtruth.SessionRecord{URL: "https://a.com/", Status: groundtruth.SessionDone, Date: "2026-12-16"})
 	writeJSON(t, filepath.Join(run, "t-b.com", groundtruth.SessionFile), groundtruth.SessionRecord{URL: "https://b.com/", Status: groundtruth.SessionExcluded, Reason: "engines disagree", Date: "2026-12-17"})
 
-	eff := filepath.Join(run, "t-a.com", "t-a.com~firefox~0")
-	causes := []string{"c1"}
-	writeJSON(t, filepath.Join(eff, "labels.json"), map[string]any{
-		"op": "padding", "effective": true, "positives": []string{"div.card"}, "positiveUids": []int{7}, "causes": causes,
-	})
-	writeJSON(t, filepath.Join(eff, "findings.json"), pipeline.FindingsFile{Slug: "t-a.com~firefox~0", Pairs: []pipeline.FindingsPair{{
-		Engine: "firefox", Baseline: "chrome",
-		Causes: []pipeline.FindingsCause{
-			{Cause: schema.Cause{ID: "c1", Tier: schema.TierInfo, Selector: "div.card"}},
-			{Cause: schema.Cause{ID: "c2", Tier: schema.TierReport, Selector: "nav"}},
-		},
-	}}})
+	writeCleanPage(t, filepath.Join(run, "t-a.com"))
+	eff, _, label, _ := writeRealMutant(t, filepath.Join(run, "t-a.com"), "t-a.com")
+	writeJSON(t, filepath.Join(eff, "labels.json"), labelFile(label, []string{"cause-of-an-older-build"}))
 	inef := filepath.Join(run, "t-a.com", "t-a.com~webkitgtk~0")
 	writeJSON(t, filepath.Join(inef, "labels.json"), map[string]any{
 		"op": "gap", "effective": false, "positives": []string{}, "positiveUids": []int{}, "causes": []string{},
@@ -92,7 +87,7 @@ func TestMutationSetFromARun(t *testing.T) {
 		}
 	}
 	if len(bugs) != 1 || bugs[0].ID != "t-a.com~firefox~0" || bugs[0].Page != "t-a.com/t-a.com~firefox~0" ||
-		bugs[0].Category != "padding" || bugs[0].Engine != schema.FamilyGecko || strings.Join(bugs[0].Expect, ",") != "div.card" {
+		bugs[0].Category != "padding" || bugs[0].Engine != schema.FamilyGecko || len(bugs[0].Expect) == 0 {
 		t.Errorf("bug cases: %+v", bugs)
 	}
 	if len(clean) != 1 || clean[0].ID != "t-a.com" {
@@ -140,16 +135,28 @@ func TestMutantScoredByItsLabel(t *testing.T) {
 		t.Fatalf("outcomes: %+v", outcomes)
 	}
 	sc := outcomes[0].Runs[0]
-	// The only positive is an Info cause: missed in the Report tier, found
-	// in Report or Info. The Report cause on nav is not a positive.
-	if sc.Found || !sc.FoundAny {
-		t.Errorf("found %v, foundAny %v; want false, true", sc.Found, sc.FoundAny)
+	// The case is scored from this build's causes, not the stored ones.
+	cr, _, err := scoreMutant(filepath.Join(run, "t-a.com", "t-a.com~firefox~0"), map[string]Engine{}, map[string]*MutantScorer{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cr.Positives) == 0 || cr.Positives["cause-of-an-older-build"] {
+		t.Fatalf("positives: %v", cr.Positives)
+	}
+	report := false
+	for _, c := range cr.Pairs[0].Causes {
+		if cr.Positives[c.ID] && c.Tier == schema.TierReport {
+			report = true
+		}
+	}
+	if sc.Found != report || !sc.FoundAny {
+		t.Errorf("found %v, foundAny %v; want %v, true", sc.Found, sc.FoundAny, report)
 	}
 	if sc.FalseAlarm != 0 {
 		t.Errorf("a mutant counted %d false alarms", sc.FalseAlarm)
 	}
 	m := Aggregate(outcomes, 0, false)
-	if m.Recall.Report.N != 1 || m.Recall.Report.K != 0 || m.Recall.ReportOrInfo.K != 1 {
+	if m.Recall.Report.N != 1 || (m.Recall.Report.K == 1) != report || m.Recall.ReportOrInfo.K != 1 {
 		t.Errorf("recall: %+v", m.Recall.RecallPair)
 	}
 	if r := m.Recall.ByCategoryEngine["padding"]["gecko"]; r.Report.N != 1 {
@@ -229,7 +236,11 @@ func TestMutationReportMatchesTheSchema(t *testing.T) {
 		t.Fatalf("a mutation report does not match bench/report.schema.json: %v", err)
 	}
 	md := string(r.Markdown())
-	for _, want := range []string{"### Recall by operator and engine", "| padding | 0/1", "under quota (1)", "| align-self | none, under quota (0)", "| gap | webkitgtk | 1 |", "`mutate.js` SHA-256", "Run 1 sessions: 2026-12-16 to 2026-12-17", "- `t-b.com`: engines disagree"} {
+	found := 0
+	if outcomes[0].Runs[0].Found {
+		found = 1
+	}
+	for _, want := range []string{"### Recall by operator and engine", fmt.Sprintf("| padding | %d/1", found), "under quota (1)", "| align-self | none, under quota (0)", "| gap | webkitgtk | 1 |", "`mutate.js` SHA-256", "Run 1 sessions: 2026-12-16 to 2026-12-17", "- `t-b.com`: engines disagree"} {
 		if !strings.Contains(md, want) {
 			t.Errorf("report.md lacks %q:\n%s", want, md)
 		}

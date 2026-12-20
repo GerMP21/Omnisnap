@@ -153,3 +153,35 @@ func TestNodesAgree(t *testing.T) {
 		}
 	}
 }
+
+func TestRunSessionsRecordsTheCaptureBuild(t *testing.T) {
+	out := t.TempDir()
+	build := &CaptureBuild{Version: "v0.3.0-12-ge202b5f", Commit: "e202b5fa54472efd0688d6040c6c6bbfd2b64484"}
+	step := func(ctx context.Context, s Site) (SessionOutcome, error) { return SessionOutcome{}, nil }
+	if _, err := RunSessions(context.Background(), sessionSites()[:1], SessionOptions{Out: out, Guard: roomyGuard(), Build: build}, step, nil); err != nil {
+		t.Fatal(err)
+	}
+	rec, ok, err := ReadSession(out, "t-a.com")
+	if err != nil || !ok {
+		t.Fatalf("ok=%v err=%v", ok, err)
+	}
+	if rec.Capture == nil || *rec.Capture != *build {
+		t.Fatalf("capture = %+v, want %+v", rec.Capture, build)
+	}
+}
+
+func TestASessionWrittenBeforeCaptureBuildsStillReads(t *testing.T) {
+	out := t.TempDir()
+	writePage(t, out, "t-a.com", "chrome-a.json")
+	old := `{"url":"https://a.com/","status":"done","started":"2026-12-17T02:03:43Z","finished":"2026-12-17T02:04:05Z","date":"2026-12-17","nodes":{"chrome":44}}`
+	if err := os.WriteFile(filepath.Join(out, "t-a.com", SessionFile), []byte(old), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	rec, ok, err := ReadSession(out, "t-a.com")
+	if err != nil || !ok || rec.Status != SessionDone {
+		t.Fatalf("rec=%+v ok=%v err=%v", rec, ok, err)
+	}
+	if rec.Capture != nil {
+		t.Fatalf("capture = %+v, want none", rec.Capture)
+	}
+}

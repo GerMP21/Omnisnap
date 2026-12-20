@@ -27,7 +27,7 @@ func Fingerprint(kinds []string, mechanism, consensus, tag, text string, events 
 		classed[kindClass(k)] = true
 	}
 	var ks []string
-	for k := range classed {
+	for k := range classed { // order-free: sorted right after
 		ks = append(ks, k)
 	}
 	sort.Strings(ks)

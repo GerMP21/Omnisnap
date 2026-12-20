@@ -42,7 +42,7 @@ func ReadProbes(r io.Reader) (map[string]*schema.Capture, error) {
 		return nil, fmt.Errorf("evidence: probes: %w", err)
 	}
 	out := map[string]*schema.Capture{}
-	for id, msg := range raw {
+	for id, msg := range raw { // order-free: fills a map; any bad probe fails
 		var c schema.Capture
 		if err := json.Unmarshal(msg, &c); err != nil {
 			return nil, fmt.Errorf("evidence: probe %s: %w", id, err)
@@ -82,7 +82,7 @@ func NewContext(A, B *layoutdiff.Tree, probesA, probesB map[string]*schema.Captu
 		PB: map[string]*layoutdiff.Tree{},
 		PM: map[string]*layoutdiff.Match{},
 	}
-	for id, ca := range probesA {
+	for id, ca := range probesA { // order-free: fills maps keyed by probe id
 		cb, ok := probesB[id]
 		if !ok {
 			continue
