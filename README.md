@@ -575,14 +575,15 @@ Source: [SPEC-triage.md](specs/SPEC-triage.md).
 
 ## Measured results
 
-Rows that name a metric come from two committed reports,
-[`planted`](bench/results/2026-12-16-v0.3.0-10-g0c7ba42-planted/report.md) and
-[`planted-engines`](bench/results/2026-12-16-v0.3.0-10-g0c7ba42-planted-engines/report.md). Both were measured on one
+Rows that name a metric come from three committed reports. Two are synthetic
+suites, [`planted`](bench/results/2026-12-16-v0.3.0-10-g0c7ba42-planted/report.md) and
+[`planted-engines`](bench/results/2026-12-16-v0.3.0-10-g0c7ba42-planted-engines/report.md), and
+[`mutation`](bench/results/2026-12-21-v0.3.0-16-g0c1da82-mutation/report.md) uses real sites. All were measured on one
 Linux machine with Chrome 158 as the baseline against Firefox 161 and WebKitGTK
 2.54, with two runs per page. A test fails if this table and the reports
 disagree.
 
-Both suites are synthetic. Each bug page plants a CSS rule that only one
+In the synthetic suites, each bug page plants a CSS rule that only one
 engine applies, modelled on a documented cross-engine difference, so they
 measure whether Omnisnap finds bugs of known shape, not its precision on real
 sites. The original suite has 31 pages: 24 bugs plus control, knowledge-base
@@ -591,6 +592,12 @@ planted-engines suite has 196 pages: 46 bugs, each planted in Gecko, WebKit and
 Blink, plus a control page for each and 10 pages with acceptable engine
 differences. Its held-out half is a set of templates that were never used to
 fix the suite.
+
+The mutation set takes real sites that the triage model was never trained on
+and injects one CSS change at a time in Firefox or WebKitGTK. It measures how
+many of those changes Omnisnap finds, by the change's own effect on the page.
+The sites are live and their natural engine differences are not labelled, so
+the causes on their clean pages are neither false alarms nor a precision.
 
 | Check | Result |
 |---|---|
@@ -602,6 +609,9 @@ fix the suite.
 | Planted-engines, held-out half: bugs found, Report tier `sets.planted-engines.metrics.recall.bySplit.held-out.report` | **46/87** (53%) |
 | Planted-engines: Report causes that are not a planted bug `sets.planted-engines.metrics.falseAlarms.count` | **23** over 196 pages |
 | Planted-engines: pages with the same result in both runs `sets.planted-engines.stability.stable` | **196/196** |
+| Real sites, changes injected in Firefox: found, Report tier `sets.mutation.metrics.recall.byPair.firefox.report` | **1309/1913** (68%) |
+| Real sites, changes injected in WebKitGTK: found, Report tier `sets.mutation.metrics.recall.byPair.webkitgtk.report` | **1293/1936** (67%) |
+| Real sites: Report causes per clean page (unlabelled) `sets.mutation.metrics.cleanReport.perPage` | **20.76** over 227 pages |
 | Original suite through the npm and PyPI packages, installed as published | Linux 24/24, Windows and macOS 23/24 (live captures on each runner's fonts); 0 on controls |
 | Driver conformance: Chrome, Edge, Firefox, WebKitGTK, Safari | passes on all three OSes |
 | Diff + triage, largest golden page / 10,000 elements | 72 ms / 62 ms |

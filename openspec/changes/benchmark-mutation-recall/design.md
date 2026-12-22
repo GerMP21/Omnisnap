@@ -54,6 +54,12 @@
 
 6. **Clean pages are reported, not judged.** Real pages have real engine differences, and without labels nobody knows which Report causes on a clean page are wrong. The report gives the count per page under a name that says it is unlabelled (spec requirement), and leaves the judgement to `measure-real-site-precision`.
 
+7. **Stability is read next to detection agreement, and the report is compact** (2026-12-21, after the first measurement).
+   - 49.2% of cases were stable, yet 92.4% of mutants had the same Report outcome in both runs. Of 223 clean pages compared, 151 had a different structure in run 2, and 153 already differed between the two captures of one run.
+   - This shows that instability goes with page changes. It does not prove the cause of each case, nor how much Omnisnap amplifies a small change.
+   - The first `report.json` was 27 MB and `report.md` 5.6 MB, mostly repeated expected elements and one line per changed cause.
+   - Rejected: scoring again to change the format, which takes over 9 hours. `bench render` reads the scores already written.
+
 ## Risks / Trade-offs
 
 - [The labeller and the comparison share machinery: the tree match decides both "what the mutant changed" and "where the cause is"] → This is the existing, tested rule (B15, B20). The report states it, and the planted and reference sets do not depend on it.

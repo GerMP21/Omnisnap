@@ -264,6 +264,7 @@ func Score(setDir, bundles, command, repo string, now time.Time, workers int) (*
 
 // WriteReport writes report.json and report.md into dir.
 func WriteReport(dir string, r *Report) error {
+	r.finish()
 	js, err := r.JSON()
 	if err != nil {
 		return err

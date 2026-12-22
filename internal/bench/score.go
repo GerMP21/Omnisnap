@@ -71,7 +71,7 @@ type CaseScore struct {
 // recall, false alarms and budgets have fixed definitions). labels gives the
 // labels of an engine's Report causes by cause id, or nil.
 func ScoreCase(c Case, run CaseRun, labels func(engine string) map[string]string) CaseScore {
-	var out CaseScore
+	out := CaseScore{Pairs: []PairScore{}} // no pair compared is an empty list, not null
 	relevantPairs, hitPairs, hitAnyPairs := 0, 0, 0
 	for _, p := range run.Pairs {
 		ps := PairScore{Engine: p.Engine, Family: p.Family}

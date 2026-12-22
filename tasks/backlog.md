@@ -1783,3 +1783,32 @@ Three other loops pick from map order: the table "columns" causes
    marked order-free with a reason.
 4. Two scorings of the same benchmark bundles give the same report apart from
    the date and the times.
+
+## B48: A reordered flex or grid item is missed 7 times out of 10
+
+**Status:** not planned. Found by the first mutation measurement (`benchmark-mutation-recall` task 4.1).
+
+### Problem
+
+The `order` mutant moves one flex or grid item to the front (`order: -1`). On
+real sites Omnisnap finds 43 of 146 (29%), against 83% over all operators, and
+counting Info adds nothing: a missed one has no cause at all on an element that
+moved. It is the lowest of the 19 operators; the next lowest, `ellipsis-clip`
+and `nudge`, reach 73% and 75% in Report or Info.
+
+Evidence: [`report.md`](../bench/results/2026-12-21-v0.3.0-16-g0c1da82-mutation/report.md),
+"Recall by category". The 103 missed mutants have a non-empty answer key, and
+all of their pages have causes on other elements.
+
+A guess, not checked: in `internal/layoutdiff/analyze.go`, an item that moved
+because a sibling moved or was resized counts as an effect. When items swap
+places, each one's move may be explained by another's, leaving no cause.
+
+### Success criteria (proposed)
+
+1. The reason is confirmed on several of the 103 missed mutants.
+2. Items that changed visual order give one cause on their container or on the
+   item that moved, not one per item.
+3. `order` recall in Report or Info is at least the average of the other
+   operators, on the same captures.
+4. Report causes per clean page and the planted gates do not get worse.

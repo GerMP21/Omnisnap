@@ -93,12 +93,21 @@ type Stability struct {
 	Measured bool          `json:"measured"`
 	Stable   *Proportion   `json:"stable,omitempty"`
 	Unstable []UnstableOne `json:"unstable,omitempty"`
+	// On a mutation set (finish): the share of mutants with the same outcome
+	// in every run, as Report and as Report or Info, and every changed cause
+	// counted by kinds.
+	Detection     *Proportion    `json:"detection,omitempty"`
+	DetectionAny  *Proportion    `json:"detectionReportOrInfo,omitempty"`
+	ChangesByKind map[string]int `json:"changesByKind,omitempty"`
 }
 
 // UnstableOne is a case whose Report causes changed between runs.
 type UnstableOne struct {
 	Case    string   `json:"case"`
 	Changes []Change `json:"changes"`
+	// Total is how many changes the case had, when Changes keeps only the
+	// first ones.
+	Total int `json:"total,omitempty"`
 }
 
 // Times are a median and a 95th percentile in milliseconds.

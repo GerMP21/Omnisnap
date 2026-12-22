@@ -252,10 +252,14 @@
                 "additionalProperties": false,
                 "properties": {
                   "case": { "type": "string" },
-                  "changes": { "type": "array", "items": { "$ref": "#/$defs/change" } }
+                  "changes": { "type": "array", "items": { "$ref": "#/$defs/change" } },
+                  "total": { "description": "How many changes the case had, present only when changes keeps just the first ones (mutation sets).", "type": "integer", "minimum": 1 }
                 }
               }
-            }
+            },
+            "detection": { "description": "Mutation sets: mutants found, or missed, as Report in every run.", "$ref": "#/$defs/proportion" },
+            "detectionReportOrInfo": { "description": "The same, counting the Info tier as found.", "$ref": "#/$defs/proportion" },
+            "changesByKind": { "description": "Mutation sets: every changed cause, counted by kinds.", "type": "object", "additionalProperties": { "type": "integer", "minimum": 1 } }
           }
         },
         "timing": {

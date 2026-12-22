@@ -66,7 +66,11 @@ func setMarkdown(b *strings.Builder, s SetReport, workers int) {
 	w("\n## Set `%s` (version %s)\n\n", s.Name, s.Version)
 	w("Manifest SHA-256 `%s`. %d cases, %d missing", s.Manifest, s.Cases, len(s.Missing))
 	if len(s.Missing) > 0 {
-		w(" (%s)", strings.Join(s.Missing, ", "))
+		if s.Mutation != nil && len(s.Missing) > markdownListMax {
+			w(" (listed in `report.json`)")
+		} else {
+			w(" (%s)", strings.Join(s.Missing, ", "))
+		}
 	}
 	w(".\n\n")
 	w("| Metric | First run | Worst run |\n|---|---|---|\n")
@@ -99,6 +103,11 @@ func setMarkdown(b *strings.Builder, s SetReport, workers int) {
 	} else {
 		w("| Stable cases | not measured: one run | |\n")
 	}
+	if s.Stability.Detection != nil && s.Stability.DetectionAny != nil {
+		w("| Same detection in every run, Report tier | %s | |\n", prop(*s.Stability.Detection))
+		w("| Same detection in every run, Report or Info | %s | |\n", prop(*s.Stability.DetectionAny))
+		w("\nA case is stable when no Report cause anywhere on its page changed between runs. The sites are live and each run captured them again, so a page that changed counts as unstable too. Same detection only asks whether the mutant was found, or missed, in every run.\n")
+	}
 	breakdown(b, "Recall by engine pair", m.Recall.ByPair)
 	breakdown(b, "Recall by category", m.Recall.ByCategory)
 	breakdown(b, "Recall by source", m.Recall.BySource)
@@ -123,7 +132,9 @@ func setMarkdown(b *strings.Builder, s SetReport, workers int) {
 	if len(m.FalseAlarms.BySplit) > 0 {
 		falseAlarms(b, "False alarms by half", "Half", m.FalseAlarms.BySplit)
 	}
-	if len(s.Stability.Unstable) > 0 {
+	if s.Mutation != nil && len(s.Stability.Unstable) > markdownListMax {
+		unstableSummary(b, s.Stability)
+	} else if len(s.Stability.Unstable) > 0 {
 		w("\n### Unstable cases\n\n")
 		for _, u := range s.Stability.Unstable {
 			for _, c := range u.Changes {
@@ -155,8 +166,32 @@ func setMarkdown(b *strings.Builder, s SetReport, workers int) {
 			missed = append(missed, "`"+c.ID+"`")
 		}
 	}
-	if len(missed) > 0 {
+	if s.Mutation != nil && len(missed) > markdownListMax {
+		w("\n### Bugs missed in the first run\n\n%d, listed in `report.json`: the `bug` results whose first run has no `found`.\n", len(missed))
+	} else if len(missed) > 0 {
 		w("\n### Bugs missed in the first run\n\n%s\n", strings.Join(missed, ", "))
+	}
+}
+
+// unstableSummary counts the changed causes by kinds, most frequent first,
+// where listing every unstable case would bury the report.
+func unstableSummary(b *strings.Builder, st Stability) {
+	kinds, total := sortedKeys(st.ChangesByKind), 0
+	for _, n := range st.ChangesByKind {
+		total += n
+	}
+	sort.SliceStable(kinds, func(i, j int) bool { return st.ChangesByKind[kinds[i]] > st.ChangesByKind[kinds[j]] })
+	fmt.Fprintf(b, "\n### Unstable cases\n\n%d cases, %d Report causes that appeared or disappeared. `report.json` lists the cases, each with its first %d changes.\n\n| Kinds | Changes |\n|---|---|\n", len(st.Unstable), total, unstableChangesKept)
+	rest := 0
+	for i, k := range kinds {
+		if i < markdownListMax {
+			fmt.Fprintf(b, "| %s | %d |\n", k, st.ChangesByKind[k])
+		} else {
+			rest += st.ChangesByKind[k]
+		}
+	}
+	if rest > 0 {
+		fmt.Fprintf(b, "| other | %d |\n", rest)
 	}
 }
 

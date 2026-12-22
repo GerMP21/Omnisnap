@@ -84,3 +84,28 @@ Recall SHALL be reported per engine pair, per operator and overall, with Wilson 
 
 - **WHEN** someone compares the report's `mutate.js` hash with `internal/groundtruth/inject/SHA256SUMS`
 - **THEN** the two match for a report produced from an unmodified tree
+
+### Requirement: The report separates page changes from detection changes
+
+With two or more runs, the report SHALL give, besides the share of stable cases, the share of mutants with the same outcome (found or missed) in every run, for the Report tier and for Report or Info. `report.md` SHALL say that the sites are live and were captured again for each run.
+
+#### Scenario: A page changed but the mutant was found in both runs
+
+- **WHEN** a mutant is found in both runs and an unrelated Report cause on its page appears only in the second
+- **THEN** the case counts as unstable, and its detection counts as the same in every run
+
+### Requirement: The mutation report is compact and can be rendered again
+
+A mutation set's `report.json` SHALL keep every case's score, and SHALL leave out the expected elements, which the set manifest holds. It SHALL keep at most the first 5 changes of an unstable case, with their total, and the count of every change by kinds. `report.md` SHALL summarise missing, unstable and missed cases once there are more than 10.
+
+`bench render` SHALL write `report.md` again from `report.json` without bundles and without changing any score or the build the report names.
+
+#### Scenario: Rendering a finished report
+
+- **WHEN** `bench render` runs on a report this build wrote
+- **THEN** `report.json` and `report.md` are byte for byte the same
+
+#### Scenario: A report from a later format
+
+- **WHEN** `report.json` holds a field the build does not know
+- **THEN** `bench render` fails and leaves the files as they are

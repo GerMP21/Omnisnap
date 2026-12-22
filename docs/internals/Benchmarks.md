@@ -8,6 +8,7 @@ Like the rest of the lab it is never released: [`tools/release`](https://github.
 omnisnap-lab bench planted-set [--out bench/sets/planted/set.json]
 omnisnap-lab bench mutation-set --bundles <run-1 dir> [--out bench/sets/mutation/set.json]
 omnisnap-lab bench score --set <dir> --bundles <dir> --out <dir> [--workers 1]
+omnisnap-lab bench render --report <dir>
 omnisnap-lab bench run   --set <dir> --out <dir> [--engines chrome,firefox,webkitgtk] [--runs 2] [--workers 1]
 omnisnap-lab bench check --report <report.json> [--min-recall <rate>] [--max-false-alarms <per page>]
 omnisnap-lab bench reuse-check --bundles <dir> [--paths bench/capture-paths.txt]
@@ -55,6 +56,8 @@ A case without a bundle is listed as missing and left out of every denominator.
 
 `bench run` captures every case `--runs` times (2 by default; each run is itself two captures per engine, `a` and `b`, as the CLI takes them). A case is stable when its Report causes are the same in every run ([`stability.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/stability.go)): same kinds and side, on elements the two runs' trees match (`layoutdiff.MatchTrees` on the captures the pipeline paired). An element whose selector changed between runs, because a sibling came or went, is still the same element; a cause without a node falls back to kinds and selector. The report gives the share of stable cases, every unstable case with the causes that appeared or disappeared, and recall and false alarms both for the first run and as the worst value over the runs. With one run, stability is "not measured".
 
+On a mutation set the pages are live sites, captured again for each run, so a page whose content changed counts as unstable whatever Omnisnap did. The report therefore also gives the detection agreement: the share of mutants with the same outcome, found or missed, in every run (`stability.detection`, and `detectionReportOrInfo` counting Info).
+
 ## Timing
 
 Capture time is each capture's own `ms`. Diff-and-triage time is measured by the lab around the comparison of one engine pair, reading the screenshots and probes from disk included. The report gives the median and the 95th percentile per engine and over all engines, and records the machine: OS, architecture, CPU model, logical CPUs, memory, and whether it ran on CI.
@@ -72,6 +75,8 @@ Capture time is each capture's own `ms`. Diff-and-triage time is measured by the
 Each run writes `report.json` and `report.md` ([`report.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/report.go), [`markdown.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/markdown.go)). `report.json` follows [`bench/report.schema.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/report.schema.json) (`bench-report/1`), which the tests validate with [`benchtest`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/benchtest/benchtest.go); the schema lives under `bench/`, not `schema/`, because it is a lab format the website does not publish.
 
 The header records the Omnisnap version (`git describe` of the commit), the commit and whether the tree had uncommitted changes, the command line, the machine, the date, the engines with their versions (from the captures, or the bundle group's `meta.json`), and the runs. A build from a modified tree is flagged in `report.md`'s first lines. When some bundles were captured by another build than the scoring one, `report.json`'s optional `capture` list names each capture build (version, commit, modified tree, whether it was stamped) with the case runs it captured, and `report.md` gives a "Captured with" line under the version ([`capturebuild.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/capturebuild.go)); case runs whose bundles name no build count under an entry with an empty commit. The list is left out when the scoring build captured everything, so reports written before it still validate. Two scorings of the same bundles with the same binary give the same `report.json` apart from `date` and the `timing` sections.
+
+A mutation set has thousands of cases, so [`compact.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/compact.go) shortens its report when it is written: `report.json` leaves out each case's `expect` (the set manifest has it, named by its hash) and keeps an unstable case's first 5 changes with their `total`, after counting them all in `changesByKind`; `report.md` gives counts and points at `report.json` where other sets list missing, unstable and missed cases. `bench render --report <dir>` writes both files again from `report.json`, without bundles and without scoring, so a change to `report.md` does not need hours of scoring. The report still names the build that scored it. It refuses a `report.json` with a field it does not know.
 
 ## Publishing numbers
 
@@ -99,6 +104,7 @@ Its last step is `bench check` ([`check.go`](https://github.com/GerMP21/Omnisnap
 
 - [`internal/bench`](https://github.com/GerMP21/Omnisnap/tree/main/internal/bench): the manifest's rejections, the planted and planted-engines sets being current, the planted-engines coverage, the thresholds, the Wilson bound against the gate's, case scoring (a hit, an Info-only hit, a budget overrun, a Blink bug found in one pair only, a control with a Report cause, labels), stability (a cause that appears; a selector that moves), aggregation (recall and false alarms per half and per family included), the report against its schema (and a report without `machine` rejected), and the page handler.
 - [`internal/bench`](https://github.com/GerMP21/Omnisnap/tree/main/internal/bench), reuse: the capture list in a report and `report.md` (and its absence when the scoring build captured everything), every committed report against the schema, a mutant scored from real captures (a golden planted page with one element shrunk) whatever `causes` its `labels.json` stored, an ineffective answer key, the path list's coverage of the capture code, `bench reuse-check` on a temporary repository (a triage-only diff, a capture change, an updated engine, sites with no build, a modified tree, a commit outside history) and `bench stamp` with binaries built there (clean, modified, without VCS information, a site older than the binary, a site already stamped). `TestRecomputedMutantsMatchTheSession` scores every mutant of a real run when `OMNISNAP_MUTATION_RUN` names it (`OMNISNAP_WORKERS` sites at once, 4 by default), compares with the causes its session stored, and writes the recomputed causes to `OMNISNAP_RECOMPUTE_OUT` when set, so two recomputations can be compared. `TestScoringInParallelGivesTheSameResult` scores four sites with one worker and with four and compares.
+- [`compact_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/compact_test.go): a mutation report is compact, gives the detection agreement, and renders again to the same bytes; an unknown field is refused; other sets are not shortened.
 - [`TestPlantedBenchParity`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/bench_parity_test.go) and [`TestPlantedGates`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/planted_test.go), which now share the gate's comparison (`goldenPair`).
 
 ## Source files
@@ -114,6 +120,7 @@ Its last step is `bench check` ([`check.go`](https://github.com/GerMP21/Omnisnap
 - [`internal/bench/scorebundles.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/scorebundles.go): scoring every case of a set from bundles on disk
 - [`internal/bench/report.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/report.go): the report, the build and the machine
 - [`internal/bench/markdown.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/markdown.go): `report.md`
+- [`internal/bench/compact.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/compact.go): a mutation report's compact form, the detection agreement, and `bench render`
 - [`internal/bench/serve.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/serve.go): serving a set's local pages
 - [`internal/bench/benchtest/benchtest.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/benchtest/benchtest.go): validating reports in tests
 - [`bench/report.schema.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/report.schema.json): the report format, `bench-report/1`
@@ -128,5 +135,6 @@ Its last step is `bench check` ([`check.go`](https://github.com/GerMP21/Omnisnap
 - [`internal/bench/stamp.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/stamp.go): `bench stamp`, the capture build read from a lab binary
 - [`bench/capture-paths.txt`](https://github.com/GerMP21/Omnisnap/blob/main/bench/capture-paths.txt): what decides a capture's content
 - [`bench/sets/mutation/sites.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/sets/mutation/sites.json): the mutation set's sites, none from training
+- [`bench/sets/mutation/set.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/sets/mutation/set.json): the mutation set, written from run 1
 - [`.github/workflows/bench.yml`](https://github.com/GerMP21/Omnisnap/blob/main/.github/workflows/bench.yml): the scheduled run
 - [`bench/results/`](https://github.com/GerMP21/Omnisnap/tree/main/bench/results): the published reports, one directory per set (`<date>-<version>-<set>/`)

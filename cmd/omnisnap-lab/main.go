@@ -38,6 +38,7 @@ Commands:
   bench planted-set [--out bench/sets/planted/set.json]
   bench mutation-set --bundles <run-1 dir> [--out bench/sets/mutation/set.json]
   bench score --set <dir> --bundles <dir> --out <dir> [--workers 1]
+  bench render --report <dir>     (report.md again from its report.json, no scoring)
   bench run   --set <dir> --out <dir> [--engines chrome,firefox,webkitgtk] [--runs 2] [--workers 1]
   bench check --report <report.json> [--min-recall 0.8] [--max-false-alarms 0.1]
   bench reuse-check --bundles <dir> [--paths bench/capture-paths.txt]

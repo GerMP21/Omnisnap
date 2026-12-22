@@ -24,13 +24,15 @@ import (
 // generate the planted set, score bundles on disk, or capture and score a set.
 func benchCmd(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("bench needs a subcommand: planted-set, mutation-set, score, run, check, reuse-check or stamp")
+		return fmt.Errorf("bench needs a subcommand: planted-set, mutation-set, score, render, run, check, reuse-check or stamp")
 	}
 	switch args[0] {
 	case "planted-set":
 		return benchPlantedSet(args[1:])
 	case "score":
 		return benchScore(args[1:])
+	case "render":
+		return benchRender(args[1:])
 	case "run":
 		return benchRun(ctx, args[1:])
 	case "check":
@@ -42,7 +44,7 @@ func benchCmd(ctx context.Context, args []string) error {
 	case "stamp":
 		return benchStamp(args[1:])
 	default:
-		return fmt.Errorf("bench: unknown subcommand %q (planted-set, mutation-set, score, run, check, reuse-check, stamp)", args[0])
+		return fmt.Errorf("bench: unknown subcommand %q (planted-set, mutation-set, score, render, run, check, reuse-check, stamp)", args[0])
 	}
 }
 
@@ -150,6 +152,24 @@ func benchScore(args []string) error {
 		return err
 	}
 	printSummary(*out, r)
+	return nil
+}
+
+// benchRender writes a report again from its report.json, without scoring.
+func benchRender(args []string) error {
+	fs := flag.NewFlagSet("bench render", flag.ContinueOnError)
+	dir := fs.String("report", "", "directory that holds report.json")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *dir == "" {
+		return fmt.Errorf("bench render needs --report")
+	}
+	r, err := bench.Render(*dir)
+	if err != nil {
+		return err
+	}
+	printSummary(*dir, r)
 	return nil
 }
 
