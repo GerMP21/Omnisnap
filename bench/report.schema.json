@@ -164,6 +164,66 @@
         }
       }
     },
+    "labelledPrecision": {
+      "description": "A labelled set's precision (capability real-site-precision). Pairs and halves are sampled at different rates and never added into one figure.",
+      "type": "object",
+      "required": ["labelsSha256", "seed", "unlabelled", "groups", "changed", "carriedOver", "new", "models", "promptSha256s"],
+      "additionalProperties": false,
+      "properties": {
+        "labelsSha256": { "description": "The labels.json next to the report.", "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "seed": { "type": "string" },
+        "unlabelled": { "description": "Sampled causes without a final label: while there is one, no group has a precision.", "type": "array", "items": { "type": "string" } },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["engine", "split", "tier", "pages", "population", "sample", "sites", "mostPerSite", "counts"],
+            "additionalProperties": false,
+            "properties": {
+              "engine": { "type": "string" },
+              "split": { "enum": ["development", "held-out"] },
+              "tier": { "enum": ["report", "info"] },
+              "pages": { "description": "Compared pages in the half.", "type": "integer", "minimum": 0 },
+              "population": { "description": "Causes on those pages.", "type": "integer", "minimum": 0 },
+              "sample": { "description": "Causes drawn and labelled.", "type": "integer", "minimum": 0 },
+              "sites": { "description": "Sites the sample covers.", "type": "integer", "minimum": 0 },
+              "mostPerSite": { "description": "The most sampled causes one site has.", "type": "integer", "minimum": 0 },
+              "counts": {
+                "type": "object",
+                "required": ["bug", "acceptable", "capture", "unclear"],
+                "additionalProperties": false,
+                "properties": {
+                  "bug": { "type": "integer", "minimum": 0 },
+                  "acceptable": { "type": "integer", "minimum": 0 },
+                  "capture": { "type": "integer", "minimum": 0 },
+                  "unclear": { "type": "integer", "minimum": 0 }
+                }
+              },
+              "precision": { "description": "Report tier only: bug over bug, acceptable and capture.", "$ref": "#/$defs/proportion" },
+              "acceptablePerPage": { "description": "Estimated: causes per page times the sample's share of the label.", "type": "number", "minimum": 0 },
+              "capturePerPage": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "agreement": {
+          "description": "The model's labels against the owner's blind ones; absent when the blind sample is not finished.",
+          "type": "object",
+          "required": ["n", "confusion"],
+          "additionalProperties": false,
+          "properties": {
+            "n": { "type": "integer", "minimum": 1 },
+            "kappa": { "description": "Cohen's kappa over the four categories; absent when chance alone would agree on everything.", "type": "number", "maximum": 1 },
+            "kappaBug": { "description": "Over bug against the rest.", "type": "number", "maximum": 1 },
+            "confusion": { "description": "Causes by the model's label, then the owner's.", "type": "object", "additionalProperties": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 1 } } }
+          }
+        },
+        "changed": { "description": "Model labels the owner changed outside the blind sample, having seen them: not an agreement figure.", "$ref": "#/$defs/proportion" },
+        "carriedOver": { "type": "integer", "minimum": 0 },
+        "new": { "type": "integer", "minimum": 0 },
+        "models": { "type": "array", "items": { "type": "string" } },
+        "promptSha256s": { "type": "array", "items": { "type": "string" } }
+      }
+    },
     "change": {
       "type": "object",
       "required": ["run", "engine", "cause", "change"],
@@ -262,6 +322,7 @@
             "changesByKind": { "description": "Mutation sets: every changed cause, counted by kinds.", "type": "object", "additionalProperties": { "type": "integer", "minimum": 1 } }
           }
         },
+        "precision": { "description": "Labelled sets with a labels.json: precision from labels a model made and the owner checked.", "$ref": "#/$defs/labelledPrecision" },
         "timing": {
           "description": "Capture time from each capture's own ms; diff-and-triage time measured by the lab around the pipeline call, reading the bundle from disk included.",
           "type": "object",

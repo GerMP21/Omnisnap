@@ -24,7 +24,7 @@ import (
 // generate the planted set, score bundles on disk, or capture and score a set.
 func benchCmd(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("bench needs a subcommand: planted-set, mutation-set, score, render, run, check, reuse-check or stamp")
+		return fmt.Errorf("bench needs a subcommand: planted-set, mutation-set, score, render, run, check, reuse-check, stamp or real-sites-set")
 	}
 	switch args[0] {
 	case "planted-set":
@@ -43,8 +43,10 @@ func benchCmd(ctx context.Context, args []string) error {
 		return benchReuseCheck(ctx, args[1:])
 	case "stamp":
 		return benchStamp(args[1:])
+	case "real-sites-set":
+		return benchRealSitesSet(args[1:])
 	default:
-		return fmt.Errorf("bench: unknown subcommand %q (planted-set, mutation-set, score, render, run, check, reuse-check, stamp)", args[0])
+		return fmt.Errorf("bench: unknown subcommand %q (planted-set, mutation-set, score, render, run, check, reuse-check, stamp, real-sites-set)", args[0])
 	}
 }
 
@@ -151,7 +153,52 @@ func benchScore(args []string) error {
 	if err := bench.WriteReport(*out, r); err != nil {
 		return err
 	}
+	if r.Sets[0].Precision != nil {
+		if err := bench.CopyLabels(*setDir, *out); err != nil {
+			return err
+		}
+	}
 	printSummary(*out, r)
+	return nil
+}
+
+// benchRealSitesSet writes the labelled real-site set's manifest from a
+// mutation run's clean pages (design decision 6 of measure-real-site-precision).
+func benchRealSitesSet(args []string) error {
+	fs := flag.NewFlagSet("bench real-sites-set", flag.ContinueOnError)
+	bundles := fs.String("bundles", "", "the mutation run's session directory (run-1)")
+	out := fs.String("out", filepath.Join(filepath.FromSlash(bench.RealSitesDir), "set.json"), "manifest to write")
+	sites := fs.String("sites", filepath.Join("bench", "sets", "mutation", "sites.json"), "the site list the run used")
+	training := fs.String("training", filepath.Join("assets", "model", "training-sites.txt"), "the training site list")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *bundles == "" {
+		return fmt.Errorf("bench real-sites-set needs --bundles")
+	}
+	s, err := bench.RealSitesSet(*bundles, *sites, *training)
+	if err != nil {
+		return err
+	}
+	b, err := bench.Marshal(s)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(*out), 0o755); err != nil {
+		return err
+	}
+	if err := fsutil.WriteAtomic(*out, func(w io.Writer) error {
+		_, err := w.Write(b)
+		return err
+	}); err != nil {
+		return err
+	}
+	halves := map[string]int{}
+	for _, c := range s.Cases {
+		halves[c.Split]++
+	}
+	fmt.Printf("bench: wrote %s: %d sites, %d in the development half and %d in the held-out half\n",
+		*out, len(s.Cases), halves[bench.SplitDevelopment], halves[bench.SplitHeldOut])
 	return nil
 }
 

@@ -4,13 +4,13 @@ Module id: `ground-truth` · Packages: `cmd/omnisnap-lab`, `internal/groundtruth
 
 ## Objective
 
-Give every precision and recall claim a **known answer, produced without humans**, and keep it as a regression gate:
+Give every recall claim and every gate a **known answer, produced without humans**, and keep it as a regression gate:
 
 1. **Planted suite**: pages with known bugs, controls and expected-difference fixtures (the regression suite and the threshold calibration set).
 2. **Mutation testing on real pages**: realistic cross-engine bugs injected into real sites in one engine, labeled automatically.
 3. **Training and evaluation of the tree model** that `triage` ships.
 
-Manual labels are not ground truth (withdrawn as unreliable, PRD 1.4.0). Ships nothing to users except the trained model file and the regression gates in CI.
+One figure needs a person's judgement: precision on real sites, where nobody knows the answer beforehand. It comes from labelled real-site causes (§ 4c), which **measure precision only**: they never train the model, tune a threshold, set a tier or decide a gate. Ships nothing to users except the trained model file and the regression gates in CI.
 
 ## Behaviour
 
@@ -73,6 +73,18 @@ The published accuracy, stability and speed numbers come from benchmark sets, no
 - **Reusing captures** (`reuse-benchmark-captures`): every capture records the lab build that made it (`session.json` `capture`, or `bundles/capture.json`), and a report whose bundles another build captured lists those builds (`capture`, with "stamped" for builds recorded afterwards by `bench stamp` from the binary). `bench reuse-check` allows a later build to score kept bundles only when every capture build was clean and is an ancestor of `HEAD`, the diff since touches nothing in `bench/capture-paths.txt`, and the engine versions are unchanged; a test keeps the list covering the capture packages. Scoring always re-runs Omnisnap on the captures, mutants included.
 - **Parity:** `TestPlantedBenchParity` checks that the scorer agrees with `TestPlantedGates` case by case on the golden captures.
 
+### 4c. Labelled real-site precision (`omnisnap-lab label`, `internal/bench`)
+
+How many of the Report causes on real pages are real bugs (capability `real-site-precision`):
+
+- **Corpus:** `bench/sets/real-sites`, the clean pages of the mutation benchmark's held-out sites, none in `assets/model/training-sites.txt`. Sites are split into a development and a held-out half by a hash of the domain. Triage work may look only at the development half's labels, and the headline is the held-out half's precision.
+- **Sample:** per engine pair, 240 Report causes from the held-out half, 60 from the development half and 100 Info causes from the held-out half, drawn by the hash of a recorded seed and each cause's page, pair, element and kinds. A group with fewer causes is labelled whole. Pairs and halves are sampled at different rates, so they are reported apart and never added into one precision.
+- **Labels:** `bug`, `acceptable`, `capture` or `unclear`, defined in `bench/labelling/GUIDE.md`. Precision is `bug` over `bug` + `acceptable` + `capture`; `unclear` is counted apart.
+- **Process:** `label export` writes a packet per sampled cause (the difference and two crops, never the tier, the score or another label). A multimodal model labels the packets outside the lab, following `bench/labelling/prompt.md`, and `label import` checks and merges its lines. In `label review`, a page on 127.0.0.1, the owner first labels a blind sample (10% of the causes, at least 60) and then confirms or changes every label. The owner's label is final, and a set with a sampled cause without one has no precision.
+- **Trust:** the report gives Cohen's kappa between the model and the owner on the blind sample, over the four categories and over `bug` against the rest, and the share of labels the owner changed after seeing them, which is not an agreement figure.
+- **Rescoring:** a cause on the same page, pair and element with the same kinds keeps its labels when a later build scores the same captures; the others in the sample are labelled again. The report counts both.
+- `labels.json` is committed with the set and with each report. Crops and captures never are.
+
 ### 5. Operating limits (lessons from round 6)
 
 No browser disk caches; one capture process by default (`--shards` to parallelize when memory allows: two processes of three engines exhausted an 8 GB WSL VM); resumable (`--resume`), unreachable pages marked and skipped; data directory configurable; on WSL, the Linux disk lives in a virtual disk on C: that never shrinks: warn when the host drive has < 20 GB free and stop below 5 GB.
@@ -95,6 +107,10 @@ go run ./cmd/omnisnap-lab bench score --set bench/sets/planted --bundles testdat
 go run ./cmd/omnisnap-lab planted gen                                    # planted-engines pages and bench/sets/planted-engines
 go run ./cmd/omnisnap-lab bench run --set bench/sets/planted-engines --runs 2 --out <dir>
 go run ./cmd/omnisnap-lab bench render --report <dir>   # report.md again, no scoring
+go run ./cmd/omnisnap-lab bench real-sites-set --bundles ~/omnisnap-data/mutation/run-1   # the labelled set's manifest
+go run ./cmd/omnisnap-lab label export --bundles ~/omnisnap-data/mutation/run-1 --out <packets> --workers 4
+go run ./cmd/omnisnap-lab label import --labels <model labels.jsonl>
+go run ./cmd/omnisnap-lab label review --packets <packets> --blind   # then without --blind
 go run ./cmd/omnisnap-lab bench check --report <dir>/report.json [--min-recall <rate>] [--max-false-alarms <per page>]
 go run ./cmd/omnisnap-lab bench reuse-check --bundles ~/omnisnap-data/mutation   # may this build score the kept captures again?
 go run ./cmd/omnisnap-lab bench stamp --bundles ~/omnisnap-data/mutation/run-2 --binary <lab binary that captured it>
@@ -104,7 +120,7 @@ go test ./internal/triage/... -run ModelParity
 
 ## Project structure
 
-`cmd/omnisnap-lab/` with its commands `version`, `serve`, `sites`, `crawl`, `session`, `fingerprints`, `mutate`, `diff`, `dataset`, `planted` and `bench`; `internal/bench/` (sets, scoring, stability, the report) with `bench/` holding the sets, the report schema and the published results; `internal/groundtruth/{crawl.go, dataset.go, disk.go, disk_unix.go, disk_windows.go, engines.go, label.go, labels.go, mutate.go, planted.go, probe.go, server.go, session.go, sites.go, tranco.go}`; the planted gates are `TestPlantedGates` in `test/e2e/planted_test.go`, and `TestPlantedBenchParity` in `test/e2e/bench_parity_test.go`; `internal/groundtruth/inject/mutate.js` (lab only: `go:embed` reaches only its own package directory, and a test keeps it out of `cmd/omnisnap`); `testdata/planted/`; `testdata/planted-engines/{templates,pages}/` with `bench/sets/planted-engines/set.json` generated from it; `.github/workflows/bench.yml`; `assets/model/training-sites.txt`; `tools/{train.py, requirements.txt}`.
+`cmd/omnisnap-lab/` with its commands `version`, `serve`, `sites`, `crawl`, `session`, `fingerprints`, `mutate`, `diff`, `dataset`, `planted`, `bench` and `label`; `internal/bench/` (sets, scoring, stability, labels, the report) with `bench/` holding the sets, the labelling guide and prompt, the report schema and the published results; `internal/groundtruth/{crawl.go, dataset.go, disk.go, disk_unix.go, disk_windows.go, engines.go, label.go, labels.go, mutate.go, planted.go, probe.go, server.go, session.go, sites.go, tranco.go}`; the planted gates are `TestPlantedGates` in `test/e2e/planted_test.go`, and `TestPlantedBenchParity` in `test/e2e/bench_parity_test.go`; `internal/groundtruth/inject/mutate.js` (lab only: `go:embed` reaches only its own package directory, and a test keeps it out of `cmd/omnisnap`); `testdata/planted/`; `testdata/planted-engines/{templates,pages}/` with `bench/sets/planted-engines/set.json` generated from it; `.github/workflows/bench.yml`; `assets/model/training-sites.txt`; `tools/{train.py, requirements.txt}`.
 
 ## Code style
 
@@ -123,7 +139,7 @@ Per conventions; Python follows PEP 8 with type hints, one script per step, no n
 
 - **Always:** split by site; keep planted pages out of training; report recall with Wilson intervals; record dataset and model versions together; keep `mutate.js` byte-identical (pinned by `internal/groundtruth/inject/SHA256SUMS`; changing an injected script needs approval); keep `assets/model/training-sites.txt` current with the shipped model, updated in the change that ships a retrained model.
 - **Ask first:** changing operators, the labeling neighbourhood, gate thresholds, or shipping a retrained model; adding `side`/`nodeId` to any shared schema; changing the dataset's label rule for ineffective mutants.
-- **Never:** use human labels as ground truth; ship `mutate.js` in the user binary; crawl sites the filters reject; silently substitute an operator in the default mode; drop an ineffective mutant without a counter; benchmark on a site listed in `assets/model/training-sites.txt`, or on another site of its brand.
+- **Never:** train on, tune on or set tiers from labelled real-site causes (they measure precision only); look at the held-out half's labels for triage work; commit a crop or a capture of a third-party page; ship `mutate.js` in the user binary; crawl sites the filters reject; silently substitute an operator in the default mode; drop an ineffective mutant without a counter; benchmark on a site listed in `assets/model/training-sites.txt`, or on another site of its brand.
 
 ## Success criteria (CI gates)
 
@@ -134,6 +150,8 @@ Per conventions; Python follows PEP 8 with type hints, one script per step, no n
 5. Before the model may set the tier: at the rules' recall, the model reports fewer natural causes (cross-validated by site, ≥ 100 sites, ≥ 300 positives), and keeps planted recall ≥ 90% with 0 control reports.
 
 ## Decisions
+
+- **Labelled real-site causes measure precision** (owner, 2026-12-15; sample of about 600 Report causes, 2026-12-22). A multimodal model labels, and the owner checks every label. This spec used to rule out human labels altogether, because PRD 1.4.0 withdrew the layout-diff spike's as unreliable: one person labelled, with no written guide and no measure of agreement, and the same labels tuned the rules they scored. None of that applies here: there is a guide, agreement is measured on a blind sample, and the labels may not train or tune anything.
 
 - **Mutant policy and mutant labels** (2026-11-18, implemented the same day; it was the delta spec `SPEC-ground-truth-mutant-policy.md`, now folded into § 2 and the sections above). The 2026-11-18 review of Tasks 70–71 settled two questions: what the lab does with a mutant that moves nothing, and how a finding in `findings.json` is joined to a mutant's positive label. The first implementation made the dataset depend on a retry rule, which silently changes which bug a seed produces, and on selector strings, which drift when a hidden or reordered sibling changes `:nth-of-type`. Determinism is the point of the new rule: the same page and seed produce the same operator on every run.
   - Before it, `omnisnap-lab mutate` applied one mutant, extracted, reverted and, when the label found no change in the target's neighbourhood, rotated to the next operator and retried, up to the 19 operators; `meta.mutation.attempts` recorded the rotations and a mutant that never moved anything was written as an error. On the planted suite this replaced 3 of 16 mutants. `MutantLabel.Positives` were the clean tree's selectors and `PositiveCauses` joined a cause to a positive by comparing `schema.Cause.Selector` and `Instances` with them; `findings.json` causes carried no element identity.

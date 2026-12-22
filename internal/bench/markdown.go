@@ -86,14 +86,18 @@ func setMarkdown(b *strings.Builder, s SetReport, workers int) {
 	} else {
 		w("| False alarms | not measured: no control pages | |\n")
 	}
-	if m.CleanReport != nil {
+	if m.CleanReport != nil && s.Precision != nil {
+		w("| Report causes per page | %d over %d pages, %.2f per page | |\n", m.CleanReport.Count, m.CleanReport.Cases, m.CleanReport.PerPage)
+	} else if m.CleanReport != nil {
 		w("| Report causes per clean page (unlabelled) | %d over %d pages, %.2f per page | |\n", m.CleanReport.Count, m.CleanReport.Cases, m.CleanReport.PerPage)
 	}
 	w("| Budget breaks | %d | |\n", m.BudgetBreaks)
 	if m.Intent != nil {
 		w("| Intent violations found | %s | |\n", prop(*m.Intent))
 	}
-	if m.Precision != nil {
+	if s.Precision != nil {
+		w("| Precision | per pair and half, below | |\n")
+	} else if m.Precision != nil {
 		w("| Precision | %s, %d unclear, %d unlabelled | |\n", prop(m.Precision.Proportion), m.Precision.Unclear, m.Precision.Unlabelled)
 	} else {
 		w("| Precision | not measured: no labels | |\n")
@@ -108,6 +112,9 @@ func setMarkdown(b *strings.Builder, s SetReport, workers int) {
 		w("| Same detection in every run, Report or Info | %s | |\n", prop(*s.Stability.DetectionAny))
 		w("\nA case is stable when no Report cause anywhere on its page changed between runs. The sites are live and each run captured them again, so a page that changed counts as unstable too. Same detection only asks whether the mutant was found, or missed, in every run.\n")
 	}
+	if s.Precision != nil {
+		precisionMarkdown(b, s.Precision)
+	}
 	breakdown(b, "Recall by engine pair", m.Recall.ByPair)
 	breakdown(b, "Recall by category", m.Recall.ByCategory)
 	breakdown(b, "Recall by source", m.Recall.BySource)
@@ -119,7 +126,7 @@ func setMarkdown(b *strings.Builder, s SetReport, workers int) {
 	if m.FalseAlarms.Cases > 0 {
 		falseAlarms(b, "False alarms by engine pair", "Pair", m.FalseAlarms.ByPair)
 	}
-	if m.CleanReport != nil {
+	if m.CleanReport != nil && s.Precision == nil {
 		w("\n### Report causes per clean page (unlabelled), by engine pair\n\nNatural engine differences on real pages are not labelled, so these counts are neither false alarms nor a precision.\n\n| Pair | Report causes | Per page |\n|---|---|---|\n")
 		for _, k := range sortedKeys(m.CleanReport.ByPair) {
 			c := m.CleanReport.ByPair[k]

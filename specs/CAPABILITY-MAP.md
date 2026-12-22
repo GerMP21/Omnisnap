@@ -40,4 +40,4 @@ bundle-schema
 
 ## Not in the first plan
 
-Pass/fail gate (waits for report-mode noise data) · MCP / AI layer · multi-machine capture network · mobile browsers · GitLab, Bitbucket, self-hosted runners · Arc, Tor Browser · whole-page pixel diff · automatic browser downloads · manual labels as ground truth.
+Pass/fail gate (waits for report-mode noise data) · MCP / AI layer · multi-machine capture network · mobile browsers · GitLab, Bitbucket, self-hosted runners · Arc, Tor Browser · whole-page pixel diff · automatic browser downloads · manual labels for training.

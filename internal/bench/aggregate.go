@@ -13,6 +13,10 @@ type CaseOutcome struct {
 	Missing bool
 	Runs    []CaseScore
 	Changes []Change
+	// Baseline and Pairs are the first run's, kept only on a labelled set:
+	// its precision needs the causes themselves.
+	Baseline string
+	Pairs    []PairRun
 	// CaptureMS and DiffMS are the times per engine, one entry per run.
 	CaptureMS map[string][]int64
 	DiffMS    map[string][]int64

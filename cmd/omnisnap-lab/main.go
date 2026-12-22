@@ -43,6 +43,10 @@ Commands:
   bench check --report <report.json> [--min-recall 0.8] [--max-false-alarms 0.1]
   bench reuse-check --bundles <dir> [--paths bench/capture-paths.txt]
   bench stamp --bundles <run dir> --binary <lab binary> [--sites <file>]
+  bench real-sites-set --bundles <run-1 dir> [--out bench/sets/real-sites/set.json]
+  label export --bundles <run-1 dir> --out <dir> [--set bench/sets/real-sites] [--labels <labels.json>] [--new-round]
+  label import --labels <model labels.jsonl> [--into <labels.json>]
+  label review --packets <dir> [--blind] [--port N]   (a local page on 127.0.0.1)
 
 The lab is not shipped; the release tooling builds only ./cmd/omnisnap.
 `
@@ -91,6 +95,10 @@ func main() {
 		}
 	case "bench":
 		if err := benchCmd(ctx, os.Args[2:]); err != nil {
+			fail(err)
+		}
+	case "label":
+		if err := labelCmd(ctx, os.Args[2:]); err != nil {
 			fail(err)
 		}
 	case "planted":

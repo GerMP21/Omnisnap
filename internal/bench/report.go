@@ -78,6 +78,8 @@ type SetReport struct {
 	// first and last session dates ("2026-12-16 to 2026-12-17").
 	Mutation *MutationInfo `json:"mutation,omitempty"`
 	RunDates []string      `json:"runDates,omitempty"`
+	// Precision is a labelled set's precision, from its labels.json.
+	Precision *LabelledPrecision `json:"precision,omitempty"`
 }
 
 // CaseResult is one case's score in each run.
@@ -248,6 +250,11 @@ func Score(setDir, bundles, command, repo string, now time.Time, workers int) (*
 		return nil, err
 	}
 	sr := SetResult(set, outcomes, len(runs))
+	if set.Source == "labelled" {
+		if sr.Precision, err = scoreLabels(setDir, outcomes); err != nil {
+			return nil, err
+		}
+	}
 	if set.Mutation != nil {
 		sr.Mutation = set.Mutation
 		for _, run := range runs {

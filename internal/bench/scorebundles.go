@@ -169,6 +169,9 @@ func scoreCaseOutcome(set *Set, c Case, runDirs []string, engines map[string]Eng
 			labels = func(engine string) map[string]string { return set.LabelsFor(c.ID, engine) }
 		}
 		o.Runs = append(o.Runs, ScoreCase(c, cr, labels))
+		if set.Source == "labelled" && len(o.Runs) == 1 {
+			o.Baseline, o.Pairs = cr.Baseline, cr.Pairs
+		}
 		pairsByRun = append(pairsByRun, cr.Pairs)
 		capsByRun = append(capsByRun, pc)
 	}

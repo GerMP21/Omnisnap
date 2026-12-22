@@ -13,6 +13,10 @@ omnisnap-lab bench run   --set <dir> --out <dir> [--engines chrome,firefox,webki
 omnisnap-lab bench check --report <report.json> [--min-recall <rate>] [--max-false-alarms <per page>]
 omnisnap-lab bench reuse-check --bundles <dir> [--paths bench/capture-paths.txt]
 omnisnap-lab bench stamp --bundles <run dir> --binary <lab binary> [--sites <file>]
+omnisnap-lab bench real-sites-set --bundles <run-1 dir> [--out bench/sets/real-sites/set.json]
+omnisnap-lab label export --bundles <run dir> --out <packets dir> [--labels <labels.json>] [--new-round] [--workers 1]
+omnisnap-lab label import --labels <model labels.jsonl> [--into <labels.json>]
+omnisnap-lab label review --packets <packets dir> [--blind] [--port N]
 ```
 
 ## Sets
@@ -38,6 +42,32 @@ The second, [`bench/sets/planted-engines`](https://github.com/GerMP21/Omnisnap/t
 
 The third, `bench/sets/mutation`, measures recall on real pages ([`mutation.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/mutation.go), OpenSpec change `benchmark-mutation-recall`). Its sites, [`bench/sets/mutation/sites.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/sets/mutation/sites.json), come from `omnisnap-lab sites --exclude assets/model/training-sites.txt`, so none shares a domain or a brand with the crawl the model was trained on ([Ground truth and the model](Ground-Truth-and-the-Model#mutation-testing)). `omnisnap-lab session` captures each site clean in Chrome, Firefox and WebKitGTK and mutates it in Firefox and WebKitGTK in the same session, and the whole list is run twice, into `run-1` and `run-2`. The manifest is written after the run by `bench mutation-set`, because a mutant's expected elements are known only once it is labelled: one `bug` case per effective mutant (its operator as category, its label's positive elements as `expect`, its page `<site>/<mutant>`), one `clean` case per site, and a `mutation` block with the site list's hash, generation date and rejections, the training list's and `mutate.js`'s hashes, the sites left out with their reason, the ineffective mutants per operator and engine, and the session dates. A mutant is scored by the scoring build from its captures ([`mutantscore.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/mutantscore.go)): its cross-engine diff against the baseline's clean run, the clean diff once per page and engine, and the causes the labelling rule (`groundtruth.PositiveCauses`) marks positive on the elements its `labels.json` says the mutation changed. It is found in the Report tier when one of those causes is a Report cause, in Report or Info when any exists. The answer key (`positives`, `positiveUids`, `effective`) is the one written at capture, as the manifest is; the `causes` and `findings.json` the session wrote are left for the training dataset and never read by the report, so a later build that scores kept captures reports its own triage. The lab's `mutate` writes those files through the same `MutantScorer`, so capture time and scoring time cannot drift apart. No captures are committed; the sessions stay on the maintainer's disk.
 
+The fourth, `bench/sets/real-sites`, measures precision ([`realsites.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/realsites.go), OpenSpec change `measure-real-site-precision`). `bench real-sites-set` writes its manifest from a mutation run: one `clean` case per finished site, split in halves by a hash of the domain; a training site is refused. Its labels are not in the manifest but in `labels.json` next to it, described below.
+
+## Labelling real-site causes
+
+Nobody knows beforehand which differences on a real page are bugs, so a sample of them is labelled: by a model first, then by the owner, whose label is final. The labels measure precision and nothing else. They never train the model or tune a rule, and triage work may look only at the development half's ([Triage](Triage)).
+
+```mermaid
+flowchart LR
+  B[captures] -->|label export| P[packets.jsonl and crops]
+  B -->|label export| L[labels.json]
+  P --> M[a multimodal model, outside the lab]
+  M -->|label import| L
+  P --> R[label review --blind, then label review]
+  R <--> L
+  L -->|bench score| S[report.json and report.md]
+```
+
+- **The sample** ([`labels.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/labels.go), `drawSample`). Causes are grouped by engine pair, half and tier. Each group is sorted by a hash of the seed and the cause's identity (page, pair, side, node and kinds), and the first ones are taken: 240 held-out and 60 development Report causes and 100 held-out Info causes per pair. The order of the findings does not matter, and a larger size keeps the smaller sample. Two causes with one identity are an error.
+- **`label export`** ([`packets.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/packets.go)) compares every page with this build, draws the sample, updates `labels.json` and writes one packet per cause that still needs a label: the difference, the geometry and one crop per engine with the element outlined. A packet has no tier, score, consequence or label. Its `id` is short and comes from the identity, because a finding id is a whole selector and changes with the scoring code. A crop is at most 3,000 px tall, scaled down above 1,500, and `notes` says what it cannot show.
+- **The model** follows [`bench/labelling/prompt.md`](https://github.com/GerMP21/Omnisnap/blob/main/bench/labelling/prompt.md) and [`GUIDE.md`](https://github.com/GerMP21/Omnisnap/blob/main/bench/labelling/GUIDE.md). The lab never calls one. `label import` rejects, by line, an unknown cause or category, a missing reason or model id, a prompt hash (over both files) that is not the current one, and a cause the owner already finished; it merges the rest.
+- **`label review`** ([`labelreview.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/labelreview.go)) serves a page on 127.0.0.1. Keys 1 to 4 choose `bug`, `acceptable`, `capture` or `unclear`, Enter accepts the model's label, and every decision is written at once, so it can stop and go on. The order is random with the file's seed, the development half first. `--blind` shows only the blind sample (10% of the causes, at least 60) and never sends the model's label. The normal review refuses to start before the blind sample is finished, unless `--without-blind` gives up the agreement figure.
+- **Carrying labels over.** When a later build scores the same captures, `label export --new-round` keeps the labels of every cause whose identity did not change, writes packets only for the others, and keeps, uncounted, the labels of causes that are gone or left the sample. The blind sample is chosen once and carried over too; a changed guide or prompt means a new labelling run.
+- **The score** ([`precision.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/precision.go)). `bench score` draws the sample again from the causes it finds, so a sampled cause without a final label is named and the report gives no precision. Otherwise `sets[].precision` holds, per pair and half, the category counts, precision with its interval, the sample and population sizes, how many sites the sample covers and the estimated false alarms per page; and, for the set, Cohen's kappa on the blind sample, the share of labels the owner changed, the labels carried over and new, the model ids and the prompt hashes. Pairs and halves are never added together, because they are sampled at different rates. `labels.json` is copied next to the report.
+
+Score one run (`--bundles <run dir>`): the labels are about its captures. The packets hold third-party pages and are never committed.
+
 ## Metrics
 
 Scored per case, per engine pair and per run ([`score.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/score.go)), then aggregated per set ([`aggregate.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/aggregate.go)). A pair is *relevant* to a bug when it includes the bug's engine.
@@ -46,7 +76,7 @@ Scored per case, per engine pair and per run ([`score.go`](https://github.com/Ge
 - **False alarms per page**: Report causes on controls and expected differences; Report causes on a bug beyond its budget, in a relevant pair; Report causes on a bug in a pair it does not live in; on labelled sets, Report causes labelled not a bug. Divided by the cases scored, overall, per pair and, when the cases carry a `split`, per half.
 - **Budget breaks**: relevant pairs with more causes, of any tier, than the budget (the gate's rule).
 - **Intent**: the share of intent bugs with an intent violation on an expected element.
-- **Precision**: only on labelled sets: bug labels over bug plus not-bug labels; `unclear` and unlabelled causes are counted apart. The planted set has none, and its report says "not measured: no labels".
+- **Precision**: only on labelled sets: bug labels over bug plus not-bug labels; `unclear` and unlabelled causes are counted apart. On `real-sites` it is given per pair and half, from a sample (see above). The planted set has none, and its report says "not measured: no labels".
 - **Report causes per clean page (unlabelled)**: on `clean` cases, the Report causes per page, overall and per pair. Natural engine differences on real pages are not labelled, so the count is neither false alarms nor precision; a set with no controls reports false alarms as "not measured".
 - **Recall by operator and engine**: on the mutation set, each operator's recall per engine family, marked "under quota" below 50 effective mutants; the report also lists the ineffective mutants, which recall leaves out.
 
@@ -105,6 +135,8 @@ Its last step is `bench check` ([`check.go`](https://github.com/GerMP21/Omnisnap
 - [`internal/bench`](https://github.com/GerMP21/Omnisnap/tree/main/internal/bench): the manifest's rejections, the planted and planted-engines sets being current, the planted-engines coverage, the thresholds, the Wilson bound against the gate's, case scoring (a hit, an Info-only hit, a budget overrun, a Blink bug found in one pair only, a control with a Report cause, labels), stability (a cause that appears; a selector that moves), aggregation (recall and false alarms per half and per family included), the report against its schema (and a report without `machine` rejected), and the page handler.
 - [`internal/bench`](https://github.com/GerMP21/Omnisnap/tree/main/internal/bench), reuse: the capture list in a report and `report.md` (and its absence when the scoring build captured everything), every committed report against the schema, a mutant scored from real captures (a golden planted page with one element shrunk) whatever `causes` its `labels.json` stored, an ineffective answer key, the path list's coverage of the capture code, `bench reuse-check` on a temporary repository (a triage-only diff, a capture change, an updated engine, sites with no build, a modified tree, a commit outside history) and `bench stamp` with binaries built there (clean, modified, without VCS information, a site older than the binary, a site already stamped). `TestRecomputedMutantsMatchTheSession` scores every mutant of a real run when `OMNISNAP_MUTATION_RUN` names it (`OMNISNAP_WORKERS` sites at once, 4 by default), compares with the causes its session stored, and writes the recomputed causes to `OMNISNAP_RECOMPUTE_OUT` when set, so two recomputations can be compared. `TestScoringInParallelGivesTheSameResult` scores four sites with one worker and with four and compares.
 - [`compact_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/compact_test.go): a mutation report is compact, gives the detection agreement, and renders again to the same bytes; an unknown field is refused; other sets are not shortened.
+- [`labels_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/labels_test.go): the sample's draw, labels carried over, each import rejection and the prompt's own example line, the category counts and the estimated false alarms, no precision with a label missing, Cohen's kappa against hand-computed tables, packets without the tier, crops of elements outside the page, and the review (loopback only, written at once, no model label in blind mode).
+- [`cmd/omnisnap-lab/label_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/label_test.go): the training dataset is the same whatever the real-site labels say.
 - [`TestPlantedBenchParity`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/bench_parity_test.go) and [`TestPlantedGates`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/planted_test.go), which now share the gate's comparison (`goldenPair`).
 
 ## Source files
@@ -136,5 +168,13 @@ Its last step is `bench check` ([`check.go`](https://github.com/GerMP21/Omnisnap
 - [`bench/capture-paths.txt`](https://github.com/GerMP21/Omnisnap/blob/main/bench/capture-paths.txt): what decides a capture's content
 - [`bench/sets/mutation/sites.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/sets/mutation/sites.json): the mutation set's sites, none from training
 - [`bench/sets/mutation/set.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/sets/mutation/set.json): the mutation set, written from run 1
+- [`cmd/omnisnap-lab/label.go`](https://github.com/GerMP21/Omnisnap/blob/main/cmd/omnisnap-lab/label.go): the `label` command
+- [`internal/bench/realsites.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/realsites.go): the real-site set from a mutation run
+- [`internal/bench/labels.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/labels.go): `labels.json`, the sample, carrying labels over and importing a model's
+- [`internal/bench/packets.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/packets.go): the packets and their crops
+- [`internal/bench/labelreview.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/labelreview.go) and [`labelreview.html`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/labelreview.html): the owner's review page
+- [`internal/bench/precision.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/precision.go): precision from labels, kappa and their part of `report.md`
+- [`bench/labelling/GUIDE.md`](https://github.com/GerMP21/Omnisnap/blob/main/bench/labelling/GUIDE.md) and [`prompt.md`](https://github.com/GerMP21/Omnisnap/blob/main/bench/labelling/prompt.md): what a labeller follows
+- [`bench/sets/real-sites/set.json`](https://github.com/GerMP21/Omnisnap/blob/main/bench/sets/real-sites/set.json): the labelled set's sites and halves
 - [`.github/workflows/bench.yml`](https://github.com/GerMP21/Omnisnap/blob/main/.github/workflows/bench.yml): the scheduled run
 - [`bench/results/`](https://github.com/GerMP21/Omnisnap/tree/main/bench/results): the published reports, one directory per set (`<date>-<version>-<set>/`)

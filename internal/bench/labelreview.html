@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Label review</title>
+<style>
+  :root { color-scheme: light dark; font: 15px/1.45 system-ui, sans-serif; }
+  body { margin: 0; }
+  header { position: sticky; top: 0; z-index: 1; padding: 10px 16px; background: Canvas; border-bottom: 1px solid GrayText; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; padding: 6px 12px; cursor: pointer; }
+  button[aria-pressed=true] { outline: 3px solid Highlight; }
+  kbd { font: 12px ui-monospace, monospace; border: 1px solid GrayText; border-radius: 3px; padding: 0 4px; }
+  #model { margin: 8px 0 0; }
+  #error { color: #d22; font-weight: 600; }
+  main { padding: 12px 16px; }
+  .crops { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+  figure { margin: 0; min-width: 0; }
+  figcaption { font-weight: 600; margin-bottom: 4px; }
+  img { max-width: 100%; border: 1px solid GrayText; cursor: zoom-in; }
+  .full .crops { grid-template-columns: 1fr; }
+  .full img { max-width: none; cursor: zoom-out; }
+  code { overflow-wrap: anywhere; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; }
+  dt { font-weight: 600; } dd { margin: 0; }
+</style>
+<header>
+  <div class="row">
+    <strong id="progress"></strong>
+    <span id="buttons" class="row"></span>
+    <button id="accept">Accept the model's label <kbd>Enter</kbd></button>
+    <button id="prev"><kbd>←</kbd> Previous</button>
+    <button id="next">Next <kbd>→</kbd></button>
+    <span id="error" role="alert"></span>
+  </div>
+  <p id="model"></p>
+</header>
+<main>
+  <div class="crops">
+    <figure><figcaption id="cap-a"></figcaption><img id="img-a" alt=""></figure>
+    <figure><figcaption id="cap-b"></figcaption><img id="img-b" alt=""></figure>
+  </div>
+  <dl id="facts"></dl>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let blind = false, categories = [], items = [], at = 0, busy = false;
+
+function text(el, s) { el.textContent = s; }
+function facts(pairs) {
+  $("facts").replaceChildren(...pairs.filter(p => p[1]).flatMap(([k, v]) => {
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    text(dt, k); text(dd, v); return [dt, dd];
+  }));
+}
+function show() {
+  const left = items.filter(i => !i.decision).length;
+  text($("error"), "");
+  if (!items.length) { text($("progress"), "Nothing to label."); return; }
+  const it = items[at];
+  text($("progress"), `${blind ? "Blind sample" : "Review"}: ${at + 1} of ${items.length}, ${left} left`);
+  for (const b of $("buttons").children) b.setAttribute("aria-pressed", String(b.dataset.label === it.decision));
+  $("accept").hidden = blind;
+  text($("model"), blind ? "The model's label is hidden." :
+    `Model: ${it.model.label}. ${it.model.reason}` + (it.ownerBlind ? ` Your blind label: ${it.ownerBlind}.` : ""));
+  text($("cap-a"), it.baseline); text($("cap-b"), it.engine);
+  for (const [img, crop, name] of [["img-a", it.baselineCrop, it.baseline], ["img-b", it.engineCrop, it.engine]]) {
+    $(img).hidden = !crop;
+    if (crop) { $(img).src = "/crops/" + crop; $(img).alt = `The element in ${name}`; }
+  }
+  const d = it.delta;
+  facts([["Difference", `${it.title} (${it.kinds.join(", ")})`], ["Explanation", it.explanation],
+    ["Size and place", `width ${d.dw} px, height ${d.dh} px, x ${d.dx} px, y ${d.dy} px, lines ${d.dln}`],
+    ["Same elsewhere", it.instances > 1 ? `${it.instances} elements` : ""],
+    ["Notes", (it.notes || []).join("; ")], ["Page", it.url], ["Element", it.selector], ["Half", it.half], ["Id", it.id]]);
+  scrollTo(0, 0);
+}
+function go(n) { at = Math.min(Math.max(n, 0), items.length - 1); show(); }
+async function decide(label) {
+  if (busy || !items.length || !label) return;
+  busy = true;
+  try {
+    const it = items[at];
+    const r = await fetch("/decision", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: it.id, label }) });
+    if (!r.ok) { text($("error"), "Not saved: " + await r.text()); return; }
+    it.decision = label;
+    const next = items.findIndex((x, i) => i > at && !x.decision);
+    const any = items.findIndex(x => !x.decision);
+    if (next >= 0) go(next); else if (any >= 0) go(any); else { show(); text($("progress"), `All ${items.length} are labelled.`); }
+  } catch (e) { text($("error"), "Not saved: " + e.message); } finally { busy = false; }
+}
+const accept = () => { if (!blind && items.length) decide(items[at].model.label); };
+$("accept").onclick = accept;
+$("prev").onclick = () => go(at - 1);
+$("next").onclick = () => go(at + 1);
+for (const id of ["img-a", "img-b"]) $(id).onclick = () => document.body.classList.toggle("full");
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  const n = "1234".indexOf(e.key);
+  if (n >= 0) { e.preventDefault(); decide(categories[n]); }
+  else if (e.key === "Enter") { e.preventDefault(); accept(); }
+  else if (e.key === "ArrowLeft") go(at - 1);
+  else if (e.key === "ArrowRight") go(at + 1);
+});
+fetch("/items").then(r => r.json()).then(d => {
+  ({ blind, categories, items } = d);
+  $("buttons").replaceChildren(...categories.map((c, i) => {
+    const b = document.createElement("button"), k = document.createElement("kbd");
+    text(k, i + 1); b.append(k, " " + c); b.dataset.label = c; b.onclick = () => { b.blur(); decide(c); };
+    return b;
+  }));
+  go(Math.max(0, items.findIndex(x => !x.decision)));
+}).catch(e => text($("error"), e.message));
+</script>
+</html>

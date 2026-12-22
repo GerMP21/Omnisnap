@@ -104,7 +104,7 @@ The same captures give the same causes on every run: the same ids, order, tiers,
 
 - **Always:** explain every Info cause that has a KB match; keep tiers rule-based until the gate passes and the switch is approved; give the same captures the same causes on every run.
 - **Ask first:** adding or changing a KB entry; changing the hard set; switching the tier to the model; retraining the shipped model.
-- **Never:** hide a hard consequence; let a score demote a hard consequence; use human labels.
+- **Never:** hide a hard consequence; let a score demote a hard consequence; train or tune on labelled real-site causes (`SPEC-ground-truth.md` § 4c).
 
 ## Success criteria
 

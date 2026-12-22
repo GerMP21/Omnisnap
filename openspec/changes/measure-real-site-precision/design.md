@@ -61,7 +61,7 @@
    - `capture` means the difference comes from capturing, not from the engine: animation, lazy loading, rotating or personalised content, consent banners, ads.
    - `unclear` is allowed, and is reported apart rather than forced.
 
-   The guide gives at least three worked examples of each, taken from the development half.
+   The guide gives at least three worked examples of each, taken from the development half, except those for `bug`: none of the 78 development causes looked at on 2026-12-22 was a clear bug, so they come from the planted suite until the review finds real ones.
 
 6. **The corpus reuses the held-out sites.** It uses the site list from `benchmark-mutation-recall` task 2.1. When that change's run 1 exists, its clean captures are used, so no second crawl hits the same sites. Otherwise a clean crawl of the same list is taken in Chrome, Firefox and WebKitGTK.
 

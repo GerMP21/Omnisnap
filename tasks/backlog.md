@@ -1812,3 +1812,43 @@ places, each one's move may be explained by another's, leaving no cause.
 3. `order` recall in Report or Info is at least the average of the other
    operators, on the same captures.
 4. Report causes per clean page and the planted gates do not get worse.
+
+## B49: Most Report causes seen on real pages come from the capture, not from the browsers
+
+**Status:** not planned. Found while writing the labelling guide (`measure-real-site-precision` task 1.2).
+
+### Problem
+
+Of 78 Report causes looked at in the development half of `bench/sets/real-sites`,
+none was a clear bug, and about 55 differ because the two captures do not show
+the same thing. The 78 were picked for variety, not at random, and judged by an
+agent, so this is not a precision figure. Some of it is the live web (adverts,
+cookie notices, carousels). Three parts are Omnisnap's own:
+
+1. **Theme.** Nothing sets `prefers-color-scheme`. In 6 of the 110 development
+   sites WebKitGTK's page is dark and Chrome's is light (git-scm.com,
+   nodejs.org, shodan.io, sharethis.com, hatena.ne.jp, dondominio.com), and
+   Firefox's in none. Every element on such a page can be "Drawn differently".
+2. **Joined screenshots.** `ScrollAndStitch` (`internal/drivers/stitch.go`)
+   tags the fixed and sticky elements once, at the top of the page, before it
+   scrolls. In WebKitGTK's screenshots headers and cookie notices appear again
+   in the middle of the page (hostinger.com, egnyte.com, larazon.es), and the
+   outline of an element often sits beside it. A guess, not checked: they become
+   fixed only after scrolling, and the page's height changes when they do.
+3. **Content that appears on scroll.** Headings and cards are blank in Chrome and
+   visible in the other engine (akismet.com, sonobi.com, acronis.com,
+   cloudx.ai). A guess, not checked: `stabilize.js` freezes timers and
+   `requestAnimationFrame` before the effect ends.
+
+Fixing any of them changes what a capture holds, so the mutation runs would have
+to be captured again to measure the gain.
+
+### Success criteria (proposed)
+
+1. Every engine captures the same theme.
+2. A header that becomes fixed on scroll appears once in a joined screenshot,
+   and an element's box matches its pixels all the way down the page.
+3. Content that appears on scroll is visible in every engine's capture, or the
+   cause says that it was not.
+4. On the same sites, Report causes per clean page go down, and mutant recall
+   and the planted gates do not get worse.

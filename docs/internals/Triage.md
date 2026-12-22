@@ -90,6 +90,10 @@ The summary carries a compact form (the perception score, the ink agreement); `f
 
 Grouping is deterministic: the same captures give the same causes on every run. A group's head is the instance with the largest weight × visibility, then the smallest y; on a full tie the first instance, which is the first in document order because `layoutdiff` emits causes in that order. The dominant typography of an element ([`kb.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/kb.go) `dominantType`, [`calibration.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/evidence/calibration.go) `dominantLineHeightKey`) takes, among equal weights, the one met first. A `range` over a map in these packages iterates in a fixed order or is marked `// order-free: <reason>` ([SPEC-triage §7](https://github.com/GerMP21/Omnisnap/blob/main/specs/SPEC-triage.md#7-determinism), change `make-findings-deterministic`).
 
+## What triage may learn from
+
+Rules, thresholds and the model come from the planted suite, injected bugs and the crawl. The [labelled real-site causes](Benchmarks#labelling-real-site-causes) measure how precise the Report tier is, and nothing here may be trained on them, tuned on them or given a tier from them. Triage work may read the development half's labels to understand a false alarm; the held-out half's are not looked at, because the published precision comes from it.
+
 ## Tests
 
 - [`TestGoldenTriageParity`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/golden_test.go): the spike's tiers and explanations on the golden captures.
