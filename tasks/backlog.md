@@ -413,7 +413,7 @@ not promise something that never happens.
 
 ## ~~B6: Every browser stays open for the whole job, and the memory adds up~~
 
-**Status:** done in OpenSpec change [`cap-live-browsers`](../openspec/changes/archive/2026-11-29-cap-live-browsers/tasks.md) (`--max-browsers`, default 3, and the Linux out-of-memory score; shipped since `v0.2.0-rc.1`, and in `v0.3.0-rc.1`, tagged 2026-12-02, release run 46965047819). Its two deferred checks are in OpenSpec change [`harden-release-self-tests`](../openspec/changes/harden-release-self-tests/tasks.md): task 2.2, the out-of-memory test on a 4 GB VM, dropped by the owner on 2026-12-02 (no such VM will be set up), and task 2.3, the planted gates with all eight engines live, recorded 2026-12-03 on the owner's PC with the `v0.3.0-rc.1` binary: with three groups and with one, Firefox and Firefox ESR 24/24, no Report cause outside Firefox or on the controls, the same run pairing on all 217 page and engine pairs; one group took 664 s and 4,827 MB against three groups' 1,034 s and 3,780 MB.
+**Status:** done in OpenSpec change [`cap-live-browsers`](../openspec/changes/archive/2026-11-29-cap-live-browsers/tasks.md) (`--max-browsers`, default 3, and the Linux out-of-memory score; shipped since `v0.2.0-rc.1`, and in `v0.3.0-rc.1`, tagged 2026-12-02, release run 46965047819). Its two deferred checks are in OpenSpec change [`harden-release-self-tests`](../openspec/changes/archive/2026-12-22-harden-release-self-tests/tasks.md): task 2.2, the out-of-memory test on a 4 GB VM, dropped by the owner on 2026-12-02 (no such VM will be set up), and task 2.3, the planted gates with all eight engines live, recorded 2026-12-03 on the owner's PC with the `v0.3.0-rc.1` binary: with three groups and with one, Firefox and Firefox ESR 24/24, no Report cause outside Firefox or on the controls, the same run pairing on all 217 page and engine pairs; one group took 664 s and 4,827 MB against three groups' 1,034 s and 3,780 MB.
 
 ### Problem
 
@@ -475,7 +475,7 @@ implemented.
 
 ## ~~B7: Spec questions that would change a public surface~~
 
-**Status:** done (2026-12-01), OpenSpec change [`settle-public-surface-questions`](../openspec/changes/settle-public-surface-questions/tasks.md); every row below is answered (owner, 2026-11-30); CI green on its pull request (task 10.3); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). (Before: proposed 2026-11-25, retargeted to `0.3.0` the same day, B3.)
+**Status:** done (2026-12-01), OpenSpec change [`settle-public-surface-questions`](../openspec/changes/archive/2026-12-22-settle-public-surface-questions/tasks.md); every row below is answered (owner, 2026-11-30); CI green on its pull request (task 10.3); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). (Before: proposed 2026-11-25, retargeted to `0.3.0` the same day, B3.)
 
 ### Problem
 
@@ -487,7 +487,7 @@ Open questions and `docs/status-2026-11-19.md`:
 
 | Question | Where | Surface it changes |
 |---|---|---|
-| ~~Warnings as a first-class progress event, so `--json` consumers see them~~ answered: now, a `warning` event (progress/1.json), [`settle-public-surface-questions`](../openspec/changes/settle-public-surface-questions/tasks.md) group 4 | status report | progress schema |
+| ~~Warnings as a first-class progress event, so `--json` consumers see them~~ answered: now, a `warning` event (progress/1.json), [`settle-public-surface-questions`](../openspec/changes/archive/2026-12-22-settle-public-surface-questions/tasks.md) group 4 | status report | progress schema |
 | ~~`findings.json` gains the full evidence (perception events, ink)~~ answered: now, perception and ink per cause, with a published `findings/1.json` schema, group 6 | status report | findings schema |
 | ~~Host ids on merge: runner OS name, or `--host-id`~~ answered: now, `--host-id` and the job field `hostId`, group 5 | `SPEC-merge.md` | CLI flag, summary hosts |
 | ~~Merge deduplicates the same finding across hosts in the PR comment~~ answered: yes, in code since 1ea9ef4 (2026-11-24): each Report cause once per page, with every browser and host | `SPEC-merge.md` | comment format |
@@ -524,7 +524,7 @@ integrations): they can be answered any time, additively.
 
 ## ~~B8: The report self-test passes when Windows captures nothing~~
 
-**Status:** done (2026-11-30), OpenSpec change [`harden-release-self-tests`](../openspec/changes/harden-release-self-tests/tasks.md), tasks 1.1 to 1.4 (green on PR #27's run 46523821459); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819), the first release gated by it: its report self-test captured `03-overflow` on all three hosts (that change's task 3.2). Proposed 2026-11-26, from the pre-release review of PR #20.
+**Status:** done (2026-11-30), OpenSpec change [`harden-release-self-tests`](../openspec/changes/archive/2026-12-22-harden-release-self-tests/tasks.md), tasks 1.1 to 1.4 (green on PR #27's run 46523821459); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819), the first release gated by it: its report self-test captured `03-overflow` on all three hosts (that change's task 3.2). Proposed 2026-11-26, from the pre-release review of PR #20.
 
 ### Problem
 
@@ -545,7 +545,7 @@ PyPI publish it (B5 made them wait for exactly these gates).
 
 ## ~~B9: Windows Defender can make the Firefox install's last rename fail~~
 
-**Status:** done (2026-12-02), OpenSpec change [`harden-install`](../openspec/changes/harden-install/tasks.md) (tasks 1.1 and 1.2): `finalize` retries the rename while a file is held. Its Windows tests passed on `windows-latest`, named in CI 46888053326 (`TestFinalizeWaitsForAHeldFile`, whose own guard shows the plain rename fails, and `TestFinalizeGivesUpOnAFileStillHeld`). Shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). It was to be checked during `fix-windows-firefox-install` task 6.2, but that task was replaced by CI checks on a hosted runner with no real-time scanning (run 45874593211, 2026-11-26), and nothing recorded it being checked.
+**Status:** done (2026-12-02), OpenSpec change [`harden-install`](../openspec/changes/archive/2026-12-22-harden-install/tasks.md) (tasks 1.1 and 1.2): `finalize` retries the rename while a file is held. Its Windows tests passed on `windows-latest`, named in CI 46888053326 (`TestFinalizeWaitsForAHeldFile`, whose own guard shows the plain rename fails, and `TestFinalizeGivesUpOnAFileStillHeld`). Shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). It was to be checked during `fix-windows-firefox-install` task 6.2, but that task was replaced by CI checks on a hosted runner with no real-time scanning (run 45874593211, 2026-11-26), and nothing recorded it being checked.
 
 ### Problem
 
@@ -566,7 +566,7 @@ install and has to run the command again.
 
 ## ~~B10: The install's free-space check is skipped on a first install~~
 
-**Status:** done (2026-11-30), OpenSpec change [`harden-install`](../openspec/changes/harden-install/tasks.md) (tasks 2.1 and 2.2); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819).
+**Status:** done (2026-11-30), OpenSpec change [`harden-install`](../openspec/changes/archive/2026-12-22-harden-install/tasks.md) (tasks 2.1 and 2.2); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819).
 
 ### Problem
 
@@ -587,7 +587,7 @@ so it does not see this.
 
 ## ~~B11: A kill between unpacking and the marker leaves an install nothing can see or remove~~
 
-**Status:** done (2026-11-30), OpenSpec change [`harden-install`](../openspec/changes/harden-install/tasks.md) (tasks 3.1 to 3.4); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819).
+**Status:** done (2026-11-30), OpenSpec change [`harden-install`](../openspec/changes/archive/2026-12-22-harden-install/tasks.md) (tasks 3.1 to 3.4); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819).
 
 ### Problem
 
@@ -613,7 +613,7 @@ only `firefox/` and `downloads/`. The window is short.
 
 ## ~~B12: A class value with a non-breaking space becomes two classes in the selector~~
 
-**Status:** done (2026-12-02), OpenSpec change [`fix-selector-and-triage-noise`](../openspec/changes/fix-selector-and-triage-noise/tasks.md) group 1; shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819).
+**Status:** done (2026-12-02), OpenSpec change [`fix-selector-and-triage-noise`](../openspec/changes/archive/2026-12-22-fix-selector-and-triage-noise/tasks.md) group 1; shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819).
 
 ### Problem
 
@@ -632,7 +632,7 @@ the selector says `.btn.primary`, which matches nothing.
 
 ## ~~B13: With many engines, the design-intent check floods a planted page with Report causes~~
 
-**Status:** done (2026-12-02), OpenSpec change [`fix-selector-and-triage-noise`](../openspec/changes/fix-selector-and-triage-noise/tasks.md) group 2; shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). The open questions below are answered by the change's design Decision 3.
+**Status:** done (2026-12-02), OpenSpec change [`fix-selector-and-triage-noise`](../openspec/changes/archive/2026-12-22-fix-selector-and-triage-noise/tasks.md) group 2; shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). The open questions below are answered by the change's design Decision 3.
 
 ### Problem
 
@@ -671,7 +671,7 @@ Evidence: change `cap-live-browsers`, task 3.7's first run.
 
 ## ~~B14: A UNC path on PATH is read from the current drive on Windows~~
 
-**Status:** done (2026-11-30), OpenSpec change [`harden-install`](../openspec/changes/harden-install/tasks.md) (tasks 4.1 to 4.3): discovery reads a UNC path from its share, within a time budget (the owner chose support, open question below). Its real-share test, `TestFindReadsUNCPaths`, passed on `windows-latest` in CI 46888053326. Shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819).
+**Status:** done (2026-11-30), OpenSpec change [`harden-install`](../openspec/changes/archive/2026-12-22-harden-install/tasks.md) (tasks 4.1 to 4.3): discovery reads a UNC path from its share, within a time budget (the owner chose support, open question below). Its real-share test, `TestFindReadsUNCPaths`, passed on `windows-latest` in CI 46888053326. Shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819).
 
 ### Problem
 
@@ -698,7 +698,7 @@ browser on a network share listed in `PATH` is never found.
 
 ## ~~B15: Lab labels key shadow-tree causes by their host's selector~~
 
-**Status:** done. Criterion 2 shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980), OpenSpec change [`dedupe-shadow-tree-output`](../openspec/changes/dedupe-shadow-tree-output/tasks.md). Before: in progress. Success criterion 1 (lab labels key shadow-tree causes by node identity) is done in OpenSpec change [`fix-lab-labels`](../openspec/changes/fix-lab-labels/tasks.md) (group 2) and shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). Criterion 2, deduplicating the shipped output inside one shadow tree, is in progress in OpenSpec change [`dedupe-shadow-tree-output`](../openspec/changes/dedupe-shadow-tree-output/tasks.md), for `v0.3.0-rc.2` (owner, 2026-12-02: kept in B15, not split; two causes inside one component stay two rows in the PR comment). Found in the release review before `v0.2.0-rc.1`.
+**Status:** done. Criterion 2 shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980), OpenSpec change [`dedupe-shadow-tree-output`](../openspec/changes/archive/2026-12-22-dedupe-shadow-tree-output/tasks.md). Before: in progress. Success criterion 1 (lab labels key shadow-tree causes by node identity) is done in OpenSpec change [`fix-lab-labels`](../openspec/changes/archive/2026-12-22-fix-lab-labels/tasks.md) (group 2) and shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). Criterion 2, deduplicating the shipped output inside one shadow tree, is in progress in OpenSpec change [`dedupe-shadow-tree-output`](../openspec/changes/archive/2026-12-22-dedupe-shadow-tree-output/tasks.md), for `v0.3.0-rc.2` (owner, 2026-12-02: kept in B15, not split; two causes inside one component stay two rows in the PR comment). Found in the release review before `v0.2.0-rc.1`.
 
 ### Problem
 
@@ -864,7 +864,7 @@ omnisnap.org's demo. Both now go through the `h` helper, which skips nulls;
 
 ## ~~B19: A WebKitGTK lane that cannot be sized is still compared with the other engines~~
 
-**Status:** won't do (owner, 2026-11-29): a lane that cannot be sized keeps being compared, with its viewport note; recorded in OpenSpec change [`align-specs-with-code`](../openspec/changes/align-specs-with-code/tasks.md) task 8.2. (Before: proposed, on hold, not approved 2026-11-18, option C in code; moved here on 2026-11-28 from the delta spec `specs/SPEC-capture-webkit-viewport.md`, now deleted, and merged with B7's row "WebKitGTK as a 'same-engine only' engine, or a CLI change".)
+**Status:** won't do (owner, 2026-11-29): a lane that cannot be sized keeps being compared, with its viewport note; recorded in OpenSpec change [`align-specs-with-code`](../openspec/changes/archive/2026-12-22-align-specs-with-code/tasks.md) task 8.2. (Before: proposed, on hold, not approved 2026-11-18, option C in code; moved here on 2026-11-28 from the delta spec `specs/SPEC-capture-webkit-viewport.md`, now deleted, and merged with B7's row "WebKitGTK as a 'same-engine only' engine, or a CLI change".)
 
 ### Problem
 
@@ -998,7 +998,7 @@ So the problem now remains only on a machine without weston.
 
 ## ~~B20: A mutant with no positive cause is exported with the uniform label~~
 
-**Status:** done (2026-11-30), OpenSpec change [`fix-lab-labels`](../openspec/changes/fix-lab-labels/tasks.md) (group 3); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). Found while merging `SPEC-ground-truth-mutant-policy.md` into `SPEC-ground-truth.md`. Retraining on the corrected labels is B31.
+**Status:** done (2026-11-30), OpenSpec change [`fix-lab-labels`](../openspec/changes/archive/2026-12-22-fix-lab-labels/tasks.md) (group 3); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). Found while merging `SPEC-ground-truth-mutant-policy.md` into `SPEC-ground-truth.md`. Retraining on the corrected labels is B31.
 
 `SPEC-ground-truth.md` § 2 says a mutant that moves nothing gives the dataset
 no rows and is counted (`mutants` minus `effective`). The exporter does that
@@ -1034,7 +1034,7 @@ hand, which the real writer never produces.
 
 ## ~~B21: `--neutral` only changes the label, not the launch~~
 
-**Status:** done (2026-12-02), OpenSpec change [`implement-neutral-profile`](../openspec/changes/implement-neutral-profile/tasks.md); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819) (a **BREAKING** line in its notes). The `warm` label moved to `align-specs-with-code`. Raised by the documentation audit, 2026-11-29 (History ZANZIBAR-93).
+**Status:** done (2026-12-02), OpenSpec change [`implement-neutral-profile`](../openspec/changes/archive/2026-12-22-implement-neutral-profile/tasks.md); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819) (a **BREAKING** line in its notes). The `warm` label moved to `align-specs-with-code`. Raised by the documentation audit, 2026-11-29 (History ZANZIBAR-93).
 
 Criterion 2's `warm` half shipped in `align-specs-with-code` (task 3.4, 2026-11-29): an engine that ran from a copied template records `warm`, with its components, also under `--neutral`; the others record `neutral` under `--neutral`, else `fresh`. The neutral launch (criteria 1 and 3) is still open.
 
@@ -1073,7 +1073,7 @@ without `--neutral`, even when a warmed template was used. `ProfileWarm`
 
 ## ~~B22: `--resume --retry-failed` does not retry failed captures of a reachable page~~
 
-**Status:** done, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) (tasks 2.1 to 2.4); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
+**Status:** done, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/archive/2026-12-22-fix-audit-code-bugs/tasks.md) (tasks 2.1 to 2.4); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
 
 ### Problem
 
@@ -1101,7 +1101,7 @@ unreachable, as its `--help` line says, and failed captures stay failed.
 
 ## ~~B23: After a stable release, a candidate's release run redeploys omnisnap.org~~
 
-**Status:** done, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) (tasks 3.1 to 3.4); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819), whose release run logged "omnisnap.org follows v0.3.0-rc.1: no stable release is published yet" (that change's task 7.2). Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
+**Status:** done, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/archive/2026-12-22-fix-audit-code-bugs/tasks.md) (tasks 3.1 to 3.4); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819), whose release run logged "omnisnap.org follows v0.3.0-rc.1: no stable release is published yet" (that change's task 7.2). Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
 
 ### Problem
 
@@ -1128,7 +1128,7 @@ because every release so far was one).
 
 ## ~~B24: `omnisnap <command> --help` fails with an unrelated error~~
 
-**Status:** done, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) (tasks 4.1 to 4.4); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
+**Status:** done, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/archive/2026-12-22-fix-audit-code-bugs/tasks.md) (tasks 4.1 to 4.4); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
 
 ### Problem
 
@@ -1158,7 +1158,7 @@ The top-level usage also leaves out `comment --limit`.
 
 ## ~~B25: The release tool does not check the Action's version defaults~~
 
-**Status:** done, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) (tasks 5.1 to 5.3); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819), whose `tools/release --stage` checked the three pins (that change's task 7.2). Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
+**Status:** done, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/archive/2026-12-22-fix-audit-code-bugs/tasks.md) (tasks 5.1 to 5.3); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819), whose `tools/release --stage` checked the three pins (that change's task 7.2). Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
 
 ### Problem
 
@@ -1183,7 +1183,7 @@ catches them.
 
 ## ~~B26: The npm and PyPI wrappers cannot set the browser cap or neutral mode~~
 
-**Status:** done, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) (tasks 6.1 to 6.3); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
+**Status:** done, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/archive/2026-12-22-fix-audit-code-bugs/tasks.md) (tasks 6.1 to 6.3); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
 
 ### Problem
 
@@ -1205,7 +1205,7 @@ the wrapper always runs with three live browsers and a normal profile. npm's
 
 ## ~~B27: The wrapper types say they are generated, and nothing generates them~~
 
-**Status:** done, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/fix-audit-code-bugs/tasks.md) (tasks 6.4 and 6.5): hand-written types checked by a field-name test against `summary.schema.json`, no generator (owner's choice); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
+**Status:** done, OpenSpec change [`fix-audit-code-bugs`](../openspec/changes/archive/2026-12-22-fix-audit-code-bugs/tasks.md) (tasks 6.4 and 6.5): hand-written types checked by a field-name test against `summary.schema.json`, no generator (owner's choice); shipped in `v0.3.0-rc.1` (tagged 2026-12-02, release run 46965047819). Proposed 2026-11-29 (documentation audit, History ZANZIBAR-93).
 
 ### Problem
 
@@ -1230,7 +1230,7 @@ failing.
 
 ## ~~B28: A live run demotes a real image swap to Info~~
 
-**Status:** done in OpenSpec change [`keep-image-swaps-in-report`](../openspec/changes/keep-image-swaps-in-report/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: B28 to B37 before the stable). Proposed 2026-11-29 (found by `align-specs-with-code` task 4.6's live planted run; History ZANZIBAR-121).
+**Status:** done in OpenSpec change [`keep-image-swaps-in-report`](../openspec/changes/archive/2026-12-22-keep-image-swaps-in-report/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: B28 to B37 before the stable). Proposed 2026-11-29 (found by `align-specs-with-code` task 4.6's live planted run; History ZANZIBAR-121).
 
 ### Problem
 
@@ -1263,7 +1263,7 @@ The new `appearance-background-swap` (a `div`, not a media tag) is Report.
 
 ## ~~B29: An unreachable page is reported as `failed`, never `unreachable`~~
 
-**Status:** done in OpenSpec change [`report-unreachable-pages`](../openspec/changes/report-unreachable-pages/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: the code changes, not the schema). Proposed 2026-11-29 (History ZANZIBAR-122).
+**Status:** done in OpenSpec change [`report-unreachable-pages`](../openspec/changes/archive/2026-12-22-report-unreachable-pages/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: the code changes, not the schema). Proposed 2026-11-29 (History ZANZIBAR-122).
 
 ### Problem
 
@@ -1303,7 +1303,7 @@ behaviour itself is right.
 
 ## ~~B30: A Firefox content process sometimes keeps `oom_score_adj` 0 after the re-apply~~
 
-**Status:** done in OpenSpec change [`reapply-oom-score`](../openspec/changes/reapply-oom-score/tasks.md): the fix shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980), and its task 4.2 recorded 20 green CI runs in a row on PR #29 (2026-12-04; the cause was not reproduced) (owner, 2026-12-02). Local probes did not reproduce it: with Firefox 161 the Linux priority writer never logged and no process went below 1000. The change re-applies the score after each page loads and makes CI name the writer; it is done when 20 CI runs pass (its task 4.2). Proposed 2026-12-02.
+**Status:** done in OpenSpec change [`reapply-oom-score`](../openspec/changes/archive/2026-12-22-reapply-oom-score/tasks.md): the fix shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980), and its task 4.2 recorded 20 green CI runs in a row on PR #29 (2026-12-04; the cause was not reproduced) (owner, 2026-12-02). Local probes did not reproduce it: with Firefox 161 the Linux priority writer never logged and no process went below 1000. The change re-applies the score after each page loads and makes CI name the writer; it is done when 20 CI runs pass (its task 4.2). Proposed 2026-12-02.
 
 ### Problem
 
@@ -1358,7 +1358,7 @@ pick it after the user's own processes, not before them.
 
 ## ~~B31: Retrain the ranking model on the corrected lab labels~~
 
-**Status:** done in OpenSpec change [`retrain-model-on-fixed-labels`](../openspec/changes/retrain-model-on-fixed-labels/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: measure first; 2026-12-03, from the numbers below: "The new model is better, switch it", so `assets/model` carries the model trained 2026-12-03). The owner decided to retrain (`fix-lab-labels` task 3.2, design Open Question 2). Not in `v0.3.0-rc.1`.
+**Status:** done in OpenSpec change [`retrain-model-on-fixed-labels`](../openspec/changes/archive/2026-12-22-retrain-model-on-fixed-labels/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: measure first; 2026-12-03, from the numbers below: "The new model is better, switch it", so `assets/model` carries the model trained 2026-12-03). The owner decided to retrain (`fix-lab-labels` task 3.2, design Open Question 2). Not in `v0.3.0-rc.1`.
 
 ### Problem
 
@@ -1414,7 +1414,7 @@ shipped model with the candidate on 2026-12-03, for `v0.3.0-rc.2`.
 
 ## ~~B32: `omnisnap merge` takes the tool and the job from its first input, so the result depends on input order~~
 
-**Status:** done in OpenSpec change [`make-merge-order-independent`](../openspec/changes/make-merge-order-independent/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: the union of the engines, the merge's own output, the newest tool). Proposed 2026-12-02.
+**Status:** done in OpenSpec change [`make-merge-order-independent`](../openspec/changes/archive/2026-12-22-make-merge-order-independent/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: the union of the engines, the merge's own output, the newest tool). Proposed 2026-12-02.
 
 ### Problem
 
@@ -1442,7 +1442,7 @@ gives every bundle the same job with no `engines` or `output`, and the same
 
 ## ~~B33: `--rename-hosts` can give two hosts the same id~~
 
-**Status:** done in OpenSpec change [`make-merge-order-independent`](../openspec/changes/make-merge-order-independent/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02). Proposed 2026-12-02.
+**Status:** done in OpenSpec change [`make-merge-order-independent`](../openspec/changes/archive/2026-12-22-make-merge-order-independent/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02). Proposed 2026-12-02.
 
 ### Problem
 
@@ -1464,7 +1464,7 @@ the other. The merged report then points two hosts at the same files.
 
 ## ~~B34: The `structural` consequence counts inline elements, which SPEC-triage excludes~~
 
-**Status:** done in OpenSpec change [`align-triage-and-viewer-with-specs`](../openspec/changes/align-triage-and-viewer-with-specs/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: B28 to B37 before the stable; decided by the owner, 2026-12-02, History ZANZIBAR-161: the code follows the spec).
+**Status:** done in OpenSpec change [`align-triage-and-viewer-with-specs`](../openspec/changes/archive/2026-12-22-align-triage-and-viewer-with-specs/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: B28 to B37 before the stable; decided by the owner, 2026-12-02, History ZANZIBAR-161: the code follows the spec).
 - The code changes to match the spec: the element's own check skips `display: inline`.
 - SPEC-triage gains the 10%-of-width-or-height note.
 - It goes in one change after `v0.3.0`, with B35 and B37.
@@ -1494,7 +1494,7 @@ say.
 
 ## ~~B35: K8 (form control default size) matches controls that have an explicit size~~
 
-**Status:** done in OpenSpec change [`align-triage-and-viewer-with-specs`](../openspec/changes/align-triage-and-viewer-with-specs/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: B28 to B37 before the stable; decided by the owner, 2026-12-02, History ZANZIBAR-162: the spec follows the code).
+**Status:** done in OpenSpec change [`align-triage-and-viewer-with-specs`](../openspec/changes/archive/2026-12-22-align-triage-and-viewer-with-specs/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: B28 to B37 before the stable; decided by the owner, 2026-12-02, History ZANZIBAR-162: the spec follows the code).
 - The spec changes, not the code: K8 becomes "native form control whose width or height differs (engine defaults for padding, border and size)".
 - It goes in one change after `v0.3.0`, with B34 and B37.
 
@@ -1521,7 +1521,7 @@ renders differently is then explained away as an engine default, and its fix
 
 ## ~~B36: The viewer's `j`/`k`/Home/End keys act while the host selector or a pane has focus~~
 
-**Status:** done in OpenSpec change [`align-triage-and-viewer-with-specs`](../openspec/changes/align-triage-and-viewer-with-specs/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: B28 to B37 before the stable; proposed 2026-12-02).
+**Status:** done in OpenSpec change [`align-triage-and-viewer-with-specs`](../openspec/changes/archive/2026-12-22-align-triage-and-viewer-with-specs/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: B28 to B37 before the stable; proposed 2026-12-02).
 
 ### Problem
 
@@ -1543,7 +1543,7 @@ Ctrl+Home and Ctrl+End jump too.
 
 ## ~~B37: The viewer lacks what SPEC-viewer promises for boxes and evidence~~
 
-**Status:** done in OpenSpec change [`align-triage-and-viewer-with-specs`](../openspec/changes/align-triage-and-viewer-with-specs/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: B28 to B37 before the stable; decided by the owner, 2026-12-02, History ZANZIBAR-163: numbered boxes; the other-instance boxes, the verified fix and the noise floor leave the spec).
+**Status:** done in OpenSpec change [`align-triage-and-viewer-with-specs`](../openspec/changes/archive/2026-12-22-align-triage-and-viewer-with-specs/tasks.md), shipped in `v0.3.0-rc.2` (tagged 2026-12-04, release run 47338885980) (owner, 2026-12-02: B28 to B37 before the stable; decided by the owner, 2026-12-02, History ZANZIBAR-163: numbered boxes; the other-instance boxes, the verified fix and the noise floor leave the spec).
 - The viewer numbers its boxes.
 - SPEC-viewer drops boxes for other instances, the verified fix and the noise floor, since the summary carries none of them.
 - It goes in one change after `v0.3.0`, with B34 and B35.
@@ -1702,7 +1702,7 @@ open.
 
 ## B45: A release's benchmark run recaptures every set, even when the release changed nothing on the capture side
 
-**Status:** implemented (2026-12-20, not released yet) in OpenSpec change [`reuse-benchmark-captures`](../openspec/changes/reuse-benchmark-captures/tasks.md) (capture builds, the reuse check, stamping, mutants scored from their captures, `--workers`); still planned: the publishing step and the page in [`publish-benchmarks-on-website`](../openspec/changes/publish-benchmarks-on-website/tasks.md), design decision 9 and tasks 5.1 and 6.1; the label carry-over in [`measure-real-site-precision`](../openspec/changes/measure-real-site-precision/tasks.md), design decision 8 and task 2.6. The owner's call (2026-12-19): reuse the captures when the release did not change how pages are captured. It changes History decision ZANZIBAR-280 (ZANZIBAR-284).
+**Status:** implemented (2026-12-20, not released yet) in OpenSpec change [`reuse-benchmark-captures`](../openspec/changes/archive/2026-12-22-reuse-benchmark-captures/tasks.md) (capture builds, the reuse check, stamping, mutants scored from their captures, `--workers`); still planned: the publishing step and the page in [`publish-benchmarks-on-website`](../openspec/changes/publish-benchmarks-on-website/tasks.md), design decision 9 and tasks 5.1 and 6.1; the label carry-over in [`measure-real-site-precision`](../openspec/changes/measure-real-site-precision/tasks.md), design decision 8 and task 2.6. The owner's call (2026-12-19): reuse the captures when the release did not change how pages are captured. It changes History decision ZANZIBAR-280 (ZANZIBAR-284).
 
 ### Problem
 
@@ -1715,7 +1715,7 @@ For the real-site sets this means capturing everything again:
   site. Run 2 of the first measurement took from 2026-12-17 19:22 to
   2026-12-19 04:04, about 33 hours including a reboot. Run 1 took about a day,
   and 55 of its sites needed a redo of about 6.5 hours.
-- `measure-real-site-precision` labels every Report cause, with a model first
+- `measure-real-site-precision` labels a sample of Report causes, with a model first
   and the owner last. New captures can give new causes, which need new labels.
 
 The fixes made between a measurement and the release are usually in the
@@ -1754,7 +1754,7 @@ captures would hide which build captured them.
 
 ## B47: The same captures can give a cause a different id on each run
 
-**Status:** implemented (2026-12-20, not released yet) in OpenSpec change [`make-findings-deterministic`](../openspec/changes/make-findings-deterministic/tasks.md); two recomputations of the first mutation run's 5,114 mutants now agree byte for byte. Found by `reuse-benchmark-captures` task 3.3. (B46 is kept for the macOS `hdiutil` flake in `internal/install/install_test.go`, not written yet.)
+**Status:** implemented (2026-12-20, not released yet) in OpenSpec change [`make-findings-deterministic`](../openspec/changes/archive/2026-12-22-make-findings-deterministic/tasks.md); two recomputations of the first mutation run's 5,114 mutants now agree byte for byte. Found by `reuse-benchmark-captures` task 3.3. (B46 is kept for the macOS `hdiutil` flake in `internal/install/install_test.go`, not written yet.)
 
 ### Problem
 

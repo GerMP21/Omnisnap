@@ -14,6 +14,7 @@
   - Each cause in `findings.json` has a finding id, kinds, explanation, `side` and `nodeId`, and the captures have screenshots. That is enough to crop each engine around the element.
   - The viewer (`internal/viewer`) renders reports for users. It is not a labelling tool and stays as it is.
 - **The owner's decision (2026-12-15).** A multimodal model labels, and the owner checks and validates every label.
+- **How many causes there are.** The mutation benchmark's clean pages have 4,713 Report causes over 227 pages: 1,361 in Firefox and 3,352 in WebKitGTK. The first plan assumed about 600. The owner chose a sample of about 600 (2026-12-22).
 
 ## Goals / Non-Goals
 
@@ -49,8 +50,8 @@
    - Rejected: building this into the user viewer. The viewer is shipped to users, and labelling is lab material.
 
 4. **Blind sample first, then review.**
-   - `label review --blind` presents a random 10% of the causes, and at least 60, with no model label shown. The owner labels them.
-   - The normal review then covers every cause. For the blind-sample causes it shows the owner's own blind label as well, and the owner's final label is the one that counts.
+   - `label review --blind` presents a random 10% of the sampled causes, and at least 60, with no model label shown. The owner labels them.
+   - The normal review then covers every sampled cause. For the blind-sample causes it shows the owner's own blind label as well, and the owner's final label is the one that counts.
    - Kappa is computed between the model's label and the owner's blind label.
    - This is the one place the owner's judgement is not anchored by the model. The share changed in the normal review is reported, but it is not called agreement.
 
@@ -68,10 +69,19 @@
 
 8. **Labels carry over when the same captures are scored again.** A release scores kept captures again with its own build when `bench reuse-check` shows it changed nothing on the capture side (`reuse-benchmark-captures`; the process in `publish-benchmarks-on-website`, design decision 9; the owner's call, 2026-12-19, backlog B45). The crops are then the same pixels, so a label still describes them.
    - A label carries over when the new scoring has a cause on the same page and engine pair, for the same element (`side` and `nodeId` in those captures), with the same kinds. It keeps its model label, model id, prompt hash and the owner's final label.
-   - Any other cause is new: it is exported, labelled by the model and reviewed by the owner as in decisions 2 and 3. A label whose cause is gone is kept in `labels.json` but not counted.
+   - Any other cause that the sample takes is new: it is exported, labelled by the model and reviewed by the owner as in decisions 2 and 3. A label whose cause is gone, or is no longer in the sample, is kept in `labels.json` but not counted.
    - The blind sample and its kappa are carried over too. They are redone only when the guide or the prompt changes, since a new prompt hash means a new labelling run (Risks).
    - The report gives how many labels were carried over and how many were made for it.
    - Rejected: matching by finding id alone. The id comes from the scoring code, which is exactly what a release changes; the element in the captures does not.
+
+9. **A stratified random sample of 600 Report causes, weighted to the held-out half.**
+   - There are four strata: two engine pairs by two halves. Each pair gives 240 causes from the held-out half and 60 from the development half. A stratum with fewer causes is labelled whole.
+   - The headline is the held-out half's precision per pair. At 240 causes its 95% interval is at most about ±6 points. An even split, 150 per stratum, would give about ±8 for the same work. The development half needs only enough causes for the guide's examples and for triage work.
+   - Each half and each pair is reported apart, with no pooled figure. The strata are sampled at different rates, so adding their counts would give a wrong precision.
+   - Causes are drawn, not sites, so a page with many causes weighs as much as it does in the population. Causes of one page resemble each other, and the Wilson interval treats them as independent, so the real uncertainty is somewhat larger. The report says so, and gives how many sites the sample covers and the most causes one site has in it.
+   - The draw sorts a stratum's causes by the SHA-256 of the recorded seed, page, pair, `side`, `nodeId` and kinds, and takes the first ones. It does not depend on the order of the findings. After a rescoring, a cause that did not change keeps its place, so most labels carry over (decision 8). The 200 Info causes are drawn the same way, 100 per pair, from the held-out half.
+   - False alarms per page are an estimate: the stratum's Report causes per page, times the share of its sample labelled `acceptable` or `capture`. The population is counted, not sampled.
+   - Rejected: labelling all 4,713, about eight times the work, mostly to narrow the interval. Rejected: a cap of causes per page, which would leave out exactly the pages that raise the most causes and bias the precision.
 
 ## Risks / Trade-offs
 
@@ -79,6 +89,7 @@
 - [Anchoring on the model's label] → The blind sample measures agreement without it. The share the owner changed is reported as what it is.
 - [Model labels drift with the model version] → The model id and the prompt hash are on every label. A new model means a new labelling run, recorded as such.
 - [Crops of third-party pages] → Crops are not committed, only selectors, URLs, dates and labels. The owner keeps the packets locally.
+- [A sample misses rare kinds of false alarm] → The report gives the sample and population sizes. If the interval is too wide to decide something, the sample grows by taking the next causes of the same order, and every label already made still counts.
 - [Hours of owner review] → The review resumes after an interruption. The development half can be reviewed first, so the guide's examples come from it before the held-out half is touched.
 
 ## Migration Plan

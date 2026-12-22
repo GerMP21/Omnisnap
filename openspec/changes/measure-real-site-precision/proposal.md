@@ -11,13 +11,14 @@ The spec also rules out the obvious fix: "**Never:** use human labels as ground 
 
 That is a reason to label carefully, not a reason never to measure precision.
 
-The owner decided how labels are made (2026-12-15): **a multimodal model labels every cause, and the owner checks and validates each label.** This change builds that process and publishes precision from it. The labels are used only to measure: never to train, to tune thresholds or to set tiers.
+The owner decided how labels are made (2026-12-15): **a multimodal model labels the causes, and the owner checks and validates each label.** On 2026-12-22 the owner chose to label a random sample of about 600 Report causes instead of all of them, once the first real-site measurement counted 4,713. This change builds that process and publishes precision from it. The labels are used only to measure: never to train, to tune thresholds or to set tiers.
 
 ## What Changes
 
 - **A labelled real-site corpus.**
   - The clean pages of the held-out site list from `benchmark-mutation-recall` (`bench/sets/mutation/sites.json`, 150 or more sites, none used in training), captured in Chrome, Firefox and WebKit.
-  - Every Report cause in both pairs is labelled, plus a random sample of 200 Info causes to estimate the real bugs the Report tier misses.
+  - A random sample of 600 Report causes is labelled, 300 per engine pair: 240 from the held-out half of the sites and 60 from the development half (design decision 9).
+  - A random sample of 200 Info causes is labelled too, to estimate the real bugs the Report tier misses.
 - **Four label categories, with a written guide** (`bench/labelling/GUIDE.md`), each with worked examples:
   - `bug`: a visitor would see the page as broken or wrong in that engine;
   - `acceptable`: a real engine difference that is not a defect;
@@ -34,19 +35,20 @@ The owner decided how labels are made (2026-12-15): **a multimodal model labels 
   - The headline precision is the held-out half's.
 - **Published results** (format from `add-benchmark-harness`):
   - Report-tier precision per engine pair, with Wilson intervals;
-  - false alarms per page, split into `acceptable` and `capture`;
+  - the size of the sample and of the population it was drawn from;
+  - estimated false alarms per page, split into `acceptable` and `capture`;
   - real bugs found in the Info sample;
   - the blind kappa and the share the owner changed;
   - per-category counts;
   - how many labels were carried over and how many were made for the report.
-- **Labels carry over to the same captures.** When a release scores the kept captures again (`reuse-benchmark-captures`, backlog B45), a cause on the same element, page and pair with the same kinds keeps its labels. Only new or changed causes go to the model and the owner, so a release does not need a whole labelling round.
+- **Labels carry over to the same captures.** When a release scores the kept captures again (`reuse-benchmark-captures`, backlog B45), a cause on the same element, page and pair with the same kinds keeps its labels. The sample is drawn so that a cause that did not change stays in it. Only new or changed causes go to the model and the owner, so a release does not need a whole labelling round.
 - **The spec's rule changes from "never use human labels as ground truth" to "never train on, tune on or set tiers from labelled real-site causes: they measure precision only".**
 
 ## Capabilities
 
 ### New Capabilities
 
-- `real-site-precision`: precision of the Report tier on real, held-out sites. This covers what is labelled, the categories and the guide, the model-then-owner process, the blind agreement sample, the held-out half, the rule that labels never feed training or tuning, and the published report.
+- `real-site-precision`: precision of the Report tier on real, held-out sites. This covers what is labelled and how the sample is drawn, the categories and the guide, the model-then-owner process, the blind agreement sample, the held-out half, the rule that labels never feed training or tuning, and the published report.
 
 ### Modified Capabilities
 
@@ -68,7 +70,7 @@ None among the OpenSpec capabilities. The normative project specs change in this
   - the report under `bench/results/`.
 
   No crops or captures are committed.
-- **Owner time:** reviewing every Report cause on 150 sites. At the shipped rules' 2.02 Report causes per clean page, that is about 300 Report causes per pair (around 600 for both pairs), plus 200 Info causes and the blind sample. That is several hours, resumable.
+- **Owner time:** reviewing 600 Report causes and 200 Info causes, plus a blind pass over 10% of them. It can be stopped and resumed. The first plan was to review every Report cause, estimated at about 600 from 2.02 per clean page. The mutation benchmark's clean pages have 20.76 per page: 4,713 over 227 pages, 1,361 in Firefox and 3,352 in WebKitGTK (`bench/results/2026-12-21-v0.3.0-16-g0c1da82-mutation/report.md`).
 - **Docs:**
   - the three specs above;
   - the wiki pages `Ground-Truth-and-the-Model.md`, `Benchmarks.md` and `Triage.md` (the boundary);
