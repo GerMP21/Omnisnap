@@ -38,9 +38,14 @@ Before freezing the page, Omnisnap SHALL ask the browser to decode every `<img>`
 
 ### Requirement: A loading video has its size before the page is measured
 
-Omnisnap SHALL wait for the size of every video that is loading when the settling scroll ends, within the same limit as for images.
+Omnisnap SHALL wait for the size of every video that is loading, or that says it is ready without having a size, when the settling scroll ends. The limit is 15 s after the scroll, and less after a slow scroll, but never under 5 s.
 
 #### Scenario: A video that answers late
 - **GIVEN** a page with a video whose data arrives one second after the page loads
 - **WHEN** Omnisnap settles the page in a browser that can play it
+- **THEN** the video has its own height when the page is measured
+
+#### Scenario: A video that is ready before it has a size
+- **GIVEN** a video that says it is ready to play, and whose size arrives 7 s later
+- **WHEN** Omnisnap settles the page
 - **THEN** the video has its own height when the page is measured

@@ -1943,7 +1943,7 @@ The other types are too few to plan for.
 
 Measured on ten sites (seven with movement, three still), two rounds: 194 to 117
 Report causes, no failed capture, and the still sites unchanged. cloudx.ai stays
-as it was: its demos end right after the scroll, before Omnisnap looks.
+as it was. Its cause was not movement but Chrome's screenshot (B53).
 
 ## B51: A network change while a page loads leaves holes in the capture
 
@@ -1965,3 +1965,21 @@ late call took every page of the browser with it, and was reported as a crash
 ("use of closed network connection"). A unit test reproduces it. On
 hostinger.com, where Chrome was lost in about 3 of 5 captures, 10 of 10 finished
 after the fix, but on a quieter machine, so that is not proof by itself.
+
+## B53: Chrome tells the page that its window is 1x1 px during a full-page image
+
+**Status:** picked up on 2026-12-23 in the OpenSpec change
+`keep-window-size-during-screenshot`.
+
+Found on cloudx.ai: 2,812 elements when measured, 1,548 after the image. Its
+page takes its demos out when the window is narrow. Any page that builds its
+content by window size can be affected, and Chrome is the baseline.
+
+## B54: A load limit above 30 s has no effect in WebKitGTK, WPE and Safari
+
+**Status:** picked up on 2026-12-23 in the OpenSpec change
+`keep-captures-through-network-changes`.
+
+The WebDriver session had a fixed page-load limit of 30 s. Found on egnyte.com:
+its content is ready after 3 to 9 s, but a chain of advert trackers holds the
+load event back until 15 to 22 s, and past 30 s on a busy machine.

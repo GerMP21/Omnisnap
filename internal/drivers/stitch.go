@@ -138,7 +138,8 @@ const (
 	hideFixedScript = `(() => {
   const s = document.createElement('style');
   s.id = 'omnisnap-hide-fixed';
-  s.textContent = '[data-omnisnap-fixed] { visibility: hidden !important; }';
+  // Without a transition: with one, the content is still visible in the frame.
+  s.textContent = '[data-omnisnap-fixed], [data-omnisnap-fixed] * { visibility: hidden !important; transition: none !important; }';
   document.documentElement.append(s);
   return 0;
 })()`

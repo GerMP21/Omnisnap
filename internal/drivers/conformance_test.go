@@ -72,6 +72,15 @@ p{margin:0;padding:20px 40px;font:bold 40px sans-serif;color:#000}</style></head
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		fmt.Fprint(w, `<!doctype html><html><head><style>html,body{margin:0}#tall{height:5000px;background:linear-gradient(red,blue)}</style></head><body><div id="tall"></div></body></html>`)
 	})
+	// A page that notes every change of its window's size.
+	mux.HandleFunc("/window-size.html", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, `<!doctype html><html><head><style>html,body{margin:0}#tall{height:5000px;background:linear-gradient(red,blue)}</style></head><body><div id="tall"></div><script>
+window.seen = [];
+addEventListener('resize', () => seen.push('resize ' + innerWidth + 'x' + innerHeight));
+matchMedia('(max-width: 700px)').addEventListener('change', (e) => seen.push('narrow ' + e.matches));
+</script></body></html>`)
+	})
 	// The theme the page and a frame from another origin see
 	// (pin-capture-color-scheme): 127.0.0.1 and localhost are two sites. The
 	// page is reached through a redirect.
@@ -103,6 +112,7 @@ window.themes = new Promise((resolve) => {
 		"added":    `addEventListener('scroll', () => { if (!document.getElementById('bar')) document.body.insertAdjacentHTML('beforeend', '<div id="bar" class="stuck"></div>'); });`,
 		"smooth":   ``,
 		"sticky":   ``,
+		"fading":   `document.querySelector('header').innerHTML = '<div></div>';`,
 	} {
 		mux.HandleFunc("/scroll-"+name+".html", func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -112,6 +122,9 @@ window.themes = new Promise((resolve) => {
 			}
 			if name == "sticky" { // the header, and content further down (utexas.edu)
 				smooth = "header,.mark{position:sticky;top:0}"
+			}
+			if name == "fading" { // a fixed box whose content answers style changes slowly (protothema.gr)
+				smooth = "#top{height:100px!important}header{position:fixed;top:1px;left:0;right:0;height:60px!important;background:none!important}header *{height:60px;background:#f00;transition:all .5s}"
 			}
 			fmt.Fprintf(w, `<!doctype html><html><head><style>%s
 html,body{margin:0;background:#fff}#top{height:1px}header{height:99px;background:#f00}
@@ -147,6 +160,18 @@ new IntersectionObserver((es, io) => { if (es.some((e) => e.isIntersecting)) { i
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		fmt.Fprint(w, `<!doctype html><html><body><script>
 addEventListener('load', () => document.body.insertAdjacentHTML('beforeend', '<video src="/late.webm" muted preload="auto" style="width:160px"></video>'));
+</script></body></html>`)
+	})
+	// WebKitGTK can report a video as ready to play long before it knows its
+	// size (hostinger.com). The page plays that part, 7 s late.
+	mux.HandleFunc("/video-ready-first.html", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, `<!doctype html><html><body style="margin:0"><video style="width:160px;height:150px;display:block"></video><script>
+const v = document.querySelector('video');
+let size = 0;
+Object.defineProperty(v, 'readyState', { get: () => 4 });
+Object.defineProperty(v, 'videoWidth', { get: () => size });
+setTimeout(() => { size = 16; v.style.height = '240px'; }, 7000);
 </script></body></html>`)
 	})
 	mux.HandleFunc("/late.webm", func(w http.ResponseWriter, r *http.Request) {
@@ -452,7 +477,7 @@ func TestConformance(t *testing.T) {
 				}
 			})
 			t.Run("the full-page screenshot matches the page as measured", func(t *testing.T) {
-				for _, name := range []string{"window", "capture", "observer", "added", "smooth", "sticky"} {
+				for _, name := range []string{"window", "capture", "observer", "added", "smooth", "sticky", "fading"} {
 					t.Run(name, func(t *testing.T) {
 						ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
 						defer cancel()
@@ -544,6 +569,25 @@ func TestConformance(t *testing.T) {
 				}
 				if got != "height 240" {
 					t.Errorf("after settling: %q; want the video's own height", got)
+				}
+			})
+			t.Run("stabilize.js waits for the size of a video that says it is ready", func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+				defer cancel()
+				s := h.newSess(t, ctx)
+				defer closeSession(t, s)
+				if err := s.Navigate(ctx, srv.URL+"/video-ready-first.html"); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := s.Evaluate(ctx, inject.Stabilize); err != nil {
+					t.Fatal(err)
+				}
+				got, err := s.Evaluate(ctx, `String(document.querySelector('video').offsetHeight)`)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got != "240" {
+					t.Errorf("after settling the video is %s px tall; want 240", got)
 				}
 			})
 			t.Run("only what moves by itself is marked", func(t *testing.T) {
@@ -769,6 +813,32 @@ func TestConformance(t *testing.T) {
 				}
 				if img.Bounds().Dx() != int(doc[0]) || img.Bounds().Dy() != int(doc[1]) {
 					t.Errorf("screenshot %v; want %vx%v", img.Bounds(), doc[0], doc[1])
+				}
+			})
+			t.Run("the full-page screenshot does not resize the page", func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+				defer cancel()
+				s := h.newSess(t, ctx)
+				defer closeSession(t, s)
+				if _, err := s.SetViewport(ctx, 1280, 800, 1); err != nil {
+					t.Fatal(err)
+				}
+				if err := s.Navigate(ctx, srv.URL+"/window-size.html"); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := s.Evaluate(ctx, "seen.length = 0"); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := s.Screenshot(ctx, drivers.Rect{Width: 1280, Height: 5000}); err != nil {
+					t.Fatal(err)
+				}
+				// Two frames later any late event has arrived; page scripts run again.
+				got, err := s.Evaluate(ctx, "new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(JSON.stringify(seen)))))")
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got != "[]" {
+					t.Errorf("the page saw %s while its screenshot was taken; want nothing", got)
 				}
 			})
 			t.Run("element screenshots stitch the page with its text", func(t *testing.T) {

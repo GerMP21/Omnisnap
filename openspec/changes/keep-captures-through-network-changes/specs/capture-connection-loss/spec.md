@@ -25,6 +25,15 @@ When the navigation or any request of a page fails with `ERR_NETWORK_CHANGED`, O
 - **WHEN** Omnisnap captures it
 - **THEN** it is loaded once
 
+### Requirement: A longer load limit applies in every browser
+
+When a job gives pages longer than the default 30 s to load, or scripts longer than 60 s, every browser SHALL get that time.
+
+#### Scenario: WebKitGTK with a longer limit
+- **GIVEN** a job with a navigation timeout of 60 s
+- **WHEN** WebKitGTK loads a page that takes 40 s
+- **THEN** the page is captured
+
 ### Requirement: A call that runs out of time fails alone
 
 A browser call that runs out of time SHALL fail with a timeout, and SHALL NOT close the connection that the browser's other pages use.

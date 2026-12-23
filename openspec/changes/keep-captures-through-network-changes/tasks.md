@@ -12,6 +12,8 @@
 - [x] 2.3 Driver tests with the race detector
 - [x] 2.4 Capture hostinger.com, where Chrome was lost in about 3 of 5 captures, several times: no "use of closed network connection". **2026-12-23:** 10 of 10 captures finished, but on a quieter machine than the one that failed, so the unit test is the proof of the fix
 
+- [x] 2.5 Raise the WebDriver page-load and script timeouts for calls with a later deadline (`TestLongerDeadlinesReachTheDriver`)
+
 ## 3. Finish
 
 - [x] 3.1 Specs, wiki, backlog and release notes

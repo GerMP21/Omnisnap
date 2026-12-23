@@ -12,6 +12,7 @@ Two problems outside the page make Omnisnap lose captures or parts of them (back
 - **A page that lost requests to a network change is loaded again**, up to two more times. The last load counts, with whatever it lost.
 - **A call that runs out of time fails alone.** The browser connection stays open.
 - **The setup of an iframe ends when the iframe goes away**, and does not hold up the other iframes.
+- **`--timeout` works in WebKitGTK, WPE and Safari** (backlog B54). Their driver had its own fixed limit of 30 s, so a longer one had no effect.
 - **User-visible effect:** fewer captures fail or lack content. A page hit by a network change takes longer, up to two more loads.
 
 ## Capabilities
@@ -27,6 +28,6 @@ None.
 ## Impact
 
 - **Failure policy:** the reload is a new retry. The owner asked on 2026-12-23 for every known error to be fixed before the release.
-- **Code:** `internal/capture/page.go`, `internal/drivers/wsrpc/conn.go`, `internal/drivers/cdp/targets.go`.
+- **Code:** `internal/capture/page.go`, `internal/drivers/wsrpc/conn.go`, `internal/drivers/cdp/targets.go`, `internal/drivers/classic/session.go`.
 - **Docs:** `specs/SPEC-capture.md`, `specs/SPEC-drivers.md`, and the wiki's `Capture-Pipeline.md` and `Drivers.md`.
 - **Kept benchmark captures** can no longer be scored again.

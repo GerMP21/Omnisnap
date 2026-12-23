@@ -36,15 +36,15 @@ Typed errors: `ErrTimeout`, `ErrNavigation`, `ErrScript` (with the page's messag
 
 | Need | CDP | BiDi | Classic |
 |---|---|---|---|
-| Navigate + load | `Page.navigate` + `Page.loadEventFired` | `browsingContext.navigate` `wait: complete` | `POST /url` (pageLoad timeout 30 s) |
+| Navigate + load | `Page.navigate` + `Page.loadEventFired` | `browsingContext.navigate` `wait: complete` | `POST /url` (pageLoad timeout 30 s, or the call's own deadline when it is later) |
 | Evaluate (await promise) | `Runtime.evaluate` `awaitPromise` | `script.evaluate` `awaitPromise` | `POST /execute/async` with a `Promise.resolve(expr).then(done)` wrapper (works whether or not the driver awaits sync results) |
 | Preload script | `Page.addScriptToEvaluateOnNewDocument` | `script.addPreloadScript` | unsupported (so no network-quiet signal: PRD 1.1.0) |
 | Network idle / failures | `Network.*` events, `loadingFailed.blockedReason` | `network.beforeRequestSent` / `network.fetchError` | unsupported; fixed settle waits in `capture` |
 | Child targets (cross-site iframes, workers) | `Target.setAutoAttach` (flatten, `waitForDebuggerOnStart`), then `Network.enable` and `Runtime.runIfWaitingForDebugger` per child, ended when the child goes away; one ordered event stream for the page and its children (added 2026-11-17: without it a cross-site iframe keeps the page from ever going idle) | network events cover every browsing context | unsupported |
 | Viewport | `Emulation.setDeviceMetricsOverride` | `browsingContext.setViewport` | window rect, measure-and-correct loop (window chrome varies, resize is async) |
-| Full-page screenshot | `Page.captureScreenshot` `captureBeyondViewport` + clip | `browsingContext.captureScreenshot` `origin: document` + clip | scroll-and-stitch viewport shots: instant scrolls, the page's answer to them undone before each frame, sticky elements pinned where they were measured, fixed ones hidden after the first frame |
+| Full-page screenshot | scroll-and-stitch viewport shots, as for Classic: `captureBeyondViewport` tells the page that its window is 1x1 px (backlog B53). It stays, with a clip, for a page wider than the viewport or a scale other than 1 | `browsingContext.captureScreenshot` `origin: document` + clip | scroll-and-stitch viewport shots: instant scrolls, the page's answer to them undone before each frame, sticky elements pinned where they were measured, fixed ones hidden after the first frame |
 | Light theme | `Emulation.setEmulatedMedia` per session | a launch preference (`SPEC-process.md`) | launch environment on WebKitGTK; none on Safari |
-| Timeouts | per call | per call | `POST /timeouts` script 60 s, pageLoad 30 s |
+| Timeouts | per call | per call | `POST /timeouts` script 60 s, pageLoad 30 s, raised for a call with a later deadline |
 
 While a page is scrolled for its screenshot, changes it makes to `class`, `style` and `hidden` attributes are put back before each frame, and elements that are fixed by then are looked for again, so the screenshot shows the page as its geometry was read (backlog B49). Limits: changes inside shadow roots are not seen, and elements the page adds, removes or moves stay so.
 

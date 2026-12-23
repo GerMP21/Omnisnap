@@ -26,7 +26,15 @@ type Session struct {
 
 	vw, vh int     // last measured viewport, for stitching
 	dpr    float64 // devicePixelRatio from the last measurement
+
+	script, pageLoad time.Duration // the driver's current timeouts
 }
+
+// The timeouts of SPEC-drivers.md. A call with a later deadline raises them.
+const (
+	scriptTimeout   = 60 * time.Second
+	pageLoadTimeout = 30 * time.Second
+)
 
 // NewSession creates a browser session and applies the timeouts of
 // SPEC-drivers.md: script 60 s, pageLoad 30 s, no implicit wait.
@@ -42,7 +50,7 @@ func (c *Client) NewSession(ctx context.Context) (*Session, error) {
 		return nil, err
 	}
 	s := &Session{c: c, id: v.SessionID, browser: v.Capabilities.BrowserName, version: v.Capabilities.BrowserVersion}
-	if err := s.command(ctx, http.MethodPost, "/timeouts", map[string]any{"script": 60000, "pageLoad": 30000, "implicit": 0}, nil); err != nil {
+	if err := s.setTimeouts(ctx, scriptTimeout, pageLoadTimeout); err != nil {
 		return nil, err
 	}
 	// The spike sizes the window on a blank document, where layout costs
@@ -66,8 +74,35 @@ func (s *Session) command(ctx context.Context, method, route string, body, out a
 	return s.c.call(ctx, method, "/session/"+s.id+route, body, out)
 }
 
-// Navigate loads url and waits for the pageLoad timeout.
+func (s *Session) setTimeouts(ctx context.Context, script, pageLoad time.Duration) error {
+	err := s.command(ctx, http.MethodPost, "/timeouts", map[string]any{
+		"script": script.Milliseconds(), "pageLoad": pageLoad.Milliseconds(), "implicit": 0,
+	}, nil)
+	if err == nil {
+		s.script, s.pageLoad = script, pageLoad
+	}
+	return err
+}
+
+// allow raises a driver timeout that would end a call before ctx does: a job
+// may give a page or a script longer than the defaults.
+func (*Session) allow(ctx context.Context, current time.Duration, set func(time.Duration) error) error {
+	end, ok := ctx.Deadline()
+	if !ok {
+		return nil
+	}
+	if left := time.Until(end); left > current {
+		return set(left)
+	}
+	return nil
+}
+
+// Navigate loads url and waits for the load event, until ctx ends or, when ctx
+// has no deadline, the pageLoad timeout.
 func (s *Session) Navigate(ctx context.Context, url string) error {
+	if err := s.allow(ctx, s.pageLoad, func(d time.Duration) error { return s.setTimeouts(ctx, s.script, d) }); err != nil {
+		return mapError(err)
+	}
 	err := s.command(ctx, http.MethodPost, "/url", map[string]any{"url": url}, nil)
 	if err == nil {
 		return nil
@@ -96,6 +131,9 @@ Promise.resolve((
 // Evaluate runs expr in the page, awaiting it if it is a Promise. A string
 // result is returned as is; any other value as its JSON encoding.
 func (s *Session) Evaluate(ctx context.Context, expr string) (string, error) {
+	if err := s.allow(ctx, s.script, func(d time.Duration) error { return s.setTimeouts(ctx, d, s.pageLoad) }); err != nil {
+		return "", mapError(err)
+	}
 	var v any
 	err := s.command(ctx, http.MethodPost, "/execute/async", map[string]any{
 		"script": fmt.Sprintf(evaluateScript, expr), "args": []any{},

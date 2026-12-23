@@ -54,7 +54,7 @@ A local page with lazy `decoding="async"` images did not reproduce it, so only t
 
 ### 5. Wait for the size of loading videos
 
-A video without its size is 150 px tall, or as tall as its poster, and takes its real height when the size arrives. On hostinger.com three videos grew from 260 to 390 px while WebKitGTK's screenshot was being joined, so the picture has a jump. Videos that are loading (`networkState` 2, `readyState` 0) join the images' wait and its 5 s limit. A video with `preload="none"` is not waited for.
+A video without its size is 150 px tall, or as tall as its poster, and takes its real height when the size arrives. On hostinger.com three videos grew from 260 to 390 px while WebKitGTK's screenshot was being joined, so the picture has a jump. Omnisnap waits while a video has no width and is loading (`networkState` 2) or says it is ready (`readyState` above 0). WebKitGTK says so up to 18 s before it knows the size (hostinger.com, on a busy machine), so `readyState` alone is not enough. The limit is 15 s after the scroll; after a slow scroll it shrinks, down to 5 s, to stay inside the 60 s script timeout. The wait ends as soon as every size is known. A video that has not started loading is not waited for. A `<video>` that only has sound never gets a size and costs the whole limit. **Still open (2026-12-23):** with the new limit, on a busy machine, 4 of 4 WebKitGTK captures of hostinger.com finished, but in 3 of them the page was still 109 to 260 px short when it was measured and reached its height afterwards. None of the Report causes left was a shift.
 
 ## Risks / Trade-offs
 

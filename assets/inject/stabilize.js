@@ -61,16 +61,29 @@
   });
 
   const pending = [...document.images].filter((i) => !i.complete);
-  // A video that is loading takes its real height when its size arrives.
-  const videos = [...document.querySelectorAll('video')].filter((v) => v.readyState === 0 && v.networkState === 2);
   await within(
-    Promise.all([...pending, ...videos].map((i) => new Promise((r) => {
+    Promise.all(pending.map((i) => new Promise((r) => {
       i.addEventListener('load', r, { once: true });
-      i.addEventListener('loadedmetadata', r, { once: true });
       i.addEventListener('error', r, { once: true });
     }))),
     5000,
   );
+  // A video takes its real height when its size arrives. WebKitGTK can say
+  // that a video is ready to play many seconds before it knows the size, so
+  // the size itself is what counts. The limit is shorter after a slow scroll,
+  // to stay well inside the script timeout.
+  // A video seen loading is waited for until it has a size or fails, because
+  // between the two it can look like one that never started.
+  const started = new Set();
+  const unsized = (v) => {
+    if (v.videoWidth > 0 || v.error) return false;
+    const src = v.hasAttribute('src'); // without it, state 3 means that no <source> works
+    if (v.readyState > 0 || v.networkState === 2 || (v.networkState === 3 && src)) started.add(v);
+    return started.has(v) && (v.networkState !== 3 || src);
+  };
+  const videos = [...document.querySelectorAll('video')];
+  const videoLimit = t1 + Math.max(5000, Math.min(15000, 40000 - (t1 - t0)));
+  while (videos.filter(unsized).length > 0 && performance.now() < videoLimit) await sleep(100);
   if (document.fonts) await within(document.fonts.ready, 3000);
 
   // A page that never started a timer has nothing that moves by itself.
