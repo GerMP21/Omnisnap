@@ -42,6 +42,7 @@
         "tr": { "description": "text visibly truncated (ellipsis or line clamp)", "$ref": "#/$defs/flag" },
         "hid": { "description": "invisible (visibility or opacity 0)", "$ref": "#/$defs/flag" },
         "bg": { "description": "has a CSS background image: a url() image or a gradient (the appearance check compares it)", "$ref": "#/$defs/flag" },
+        "mv": { "description": "changed by itself after the page settled (a carousel, a rotating text): not compared", "$ref": "#/$defs/flag" },
         "mut": { "description": "mutation-testing target (lab tooling only)", "$ref": "#/$defs/flag" },
         "mutp": { "description": "parent of the mutation-testing target (lab tooling only)", "$ref": "#/$defs/flag" },
         "b": {
@@ -115,6 +116,7 @@
           "required": ["w", "h"],
           "properties": { "w": { "$ref": "#/$defs/count" }, "h": { "$ref": "#/$defs/count" } }
         },
+        "colorScheme": { "description": "the theme the page saw (prefers-color-scheme); absent in captures made before it was recorded", "enum": ["light", "dark"] },
         "shotNote": { "description": "how the screenshot was taken, when not in one piece", "type": "string" },
         "stabilize": {
           "description": "stabilize.js statistics",

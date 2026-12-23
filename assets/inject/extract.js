@@ -174,6 +174,7 @@
       if (cs.whiteSpace !== 'normal') node.ws = cs.whiteSpace;
     }
     if (isInteractive(el, tag)) node.ia = 1;
+    if (window.__omnisnapMoving && window.__omnisnapMoving.has(el)) node.mv = 1;
     if (hasAttr(el, 'data-omnisnap-mut')) node.mut = 1;
     if (hasAttr(el, 'data-omnisnap-mutp')) node.mutp = 1;
     // Visibly truncated text: ellipsis or line clamp actually cutting content.

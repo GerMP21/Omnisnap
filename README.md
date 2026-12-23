@@ -531,6 +531,7 @@ Source: [SPEC-dom-audit.md](specs/SPEC-dom-audit.md).
   - K8: form-control default sizes.
 - **Deliberate hiding:** text moved a viewport out of sight on purpose (`text-indent: 100%`, `-9999px`) is not reported as clipped.
 - **Inline images:** line-box metrics around an inline image differ between Blink and Firefox, without anything visible changing. These causes go to Info.
+- **Vertical overflow alone:** engines count the overflow of text with a tight line height differently. When nothing else changes and nothing is clipped, the cause goes to Info.
 - **Branded browsers:** a difference caused by a blocked request is linked to the block (`blockedBy`).
 
 **Consequences:**

@@ -4,7 +4,8 @@
 // Returns a JSON string so deep results never hit protocol depth limits.
 (async () => {
   const t0 = performance.now();
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  let own = 0; // timers this script starts
+  const sleep = (ms) => new Promise((r) => { own++; setTimeout(r, ms); });
   const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const within = (p, ms) => Promise.race([p, sleep(ms)]);
 
@@ -23,25 +24,62 @@
 
   // Stepped scroll: an instant jump to the bottom skips IntersectionObserver
   // callbacks for content in the middle, so lazy content would never load.
+  // Each step is instant whatever the page's scroll-behavior: a smooth one is
+  // cut short by the next, and the page never reaches its lower parts.
   const step = Math.max(200, Math.floor(innerHeight * 0.8));
   const maxH = Math.min(document.documentElement.scrollHeight, 30000);
   for (let y = 0; y < maxH; y += step) {
-    scrollTo(0, y);
+    scrollTo({ top: y, behavior: 'instant' });
     await frames();
     await sleep(60);
   }
-  scrollTo(0, 0);
+  scrollTo({ top: 0, behavior: 'instant' });
   await frames();
 
+  // What still changes a while after the scroll moves by itself (a carousel,
+  // a rotating text): content that appears on scroll has ended by then.
+  const SETTLED = 2500;
+  const WATCH = 5000;
+  const t1 = performance.now();
+  const moving = new Set();
+  const area = (el) => { const b = el.getBoundingClientRect(); return b.width * b.height; };
+  const inert = new Set(['SCRIPT', 'STYLE', 'LINK', 'META', 'NOSCRIPT', 'TEMPLATE', 'IFRAME', 'HEAD']);
+  const drawn = (n) => (n.nodeType === 3 ? n.nodeValue.trim() !== '' : n.nodeType === 1 && !inert.has(n.tagName));
+  const watcher = new MutationObserver((records) => {
+    if (performance.now() - t1 < SETTLED) return;
+    for (const r of records) {
+      const el = r.type === 'characterData' ? r.target.parentElement : r.target;
+      if (!el || el.nodeType !== 1 || inert.has(el.tagName)) continue;
+      if (r.type === 'attributes' && el.getAttribute(r.attributeName) === r.oldValue) continue;
+      if (r.type === 'childList' && ![...r.addedNodes, ...r.removedNodes].some(drawn)) continue;
+      moving.add(el);
+    }
+  });
+  watcher.observe(document.documentElement, {
+    subtree: true, childList: true, characterData: true, attributes: true, attributeOldValue: true,
+    attributeFilter: ['class', 'style', 'hidden', 'src', 'srcset', 'd', 'transform', 'width', 'height', 'viewBox'],
+  });
+
   const pending = [...document.images].filter((i) => !i.complete);
+  // A video that is loading takes its real height when its size arrives.
+  const videos = [...document.querySelectorAll('video')].filter((v) => v.readyState === 0 && v.networkState === 2);
   await within(
-    Promise.all(pending.map((i) => new Promise((r) => {
+    Promise.all([...pending, ...videos].map((i) => new Promise((r) => {
       i.addEventListener('load', r, { once: true });
+      i.addEventListener('loadedmetadata', r, { once: true });
       i.addEventListener('error', r, { once: true });
     }))),
     5000,
   );
   if (document.fonts) await within(document.fonts.ready, 3000);
+
+  // A page that never started a timer has nothing that moves by itself.
+  const pageTimers = setTimeout(() => {}, 0) - ++own;
+  const left = WATCH - (performance.now() - t1);
+  if (pageTimers > 0 && left > 0) await sleep(left);
+  watcher.disconnect();
+  const page = document.documentElement.scrollHeight * innerWidth;
+  window.__omnisnapMoving = new WeakSet([...moving].filter((el) => el !== document.body && area(el) < page / 2));
 
   // Finite animations jump to their end state; infinite ones freeze at t=0.
   let finished = 0;
@@ -55,6 +93,14 @@
     }
   }
   await frames();
+
+  // Decode what has loaded, while the timers still run: Chrome's screenshot of
+  // the whole page can leave out an image that is complete and visible but was
+  // not decoded yet (decoding="async", far from the viewport).
+  await within(
+    Promise.all([...document.images].filter((i) => i.complete && i.naturalWidth > 0).map((i) => i.decode().catch(() => {}))),
+    3000,
+  );
 
   // Freeze JS timers for the rest of the capture, so geometry and screenshot
   // describe the SAME moment (a slideshow advanced between the two on

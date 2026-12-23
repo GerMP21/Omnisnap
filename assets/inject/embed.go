@@ -1,7 +1,7 @@
 // Package inject embeds the scripts injected into every captured page. They
-// are the spike's scripts byte for byte (spikes/layout-diff/inject/): the
-// precision results were measured with them. SHA256SUMS pins each one;
-// changing a script needs approval (CONVENTIONS.md, "Ask first").
+// are the spike's scripts byte for byte (spikes/layout-diff/inject/); the
+// spike's precision results were measured with earlier versions of them.
+// SHA256SUMS pins each one; changing a script needs approval (CONVENTIONS.md, "Ask first").
 package inject
 
 import _ "embed"

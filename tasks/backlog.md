@@ -196,9 +196,9 @@ project), and the comment reported:
 
 ---
 
-## B3: Leave the release candidates with `v0.3.0`, not `v0.1.0`, `v0.2.0` or `v1`
+## ~~B3: Leave the release candidates with `v0.3.0`, not `v0.1.0`, `v0.2.0` or `v1`~~
 
-**Status:** in progress, OpenSpec change [`release-v0-3-0`](../openspec/changes/release-v0-3-0/tasks.md) (since 2026-11-25). The owner's call that day: the release that leaves the candidates is the stable `v0.2.0`, not `v0.1.0` and not `v1`. It was planned through one candidate, `v0.2.0-rc.1`; it took five, and `v0.2.0-rc.5` was released on 2026-11-28 (change tasks 3.3 to 3.9). The owner's call on 2026-11-30: **no `v0.2.0` stable**; the documentation audit's changes go into `v0.3.0-rc.1`, and the stable is **`v0.3.0`**, cut from that candidate (or from `v0.3.0-rc.2` if rc.1 needs a fix). The change was renamed from `release-v0-2-0`. Left: the candidate (tasks 3.10 and 3.11) and the stable (tasks 4.1 to 4.5). B2, B4, B5 and B6 close with the `v0.3.0` tag. The owner's call on 2026-12-04, after `v0.3.0-rc.2` was tagged: a third candidate, `v0.3.0-rc.3`, carries the PR comment fixes (B38 to B44, task 3.13), and the stable is cut from it.
+**Status:** done: `v0.3.0` was released on 2026-12-07 (release run 47746489118), OpenSpec change [`release-v0-3-0`](../openspec/changes/archive/2026-12-22-release-v0-3-0/tasks.md) (tasks 4.3 to 4.5). Before: in progress since 2026-11-25. The owner's call that day: the release that leaves the candidates is the stable `v0.2.0`, not `v0.1.0` and not `v1`. It was planned through one candidate, `v0.2.0-rc.1`; it took five, and `v0.2.0-rc.5` was released on 2026-11-28 (change tasks 3.3 to 3.9). The owner's call on 2026-11-30: **no `v0.2.0` stable**; the documentation audit's changes go into `v0.3.0-rc.1`, and the stable is **`v0.3.0`**, cut from that candidate (or from `v0.3.0-rc.2` if rc.1 needs a fix). The change was renamed from `release-v0-2-0`. Left: the candidate (tasks 3.10 and 3.11) and the stable (tasks 4.1 to 4.5). B2, B4, B5 and B6 close with the `v0.3.0` tag. The owner's call on 2026-12-04, after `v0.3.0-rc.2` was tagged: a third candidate, `v0.3.0-rc.3`, carries the PR comment fixes (B38 to B44, task 3.13), and the stable is cut from it.
 
 ### Problem
 
@@ -215,10 +215,10 @@ omnisnap` skips pre-releases, so the README and the PyPI README have to say
   candidate (B2, B4, B5, B6) and why, what goes into `v0.3.0-rc.1`, the wording at the stable release, the
   housekeeping, the boundaries and the open questions (what earns `v1`, a
   moving `@v0.3` tag): the change's
-  [proposal](../openspec/changes/release-v0-3-0/proposal.md) and
-  [design](../openspec/changes/release-v0-3-0/design.md).
+  [proposal](../openspec/changes/archive/2026-12-22-release-v0-3-0/proposal.md) and
+  [design](../openspec/changes/archive/2026-12-22-release-v0-3-0/design.md).
 - The success criteria: the change's
-  [spec](../openspec/changes/release-v0-3-0/specs/release-versioning/spec.md),
+  [spec](../openspec/changes/archive/2026-12-22-release-v0-3-0/specs/release-versioning/spec.md),
   checked by its tasks 4.3 and 4.4.
 - The 0.x promise: [`specs/CONVENTIONS.md`, "Versioning"](../specs/CONVENTIONS.md#versioning).
 - B7, the spec questions that would change a public surface, is answered in
@@ -722,7 +722,7 @@ component into one row.
 
 ## ~~B16: The Windows install test is flaky: another Firefox's registry keys, and an uninstall right after the browser closes~~
 
-**Status:** done (2026-11-27), fixed in `v0.2.0-rc.2` under OpenSpec change [`release-v0-3-0`](../openspec/changes/release-v0-3-0/tasks.md): found on rc.1 (task 3.4), fixed and green on PR #23 and on the rc.2 tag (tasks 3.6 and 3.4).
+**Status:** done (2026-11-27), fixed in `v0.2.0-rc.2` under OpenSpec change [`release-v0-3-0`](../openspec/changes/archive/2026-12-22-release-v0-3-0/tasks.md): found on rc.1 (task 3.4), fixed and green on PR #23 and on the rc.2 tag (tasks 3.6 and 3.4).
 
 ### Problem
 
@@ -779,7 +779,7 @@ start time as a reused id (`internal/process/terminate_windows_test.go`).
 
 ## ~~B17: A browser that paints nothing is compared as if it had captured the page~~
 
-**Status:** done (2026-11-28), OpenSpec change [`release-v0-3-0`](../openspec/changes/release-v0-3-0/tasks.md): the painted check in `v0.2.0-rc.3` (task 3.7), the retake through element screenshots in `v0.2.0-rc.4` (task 3.8).
+**Status:** done (2026-11-28), OpenSpec change [`release-v0-3-0`](../openspec/changes/archive/2026-12-22-release-v0-3-0/tasks.md): the painted check in `v0.2.0-rc.3` (task 3.7), the retake through element screenshots in `v0.2.0-rc.4` (task 3.8).
 
 ### Problem
 
@@ -1574,7 +1574,7 @@ so the viewer has nothing to draw for them.
 
 ## ~~B38: Cause titles show raw kind ids: "only in chrome", "hidden in firefox", "overflow y"~~
 
-**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04: fix every problem of that comment before the stable). Found on a consumer's pull request comment (Corrosion-VST, run 47356638015, `v0.3.0-rc.1`), still in `v0.3.0-rc.2`.
+**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/archive/2026-12-22-fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04: fix every problem of that comment before the stable). Found on a consumer's pull request comment (Corrosion-VST, run 47356638015, `v0.3.0-rc.1`), still in `v0.3.0-rc.2`.
 
 ### Problem
 
@@ -1594,7 +1594,7 @@ chrome", "hidden in firefox" and "Width differs + overflow y".
 
 ## ~~B39: The PR comment lists one element as several issues when browsers title it differently~~
 
-**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
+**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/archive/2026-12-22-fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
 
 ### Problem
 
@@ -1615,7 +1615,7 @@ issue slots.
 
 ## ~~B40: "Seen in" names the browsers an element is missing from~~
 
-**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
+**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/archive/2026-12-22-fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
 
 ### Problem
 
@@ -1631,7 +1631,7 @@ as the opposite.
 
 ## ~~B41: The comment's Not checked table shows a dead browser's raw output~~
 
-**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
+**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/archive/2026-12-22-fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
 
 ### Problem
 
@@ -1652,7 +1652,7 @@ runners (B1), so every Linux consumer's comment carries it.
 
 ## ~~B42: The overview names a page's browsers in a different order on each row~~
 
-**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
+**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/archive/2026-12-22-fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
 
 ### Problem
 
@@ -1668,7 +1668,7 @@ the next "Firefox on macOS, WebKitGTK on Linux, …".
 
 ## ~~B43: "…and 7 issues more" and "about 0 px from the top"~~
 
-**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
+**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/archive/2026-12-22-fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
 
 ### Problem
 
@@ -1683,7 +1683,7 @@ and an element at the very top reads "about 0 px from the top of the page".
 
 ## ~~B44: The comment names local pages by slug and links them to 127.0.0.1~~
 
-**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
+**Status:** done in OpenSpec change [`fix-pr-comment-wording`](../openspec/changes/archive/2026-12-22-fix-pr-comment-wording/tasks.md), shipped in `v0.3.0-rc.3` (tagged 2026-12-04, release run 47459298295) (owner, 2026-12-04). Found on Corrosion-VST run 47356638015.
 
 ### Problem
 
@@ -1752,6 +1752,16 @@ captures would hide which build captured them.
    wiki page that describes the process, describe the reuse rule.
    ZANZIBAR-280 is superseded or amended by the owner.
 
+## B46: The macOS install test sometimes fails while it builds its disk image
+
+**Status:** a retry was added on 2026-12-23; not checked on macOS.
+
+`internal/install` builds a small `.dmg` with `hdiutil create` as its test
+fixture, and on a macOS runner that command failed now and then. The run's
+message was not kept, so the reason is not known. The fixture now tries three
+times. The installer's own `hdiutil attach` is unchanged: a failure there must
+still be seen. If the test fails again, write the message here.
+
 ## B47: The same captures can give a cause a different id on each run
 
 **Status:** implemented (2026-12-20, not released yet) in OpenSpec change [`make-findings-deterministic`](../openspec/changes/archive/2026-12-22-make-findings-deterministic/tasks.md); two recomputations of the first mutation run's 5,114 mutants now agree byte for byte. Found by `reuse-benchmark-captures` task 3.3. (B46 is kept for the macOS `hdiutil` flake in `internal/install/install_test.go`, not written yet.)
@@ -1786,7 +1796,9 @@ Three other loops pick from map order: the table "columns" causes
 
 ## B48: A reordered flex or grid item is missed 7 times out of 10
 
-**Status:** not planned. Found by the first mutation measurement (`benchmark-mutation-recall` task 4.1).
+**Status:** planned as `openspec/changes/count-container-causes-as-found`. Most of these
+mutants are found; the answer key did not count the cause, which is on the
+container. Found by the first mutation measurement (`benchmark-mutation-recall` task 4.1).
 
 ### Problem
 
@@ -1815,7 +1827,10 @@ places, each one's move may be explained by another's, leaving no cause.
 
 ## B49: Most Report causes seen on real pages come from the capture, not from the browsers
 
-**Status:** not planned. Found while writing the labelling guide (`measure-real-site-precision` task 1.2).
+**Status:** planned on 2026-12-22 as three changes, one per part below:
+`pin-capture-color-scheme`, `fix-joined-screenshots` and
+`settle-scroll-revealed-content`. Found while writing the labelling guide
+(`measure-real-site-precision` task 1.2). The live-web part is B50.
 
 ### Problem
 
@@ -1830,15 +1845,13 @@ cookie notices, carousels). Three parts are Omnisnap's own:
    nodejs.org, shodan.io, sharethis.com, hatena.ne.jp, dondominio.com), and
    Firefox's in none. Every element on such a page can be "Drawn differently".
 2. **Joined screenshots.** `ScrollAndStitch` (`internal/drivers/stitch.go`)
-   tags the fixed and sticky elements once, at the top of the page, before it
-   scrolls. In WebKitGTK's screenshots headers and cookie notices appear again
-   in the middle of the page (hostinger.com, egnyte.com, larazon.es), and the
-   outline of an element often sits beside it. A guess, not checked: they become
-   fixed only after scrolling, and the page's height changes when they do.
+   takes its pictures out of place on pages with smooth scrolling, and repeats
+   headers that become fixed after scrolling (larazon.es, protothema.gr).
+   Confirmed, with a prototype that fixes both.
 3. **Content that appears on scroll.** Headings and cards are blank in Chrome and
-   visible in the other engine (akismet.com, sonobi.com, acronis.com,
-   cloudx.ai). A guess, not checked: `stabilize.js` freezes timers and
-   `requestAnimationFrame` before the effect ends.
+   visible in the other engine (akismet.com, sonobi.com). `stabilize.js` scrolls
+   with the page's own smooth scrolling, so it may never pass over the lower
+   parts. Confirmed; freezing the timers too early was not the main reason.
 
 Fixing any of them changes what a capture holds, so the mutation runs would have
 to be captured again to measure the gain.
@@ -1852,3 +1865,103 @@ to be captured again to measure the gain.
    cause says that it was not.
 4. On the same sites, Report causes per clean page go down, and mutant recall
    and the planted gates do not get worse.
+
+The three changes check their own sites. Once all three are in, capture about 20
+development sites with the build before and after them to check criterion 4, then
+decide whether to capture the benchmark sets again.
+
+### Result on 2026-12-22
+
+30 development sites (22 picked because they had the problem, 8 at random), each
+captured with the build before the three changes and the build after them. Report
+causes, on the engine pairs that finished with both builds:
+
+| Sites | Firefox | WebKitGTK |
+|---|---|---|
+| Picked | 213 to 84 | 305 to 115 |
+| Random | 30 to 12 | 59 to 35 |
+
+One capture per build, so a site's own changes between visits are inside these
+figures. With `demote-invisible-vertical-overflow`, 187 of the 246 remain.
+
+## B50: Adverts, cookie notices and carousels differ between two captures of the same page
+
+**Status:** picked up on 2026-12-23 in the OpenSpec change
+`ignore-self-moving-content`. Split from B49 on 2026-12-22.
+
+### Problem
+
+Some causes in B49's 78 come from content the site itself changes between two
+visits: a different advert, a cookie notice in one engine only, a carousel on
+another slide (acronis.com). Omnisnap already ignores regions that change
+between two runs of the same engine, but not those that happen to match in both
+runs and differ between engines.
+
+This is not planned as a change because the size of the problem is not known,
+and the known remedies are deferred or have a cost: `specs/SPEC-capture.md`
+defers clock control, which WebDriver Classic cannot do, and seeded cookies.
+Blocking adverts would change the page being tested.
+
+### Count on 2026-12-22
+
+Of the 187 Report causes left on 30 development sites (see B49's result), about
+92 are of this kind, on about 14 sites. Classified by selector and box, with few
+images checked, so approximate:
+
+| Type | Causes | Sites |
+|---|---|---|
+| Animated demos and texts | 41 | cloudx (28), sharethis, eskimi, grafana, akismet, hostinger |
+| Carousels | 31 | garena, trustarc, protothema, acronis, lector-mangas |
+| Lists, adverts and messages that change between visits | 17 | hatena (16), egnyte |
+| Google sign-in box | 3 | hostinger, larazon |
+
+No cookie notice was seen among them. The first two types share one cause: each
+engine is captured at another moment of the movement.
+
+### Prototype, 2026-12-23: run b waits 4 seconds more
+
+The idea: moving parts then differ between an engine's two runs and are ignored.
+Seven sites with movement, three rounds, today's build against the prototype.
+Report causes, without the pairs that failed or were ignored whole:
+
+| Round | Firefox | WebKitGTK |
+|---|---|---|
+| 1 | 37 to 50 | 57 to 19 |
+| 2 | 31 to 15 | 29 to 7 |
+| 3 | 32 to 31 | 36 to 34 |
+
+It helps on average (222 to 156), almost only in WebKitGTK, and not reliably: a
+fixed wait can land on the same slide again, and the third round gained nothing.
+It costs 4 s for each engine and page, and hides real differences inside the
+ignored parts (not measured).
+
+### Next step
+
+The owner chose the alternative: record which elements move by themselves while
+the page settles, and ignore those, instead of hoping that two moments differ.
+The other types are too few to plan for.
+
+Measured on ten sites (seven with movement, three still), two rounds: 194 to 117
+Report causes, no failed capture, and the still sites unchanged. cloudx.ai stays
+as it was: its demos end right after the scroll, before Omnisnap looks.
+
+## B51: A network change while a page loads leaves holes in the capture
+
+**Status:** picked up on 2026-12-23 in the OpenSpec change
+`keep-captures-through-network-changes`.
+
+Chrome aborts every request in flight with `ERR_NETWORK_CHANGED` when a network
+interface appears or goes, for example when a container starts. On the night of
+2026-12-22, 53 of 366 Chrome captures lost at least one resource. The kept
+mutation runs were barely affected: 2 of 579 files in run 1, 11 of 580 in run 2.
+
+## B52: A call that runs out of time closes the whole browser connection
+
+**Status:** picked up on 2026-12-23 in the OpenSpec change
+`keep-captures-through-network-changes`.
+
+The WebSocket library closes the connection when a write's context ends, so one
+late call took every page of the browser with it, and was reported as a crash
+("use of closed network connection"). A unit test reproduces it. On
+hostinger.com, where Chrome was lost in about 3 of 5 captures, 10 of 10 finished
+after the fix, but on a quieter machine, so that is not proof by itself.

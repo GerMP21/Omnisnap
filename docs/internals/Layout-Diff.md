@@ -15,7 +15,7 @@ Each engine has two runs. [`PairRuns`](https://github.com/GerMP21/Omnisnap/blob/
 
 ### 2. Mask dynamic content
 
-[`DynamicMask`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/masks.go) runs the whole analysis between the two runs **of the same engine**. Whatever changed there (ads, carousels, clocks) changes by itself, so it is masked with its subtree: left out of the causes and shaded in the viewer.
+[`DynamicMask`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/masks.go) runs the whole analysis between the two runs **of the same engine**. Whatever changed there (ads, carousels, clocks) changes by itself, so it is masked with its subtree: left out of the causes and shaded in the viewer. The elements that either run's capture marked `mv` (still changing after the page settled) are masked too, because a carousel is often on the same slide in both runs. `html` and `body` are masked alone, without their subtree: otherwise a page whose height changed would be ignored whole and look clean.
 
 ### 3. Match
 
@@ -75,7 +75,7 @@ Blame goes to the element that moved relative to its parent, against an engine t
 
 ### 8. Warnings
 
-[`WarningsOf`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/warnings.go) adds, per comparison: the second run is missing (dynamic content not masked); the layout viewport differs (widths will differ everywhere); the node cap was hit; the page changed during capture; the engines rendered **different page states** versus the page **changes over time** (same-engine runs differ); web fonts failed differently; one side blocked requests the other loaded.
+[`WarningsOf`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/warnings.go) adds, per comparison: the second run is missing (dynamic content not masked); the layout viewport differs (widths will differ everywhere); the two captures saw different color schemes; the node cap was hit; the page changed during capture; the engines rendered **different page states** versus the page **changes over time** (same-engine runs differ); web fonts failed differently; one side blocked requests the other loaded.
 
 ### 9. Selectors
 

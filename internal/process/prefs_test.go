@@ -16,6 +16,7 @@ user_pref("widget.gtk.overlay-scrollbars.enabled", true);
 user_pref("layout.css.devPixelsPerPx", "1.0");
 user_pref("browser.cache.disk.enable", false);
 user_pref("browser.cache.disk.capacity", 0);
+user_pref("layout.css.prefers-color-scheme.content-override", 1);
 user_pref("font.name.serif.x-western", "Liberation Serif");
 user_pref("font.name.sans-serif.x-western", "Liberation Sans");
 user_pref("font.name.monospace.x-western", "Noto Sans Mono");

@@ -12,7 +12,9 @@ import "fmt"
 //     and WSL's virtual disk never gives that space back;
 //   - font parity: generic families resolve to the same fonts as Blink's
 //     defaults (fontconfig would otherwise choose different ones on the same
-//     machine).
+//     machine);
+//   - the light theme, whatever the desktop says, as in every engine that can
+//     be set (0 is dark, 1 is light; pin-capture-color-scheme).
 //
 // Changing any line changes what is measured: ask first.
 func geckoPrefs(fontParity bool) []string {
@@ -25,6 +27,7 @@ func geckoPrefs(fontParity bool) []string {
 		{"layout.css.devPixelsPerPx", `"1.0"`},
 		{"browser.cache.disk.enable", "false"},
 		{"browser.cache.disk.capacity", "0"},
+		{"layout.css.prefers-color-scheme.content-override", "1"},
 	}
 	if fontParity {
 		// The same fonts as the spike's PARITY_FONTS, in its order.

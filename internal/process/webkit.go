@@ -151,32 +151,7 @@ func StartWebKit(ctx context.Context, o WebKitOptions) (*WebKit, error) {
 	}
 	args := append(webkitFontArgs(o.NoFontParity), o.Args...)
 	browserOptions := map[string]any{"binary": o.Browser, "args": args}
-	env := []string{}
-	if sandboxDisabled() {
-		env = append(env, "WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1")
-	}
-	if display != nil {
-		env = append(env, []string{
-			"WAYLAND_DISPLAY=" + display.WaylandDisplay(),
-			"XDG_RUNTIME_DIR=" + display.XDGRuntimeDir(),
-			"GDK_BACKEND=wayland",
-			"DISPLAY=", // never fall back to the user's X/WSLg desktop
-			// Headless Weston has no GPU: GTK4's default (Vulkan/GL) renderer
-			// hangs or dumps core before the first frame. Cairo is the
-			// software fallback, and WebKit's DMA-BUF renderer must be off too.
-			"GSK_RENDERER=cairo",
-			"WEBKIT_DISABLE_DMABUF_RENDERER=1",
-			// The private display has no desktop session behind it, so nothing
-			// can answer a portal: on CI runners the session bus activates
-			// xdg-desktop-portal, which waits for a graphical session that never
-			// starts, and every GDK portal query (Settings, the host app-id
-			// Registry) blocks for D-Bus's 25 s default. A few of those per
-			// MiniBrowser outlast POST /session. no-portals makes GDK skip them
-			// before touching the bus (gdk_display_should_use_portal).
-			// Source: https://docs.gtk.org/gtk4/running.html#gdk_debug
-			gdkDebugNoPortals(os.Getenv("GDK_DEBUG")),
-		}...)
-	}
+	env := webkitEnv(display)
 	h, err := spawnEnv(ctx, o.Root, o.Driver, []string{fmt.Sprintf("--port=%d", port)}, func(tempDir) ([]string, []string) {
 		return nil, env
 	})
@@ -203,6 +178,45 @@ func StartWebKit(ctx context.Context, o WebKitOptions) (*WebKit, error) {
 		return nil, err
 	}
 	return w, nil
+}
+
+// webkitEnv is what WebKitWebDriver, and the MiniBrowser it starts, get on top
+// of the caller's environment. display is nil when the lane runs on the
+// desktop. Changing it changes what is measured: ask first.
+func webkitEnv(display *Display) []string {
+	env := []string{
+		// GTK reads its settings from memory, so its defaults, and not the
+		// user's desktop: a dark desktop made every page dark here and light
+		// in the other engines. GTK_THEME and settings.ini do not change what
+		// the page sees, and moving XDG_CONFIG_HOME resizes form controls.
+		"GSETTINGS_BACKEND=memory",
+	}
+	if sandboxDisabled() {
+		env = append(env, "WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1")
+	}
+	if display != nil {
+		env = append(env, []string{
+			"WAYLAND_DISPLAY=" + display.WaylandDisplay(),
+			"XDG_RUNTIME_DIR=" + display.XDGRuntimeDir(),
+			"GDK_BACKEND=wayland",
+			"DISPLAY=", // never fall back to the user's X/WSLg desktop
+			// Headless Weston has no GPU: GTK4's default (Vulkan/GL) renderer
+			// hangs or dumps core before the first frame. Cairo is the
+			// software fallback, and WebKit's DMA-BUF renderer must be off too.
+			"GSK_RENDERER=cairo",
+			"WEBKIT_DISABLE_DMABUF_RENDERER=1",
+			// The private display has no desktop session behind it, so nothing
+			// can answer a portal: on CI runners the session bus activates
+			// xdg-desktop-portal, which waits for a graphical session that never
+			// starts, and every GDK portal query (Settings, the host app-id
+			// Registry) blocks for D-Bus's 25 s default. A few of those per
+			// MiniBrowser outlast POST /session. no-portals makes GDK skip them
+			// before touching the bus (gdk_display_should_use_portal).
+			// Source: https://docs.gtk.org/gtk4/running.html#gdk_debug
+			gdkDebugNoPortals(os.Getenv("GDK_DEBUG")),
+		}...)
+	}
+	return env
 }
 
 // gdkDebugNoPortals adds no-portals to the caller's GDK_DEBUG instead of

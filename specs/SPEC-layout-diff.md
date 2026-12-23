@@ -15,7 +15,7 @@ Input: baseline captures (runs a, b), engine captures (runs a, b), optional thir
 ### 1. Run pairing and dynamic masks
 
 - Compare the runs whose page **states** match best: cost `|ΔdocH| + 10·|Δnodes|`, ties keep run a.
-- The other run of each engine marks **dynamic** elements (same engine, two runs, anything that changed): masked from causes and shaded in the viewer.
+- The other run of each engine marks **dynamic** elements (same engine, two runs, anything that changed): masked from causes and shaded in the viewer. So are the elements that either run marked `mv` (seen moving while the page settled). A change in `html` or `body` masks only that element, never the page.
 
 ### 2. Matching
 

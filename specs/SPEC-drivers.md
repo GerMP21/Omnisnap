@@ -40,10 +40,13 @@ Typed errors: `ErrTimeout`, `ErrNavigation`, `ErrScript` (with the page's messag
 | Evaluate (await promise) | `Runtime.evaluate` `awaitPromise` | `script.evaluate` `awaitPromise` | `POST /execute/async` with a `Promise.resolve(expr).then(done)` wrapper (works whether or not the driver awaits sync results) |
 | Preload script | `Page.addScriptToEvaluateOnNewDocument` | `script.addPreloadScript` | unsupported (so no network-quiet signal: PRD 1.1.0) |
 | Network idle / failures | `Network.*` events, `loadingFailed.blockedReason` | `network.beforeRequestSent` / `network.fetchError` | unsupported; fixed settle waits in `capture` |
-| Child targets (cross-site iframes, workers) | `Target.setAutoAttach` (flatten, `waitForDebuggerOnStart`), then `Network.enable` and `Runtime.runIfWaitingForDebugger` per child; one ordered event stream for the page and its children (added 2026-11-17: without it a cross-site iframe keeps the page from ever going idle) | network events cover every browsing context | unsupported |
+| Child targets (cross-site iframes, workers) | `Target.setAutoAttach` (flatten, `waitForDebuggerOnStart`), then `Network.enable` and `Runtime.runIfWaitingForDebugger` per child, ended when the child goes away; one ordered event stream for the page and its children (added 2026-11-17: without it a cross-site iframe keeps the page from ever going idle) | network events cover every browsing context | unsupported |
 | Viewport | `Emulation.setDeviceMetricsOverride` | `browsingContext.setViewport` | window rect, measure-and-correct loop (window chrome varies, resize is async) |
-| Full-page screenshot | `Page.captureScreenshot` `captureBeyondViewport` + clip | `browsingContext.captureScreenshot` `origin: document` + clip | scroll-and-stitch viewport shots; fixed/sticky elements hidden after the first frame |
+| Full-page screenshot | `Page.captureScreenshot` `captureBeyondViewport` + clip | `browsingContext.captureScreenshot` `origin: document` + clip | scroll-and-stitch viewport shots: instant scrolls, the page's answer to them undone before each frame, sticky elements pinned where they were measured, fixed ones hidden after the first frame |
+| Light theme | `Emulation.setEmulatedMedia` per session | a launch preference (`SPEC-process.md`) | launch environment on WebKitGTK; none on Safari |
 | Timeouts | per call | per call | `POST /timeouts` script 60 s, pageLoad 30 s |
+
+While a page is scrolled for its screenshot, changes it makes to `class`, `style` and `hidden` attributes are put back before each frame, and elements that are fixed by then are looked for again, so the screenshot shows the page as its geometry was read (backlog B49). Limits: changes inside shadow roots are not seen, and elements the page adds, removes or moves stay so.
 
 Stitching happens in Go (fast PNG decode/encode), unlike the spike's pure-JS PNG library, which made WebKit captures about 2.5× slower than the other engines.
 

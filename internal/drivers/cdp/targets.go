@@ -3,6 +3,7 @@ package cdp
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"time"
 )
 
@@ -58,18 +59,30 @@ func (s *Session) watchTargets(session string) {
 }
 
 // attachChild tracks a new child target's network and its own children, then
-// lets it run. Every child must be resumed, whatever its type: it waits.
+// lets it run. Every child must be resumed, whatever its type: it waits. The
+// calls run beside the event loop and end with the child: one that goes away
+// before it answers must not keep its siblings waiting.
 func (s *Session) attachChild(child string) {
 	s.c.AddRoute(s.netSub, child)
 	s.addStop(child, func() { s.c.RemoveRoute(s.netSub, child) })
 	s.watchTargets(child)
-	ctx, cancel := context.WithTimeout(context.Background(), childSetup)
-	defer cancel()
-	// Errors are ignored: a target without a network domain still runs.
-	_, _ = s.c.Call(ctx, child, "Network.enable", nil, nil, nil)
-	_, _ = s.c.Call(ctx, child, "Target.setAutoAttach", autoAttach, nil, nil)
-	_, _ = s.c.Call(ctx, child, "Runtime.runIfWaitingForDebugger", nil, nil, nil)
+	gone := make(chan struct{})
+	s.addStop(child, func() { close(gone) })
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), childSetup)
+		defer cancel()
+		// Errors are ignored: a target without a network domain still runs.
+		for _, c := range []struct {
+			method string
+			params any
+		}{{"Network.enable", nil}, {"Target.setAutoAttach", autoAttach}, {"Runtime.runIfWaitingForDebugger", nil}} {
+			_, _ = s.c.Call(ctx, child, c.method, c.params, gone, func() error { return errChildGone })
+		}
+	}()
 }
+
+// errChildGone ends the setup of a child target that was detached meanwhile.
+var errChildGone = errors.New("cdp: the child target is gone")
 
 // detachChild ends a child's subscriptions. Its requests in flight are
 // dropped by network tracking, which sees the detach in order.

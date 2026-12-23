@@ -1,6 +1,7 @@
 package groundtruth
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -473,5 +474,52 @@ func TestCleanSetUnmatchedNode(t *testing.T) {
 	}
 	if !set.has(CauseRef{Cause: size}) {
 		t.Error("a cause without a node was not compared by selector")
+	}
+}
+
+// An item moved to the front of its container: every item moves, the container
+// keeps its box, and the diff reports it on the container (backlog B48).
+func TestPositiveCausesOnAContainerForItsChildren(t *testing.T) {
+	row := func(xs ...float64) *schema.Capture {
+		var kids []schema.Node
+		for i, x := range xs {
+			kids = append(kids, leaf("li", fmt.Sprintf("i%d", i), x, 0, 100, 40))
+		}
+		return captureOf(node("div", "root", 0, 0, 1280, 800, node("ul", "row", 0, 0, 1280, 40, kids...)))
+	}
+	clean, baseline := row(0, 100, 200, 300, 400), row(0, 100, 200, 300, 400)
+	mut := row(100, 200, 300, 400, 0)
+	find(&mut.Root, "i4").Mut = true
+	find(&mut.Root, "row").MutP = true
+	mut.Meta.Mutation = &schema.Mutation{Op: "order"}
+	label, err := LabelMutant(clean, mut, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := func(id, kind, side, node string) CauseRef {
+		c := mut
+		if side == "A" {
+			c = baseline
+		}
+		return CauseRef{Cause: schema.Cause{ID: id, Kinds: []string{kind}, Selector: "wrong"}, Side: side, Node: uidOf(c, node), HasNode: true}
+	}
+	refs := []CauseRef{
+		ref("moved-a", "children-moved", "A", "row"),
+		ref("moved-b", "children-moved", "B", "row"),
+		ref("differ", "children-differ", "A", "row"),
+		ref("other-kind", "text-shifted", "A", "row"),
+		ref("grandparent", "children-moved", "A", "root"),
+	}
+	join := CauseJoin{Causes: refs, Label: label, Mutant: mut, Clean: clean, Baseline: baseline}
+	got := PositiveCauses(join)
+	for id, want := range map[string]bool{"moved-a": true, "moved-b": true, "differ": true, "other-kind": false, "grandparent": false} {
+		if got[id] != want {
+			t.Errorf("%s: positive %v; want %v", id, got[id], want)
+		}
+	}
+	// The container already had the cause before the mutation.
+	join.CleanCauses = refs[:1]
+	if PositiveCauses(join)["moved-a"] {
+		t.Error("a cause the clean diff already had is positive")
 	}
 }

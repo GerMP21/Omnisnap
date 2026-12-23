@@ -1,7 +1,7 @@
 # report-viewer Specification
 
 ## Purpose
-The HTML report's boxes and keyboard shortcuts.
+Says how the HTML report numbers the boxes it draws on the screenshots, so that they match the cause list, and which keyboard shortcuts it offers.
 
 ## Requirements
 

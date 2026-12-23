@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -115,8 +116,8 @@ func TestScrollAndStitchSynthetic(t *testing.T) {
 	var calls []string
 	evaluate := func(_ context.Context, expr string) (string, error) {
 		switch expr {
-		case markFixedScript:
-			calls = append(calls, "mark")
+		case holdScript:
+			calls = append(calls, "hold")
 			return "0", nil
 		case hideFixedScript:
 			calls = append(calls, "hide")
@@ -127,7 +128,7 @@ func TestScrollAndStitchSynthetic(t *testing.T) {
 			return "0", nil
 		}
 		var y int
-		if _, err := fmt.Sscanf(expr, "new Promise((resolve) => {\n  scrollTo(0, %d);", &y); err == nil {
+		if _, err := fmt.Sscanf(expr, "new Promise((resolve) => {\n  scrollTo({ top: %d, behavior: 'instant' });", &y); err == nil {
 			scrollY = y
 			return json.Number(fmt.Sprint(y)).String(), nil
 		}
@@ -152,9 +153,32 @@ func TestScrollAndStitchSynthetic(t *testing.T) {
 			t.Errorf("row %d = %v; want frame at %d", y, got, want)
 		}
 	}
-	wantCalls := []string{"mark", "hide", "restore"}
+	wantCalls := []string{"hold", "hide", "restore"}
 	if fmt.Sprint(calls) != fmt.Sprint(wantCalls) {
 		t.Errorf("calls = %v; want %v", calls, wantCalls)
+	}
+}
+
+// A frame that fails half way still leaves the page without tags, style or
+// observer.
+func TestScrollAndStitchRestoresOnFailure(t *testing.T) {
+	restored := false
+	evaluate := func(_ context.Context, expr string) (string, error) {
+		restored = restored || expr == restoreFixedScript
+		return "0", nil
+	}
+	shots := 0
+	shot := func(context.Context) ([]byte, error) {
+		if shots++; shots == 2 {
+			return nil, errors.New("boom")
+		}
+		return solid(t, 100, 200, color.RGBA{A: 255}), nil
+	}
+	if _, err := ScrollAndStitch(context.Background(), evaluate, shot, 100, 1000, 200); err == nil {
+		t.Fatal("no error; want the failed frame's")
+	}
+	if !restored {
+		t.Error("the page was not restored")
 	}
 }
 

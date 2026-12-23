@@ -5,6 +5,7 @@ package drivers_test
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -70,6 +71,88 @@ p{margin:0;padding:20px 40px;font:bold 40px sans-serif;color:#000}</style></head
 	mux.HandleFunc("/tall.html", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		fmt.Fprint(w, `<!doctype html><html><head><style>html,body{margin:0}#tall{height:5000px;background:linear-gradient(red,blue)}</style></head><body><div id="tall"></div></body></html>`)
+	})
+	// The theme the page and a frame from another origin see
+	// (pin-capture-color-scheme): 127.0.0.1 and localhost are two sites. The
+	// page is reached through a redirect.
+	mux.HandleFunc("/theme-redirect.html", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/theme.html", http.StatusFound)
+	})
+	mux.HandleFunc("/theme.html", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, port, _ := net.SplitHostPort(r.Host)
+		fmt.Fprintf(w, `<!doctype html><html><body><script>
+const theme = () => matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+window.themes = new Promise((resolve) => {
+  addEventListener('message', (e) => resolve('page ' + theme() + ', frame ' + e.data));
+});
+</script><iframe src="http://localhost:%s/theme-frame.html"></iframe></body></html>`, port)
+	})
+	mux.HandleFunc("/theme-frame.html", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, `<!doctype html><script>parent.postMessage(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', '*');</script>`)
+	})
+	// Pages that answer Omnisnap's own scrolling (fix-joined-screenshots): a
+	// red header that turns fixed after 100 px, by each way pages do it, over
+	// blue marks 20 px tall every 500 px; and the same marks with smooth
+	// scrolling.
+	for name, script := range map[string]string{
+		"window":   `addEventListener('scroll', () => stick(scrollY > 100));`,
+		"capture":  `addEventListener('scroll', () => stick(scrollY > 100), true);`,
+		"observer": `new IntersectionObserver(([e]) => stick(e.boundingClientRect.top < 0)).observe(document.getElementById('top'));`,
+		"added":    `addEventListener('scroll', () => { if (!document.getElementById('bar')) document.body.insertAdjacentHTML('beforeend', '<div id="bar" class="stuck"></div>'); });`,
+		"smooth":   ``,
+		"sticky":   ``,
+	} {
+		mux.HandleFunc("/scroll-"+name+".html", func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			smooth := ""
+			if name == "smooth" {
+				smooth = "html{scroll-behavior:smooth}"
+			}
+			if name == "sticky" { // the header, and content further down (utexas.edu)
+				smooth = "header,.mark{position:sticky;top:0}"
+			}
+			fmt.Fprintf(w, `<!doctype html><html><head><style>%s
+html,body{margin:0;background:#fff}#top{height:1px}header{height:99px;background:#f00}
+.stuck{position:fixed;top:0;left:0;right:0;height:60px;background:#f00}
+.mark{height:20px;margin-bottom:480px;background:#00f}</style></head><body><div id="top"></div><header></header>%s
+<script>const stick = (on) => document.querySelector('header').classList.toggle('stuck', on);%s</script></body></html>`,
+				smooth, strings.Repeat(`<div class="mark"></div>`, 10), script)
+		})
+	}
+	// Sections that stay transparent until an observer sees them, with smooth
+	// scrolling (settle-scroll-revealed-content).
+	mux.HandleFunc("/reveal.html", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprintf(w, `<!doctype html><html><head><style>html{scroll-behavior:smooth}body{margin:0}
+section{height:700px;opacity:0}section.seen{opacity:1}</style></head><body>%s<script>
+const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) e.target.classList.add('seen'); });
+for (const s of document.querySelectorAll('section')) io.observe(s);</script></body></html>`,
+			strings.Repeat("<section>text</section>", 30))
+	})
+	// A text that changes on a timer, a section revealed late by the scroll and
+	// one that never changes (mark-self-moving-content).
+	mux.HandleFunc("/moving.html", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, `<!doctype html><html><head><style>body{margin:0}div{height:300px}</style></head><body>
+<div id="moving">0</div><div id="still">text</div><div style="height:1200px"></div><div id="revealed">text</div><script>
+let n = 0; setInterval(() => { document.getElementById('moving').textContent = ++n; document.body.className = 'n' + n; }, 400);
+new IntersectionObserver((es, io) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); setTimeout(() => es[0].target.classList.add('seen'), 500); } }).observe(document.getElementById('revealed'));
+</script></body></html>`)
+	})
+	// A video whose size arrives a second after the page loads: a 16x24 blue
+	// frame, VP8.
+	mux.HandleFunc("/video.html", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, `<!doctype html><html><body><script>
+addEventListener('load', () => document.body.insertAdjacentHTML('beforeend', '<video src="/late.webm" muted preload="auto" style="width:160px"></video>'));
+</script></body></html>`)
+	})
+	mux.HandleFunc("/late.webm", func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(time.Second)
+		b, _ := base64.StdEncoding.DecodeString(lateVideo)
+		http.ServeContent(w, r, "late.webm", time.Time{}, bytes.NewReader(b))
 	})
 	// Pages override the DOM the injected scripts read (Tasks 87, 88): a form
 	// control named "id" shadows the form's id, and its framework back-pointer
@@ -345,6 +428,156 @@ func TestConformance(t *testing.T) {
 				}
 				if vp.Width != 1280 || vp.Height != 800 || vp.DPR != 1 {
 					t.Errorf("SetViewport = %+v; want 1280x800 @1", vp)
+				}
+			})
+			t.Run("pages see the light theme", func(t *testing.T) {
+				if strings.HasPrefix(h.name, "safari") {
+					t.Skip("safaridriver has no way to set the theme (SPEC-capture)")
+				}
+				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+				defer cancel()
+				s := h.newSess(t, ctx)
+				defer closeSession(t, s)
+				for _, path := range []string{"/theme.html", "/theme-redirect.html"} {
+					if err := s.Navigate(ctx, srv.URL+path); err != nil {
+						t.Fatal(err)
+					}
+					got, err := s.Evaluate(ctx, `window.themes`)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if want := "page light, frame light"; got != want {
+						t.Errorf("%s: %q; want %q", path, got, want)
+					}
+				}
+			})
+			t.Run("the full-page screenshot matches the page as measured", func(t *testing.T) {
+				for _, name := range []string{"window", "capture", "observer", "added", "smooth", "sticky"} {
+					t.Run(name, func(t *testing.T) {
+						ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+						defer cancel()
+						s := h.newSess(t, ctx)
+						defer closeSession(t, s)
+						if _, err := s.SetViewport(ctx, 1280, 800, 1); err != nil {
+							t.Fatal(err)
+						}
+						if err := s.Navigate(ctx, srv.URL+"/scroll-"+name+".html"); err != nil {
+							t.Fatal(err)
+						}
+						const height = 100 + 10*500
+						raw, err := s.Screenshot(ctx, drivers.Rect{Width: 1280, Height: height})
+						if err != nil {
+							t.Fatal(err)
+						}
+						img, err := png.Decode(bytes.NewReader(raw))
+						if err != nil {
+							t.Fatal(err)
+						}
+						// The first row of every run of red or blue at mid width.
+						want := []string{"red 1"}
+						for i := range 10 {
+							want = append(want, fmt.Sprintf("blue %d", 100+500*i))
+						}
+						var got []string
+						prev := ""
+						for y := range img.Bounds().Dy() {
+							r, g, b, _ := img.At(640, y).RGBA()
+							c := ""
+							switch {
+							case r > 0xc000 && g < 0x4000 && b < 0x4000:
+								c = "red"
+							case b > 0xc000 && r < 0x4000 && g < 0x4000:
+								c = "blue"
+							}
+							if c != "" && c != prev {
+								got = append(got, fmt.Sprintf("%s %d", c, y))
+							}
+							prev = c
+						}
+						if fmt.Sprint(got) != fmt.Sprint(want) {
+							t.Errorf("marks at %v\nwant %v", got, want)
+						}
+						left, err := s.Evaluate(ctx, `document.querySelectorAll('[data-omnisnap-fixed], #omnisnap-hide-fixed, [style]').length + ' ' + typeof window.__omnisnapHold + ' ' + scrollY`)
+						if err != nil || left != "0 undefined 0" {
+							t.Errorf("left in the page: %q, %v; want nothing, at the top", left, err)
+						}
+					})
+				}
+			})
+			t.Run("stabilize.js scrolls past every section", func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+				defer cancel()
+				s := h.newSess(t, ctx)
+				defer closeSession(t, s)
+				if _, err := s.SetViewport(ctx, 1280, 800, 1); err != nil {
+					t.Fatal(err)
+				}
+				if err := s.Navigate(ctx, srv.URL+"/reveal.html"); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := s.Evaluate(ctx, inject.Stabilize); err != nil {
+					t.Fatal(err)
+				}
+				got, err := s.Evaluate(ctx, `document.querySelectorAll('section:not(.seen)').length + ' hidden, at ' + scrollY`)
+				if err != nil || got != "0 hidden, at 0" {
+					t.Errorf("after settling: %q, %v; want every section seen, at the top", got, err)
+				}
+			})
+			t.Run("stabilize.js waits for a video's size", func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+				defer cancel()
+				s := h.newSess(t, ctx)
+				defer closeSession(t, s)
+				if err := s.Navigate(ctx, srv.URL+"/video.html"); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := s.Evaluate(ctx, inject.Stabilize); err != nil {
+					t.Fatal(err)
+				}
+				// A browser without the codec reports an error instead.
+				got, err := s.Evaluate(ctx, `(() => { const v = document.querySelector('video'); return v.error ? 'no codec' : 'height ' + v.offsetHeight; })()`)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got == "no codec" {
+					t.Skip("this browser cannot play VP8")
+				}
+				if got != "height 240" {
+					t.Errorf("after settling: %q; want the video's own height", got)
+				}
+			})
+			t.Run("only what moves by itself is marked", func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+				defer cancel()
+				s := h.newSess(t, ctx)
+				defer closeSession(t, s)
+				if err := s.Navigate(ctx, srv.URL+"/moving.html"); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := s.Evaluate(ctx, inject.Stabilize); err != nil {
+					t.Fatal(err)
+				}
+				raw, err := s.Evaluate(ctx, inject.Extract)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var c schema.Capture
+				if err := json.Unmarshal([]byte(raw), &c); err != nil {
+					t.Fatal(err)
+				}
+				var marked []string
+				var walk func(n schema.Node)
+				walk = func(n schema.Node) {
+					if n.MV {
+						marked = append(marked, n.T+"#"+n.ID)
+					}
+					for _, k := range n.K {
+						walk(k)
+					}
+				}
+				walk(c.Root)
+				if fmt.Sprint(marked) != "[div#moving]" {
+					t.Errorf("marked %v; want only div#moving", marked)
 				}
 			})
 			t.Run("extract.js gives the same geometry tree", func(t *testing.T) {
@@ -702,3 +935,6 @@ func closedPort(t *testing.T) string {
 	_ = l.Close()
 	return "http://" + addr + "/"
 }
+
+// lateVideo is /late.webm (ffmpeg, lavfi color source, libvpx).
+const lateVideo = `GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAHTEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHGTbuMU6uEElTDZ1OsggEiTbuMU6uEHFO7a1OsggG97AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmoCrXsYMPQkBNgIRMYXZmV0GETGF2ZkSJiEBZAAAAAAAAFlSua9euAQAAAAAAAE7XgQFzxYgAAAAAAAAAAZyBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhAX14QDgkLCBELqBGJqBAlWwhFW5gQFV7oEA7AEAAAAAAAACAAASVMNn0HNzzWPAi2PFiAAAAAAAAAABZ8iYRaOHRU5DT0RFUkSHi0xhdmMgbGlidnB4Z8ihRaOIRFVSQVRJT05Eh5MwMDowMDowMC4xMDAwMDAwMDAAH0O2dcHngQCjvIEAAICwAgCdASoQABgAAEcIhYWIhYSIAgICdaoD+AIJwhUA/v9NEv/8WFfxYV/FhX/xYV/8/M7txfzmABxTu2uRu4+zgQC3iveBAfGCAXfwgQM=`

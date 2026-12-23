@@ -2,6 +2,7 @@ package groundtruth
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/GerMP21/Omnisnap/internal/layoutdiff"
 	"github.com/GerMP21/Omnisnap/internal/schema"
@@ -184,7 +185,8 @@ func identityKey(c schema.Cause, side string, uid int) string {
 
 // PositiveCauses labels the causes of the mutated cross-engine diff. A cause
 // is positive when its element changed inside the target's neighbourhood and
-// the clean diff did not already have it.
+// the clean diff did not already have it. A cause that names a container for
+// its children is positive when a direct child changed.
 //
 // The join is by node identity, the spike's rule: a side-B cause maps through
 // the same-engine match (clean vs mutated), a side-A cause through the
@@ -232,7 +234,8 @@ func PositiveCauses(j CauseJoin) map[string]bool {
 					n = ms.RevPair[ref.Node]
 				}
 			}
-			hit = n != nil && j.Label.PositiveUIDs[n.UID]
+			hit = n != nil && (j.Label.PositiveUIDs[n.UID] ||
+				namesChildren(c.Kinds) && anyChildPositive(n, j.Label.PositiveUIDs))
 		} else {
 			hit = posSel[c.Selector]
 			if !hit {
@@ -249,6 +252,17 @@ func PositiveCauses(j CauseJoin) map[string]bool {
 		}
 	}
 	return out
+}
+
+// namesChildren reports whether a cause names its element for what happened to
+// the element's children: a container whose items were reordered keeps its own
+// box, and the bug is reported on it (backlog B48).
+func namesChildren(kinds []string) bool {
+	return slices.Contains(kinds, "children-moved") || slices.Contains(kinds, "children-differ")
+}
+
+func anyChildPositive(n *layoutdiff.Node, positive map[int]bool) bool {
+	return slices.ContainsFunc(n.Kids, func(k *layoutdiff.Node) bool { return positive[k.UID] })
 }
 
 // cleanSet is the clean diff's causes, keyed for the exclusion: by identity

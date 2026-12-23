@@ -49,6 +49,10 @@ type Session struct {
 	closed bool
 }
 
+var lightTheme = map[string]any{
+	"features": []map[string]any{{"name": "prefers-color-scheme", "value": "light"}},
+}
+
 // NewSession opens a blank page and attaches to it.
 func (b *Browser) NewSession(ctx context.Context) (*Session, error) {
 	var target struct {
@@ -83,6 +87,13 @@ func (b *Browser) NewSession(ctx context.Context) (*Session, error) {
 			s.stop()
 			return nil, err
 		}
+	}
+	// Every engine captures the light theme (pin-capture-color-scheme),
+	// whatever the desktop says. It holds for the page's frames and for every
+	// navigation of the session.
+	if err := s.call(ctx, "Emulation.setEmulatedMedia", lightTheme, nil); err != nil {
+		s.stop()
+		return nil, err
 	}
 	if err := s.call(ctx, "Target.setAutoAttach", autoAttach, nil); err != nil {
 		s.stop()

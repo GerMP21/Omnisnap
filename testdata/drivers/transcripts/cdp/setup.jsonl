@@ -9,5 +9,7 @@
 {"recv":{"id":4,"sessionId":"S1","result":{}}}
 {"send":{"id":41,"sessionId":"S1","method":"Network.enable"}}
 {"recv":{"id":41,"sessionId":"S1","result":{}}}
+{"send":{"id":43,"sessionId":"S1","method":"Emulation.setEmulatedMedia","params":{"features":[{"name":"prefers-color-scheme","value":"light"}]}}}
+{"recv":{"id":43,"sessionId":"S1","result":{}}}
 {"send":{"id":42,"sessionId":"S1","method":"Target.setAutoAttach","params":{"autoAttach":true,"waitForDebuggerOnStart":true,"flatten":true}}}
 {"recv":{"id":42,"sessionId":"S1","result":{}}}

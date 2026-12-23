@@ -78,7 +78,7 @@ Scored per case, per engine pair and per run ([`score.go`](https://github.com/Ge
 - **Intent**: the share of intent bugs with an intent violation on an expected element.
 - **Precision**: only on labelled sets: bug labels over bug plus not-bug labels; `unclear` and unlabelled causes are counted apart. On `real-sites` it is given per pair and half, from a sample (see above). The planted set has none, and its report says "not measured: no labels".
 - **Report causes per clean page (unlabelled)**: on `clean` cases, the Report causes per page, overall and per pair. Natural engine differences on real pages are not labelled, so the count is neither false alarms nor precision; a set with no controls reports false alarms as "not measured".
-- **Recall by operator and engine**: on the mutation set, each operator's recall per engine family, marked "under quota" below 50 effective mutants; the report also lists the ineffective mutants, which recall leaves out.
+- **Recall by operator and engine**: on the mutation set, each operator's recall per engine family, marked "under quota" below 50 effective mutants; the report also lists the ineffective mutants, which recall leaves out. Reports scored before `count-container-causes-as-found` (December 2026) did not count a bug reported on its container, so their recall is lower, most of all for `order`; compare only reports scored by the same build.
 
 A case without a bundle is listed as missing and left out of every denominator.
 

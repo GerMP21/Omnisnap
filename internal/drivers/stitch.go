@@ -57,15 +57,82 @@ func Stitch(width, height int, frames []Frame) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// The spike's scroll-and-stitch scripts (capture.mjs): fixed and sticky
-// elements are tagged, then hidden once the first frame is taken, so a
-// header appears once instead of on every frame, and restored afterwards.
+// The scroll-and-stitch scripts. The page's geometry was read before any of
+// them runs, so the joined screenshot has to show the page as it was then: a
+// page answers scrolling (a header turns fixed and leaves the flow), and each
+// frame would show another layout. Fixed elements are tagged, then hidden once
+// the first frame is taken, so a header appears once. Sticky elements are
+// pinned where they were measured: hiding them too would lose the ones further
+// down the page, which no frame has shown yet.
+//
+// A MutationObserver on the document does not see inside shadow roots, and
+// elements the page adds or removes stay so (SPEC-drivers.md).
 const (
-	markFixedScript = `(() => {
+	// holdScript pins the sticky elements: relative keeps their place in the
+	// flow and stays the containing block of their children, z-index 0 keeps
+	// their stacking context, and an offset puts back one that was stuck. A
+	// sticky element that appears later is tagged like a fixed one.
+	//
+	// It then starts recording what the page changes in its class, style
+	// and hidden attributes. __omnisnapHold puts back the first recorded
+	// value of each, then tags the elements that are fixed by now. Other
+	// attributes stay: undoing src would remove images that loaded meanwhile.
+	holdScript = `(() => {
+  const pinned = new Map();
   for (const el of document.querySelectorAll('body *')) {
-    const p = getComputedStyle(el).position;
-    if (p === 'fixed' || p === 'sticky') el.setAttribute('data-omnisnap-fixed', '');
+    const cs = getComputedStyle(el);
+    if (cs.position !== 'sticky' || !el.style) continue;
+    const r = el.getBoundingClientRect();
+    pinned.set(el, { style: el.getAttribute('style'), z: cs.zIndex, x: r.left, y: r.top });
   }
+  for (const [el, { z }] of pinned) {
+    const set = (name, value) => el.style.setProperty(name, value, 'important');
+    set('position', 'relative');
+    for (const side of ['top', 'right', 'bottom', 'left']) set(side, 'auto');
+    if (z === 'auto') set('z-index', '0');
+  }
+  for (const [el, { x, y }] of pinned) { // parents first: a child moves with its parent
+    const r = el.getBoundingClientRect();
+    if (Math.abs(x - r.left) >= 0.5) el.style.setProperty('left', x - r.left + 'px', 'important');
+    if (Math.abs(y - r.top) >= 0.5) el.style.setProperty('top', y - r.top + 'px', 'important');
+  }
+  const queue = [];
+  const observer = new MutationObserver((records) => { queue.push(...records); });
+  const tag = () => {
+    for (const el of document.querySelectorAll('body *')) {
+      const p = getComputedStyle(el).position;
+      if (p === 'fixed' || p === 'sticky') el.setAttribute('data-omnisnap-fixed', '');
+    }
+  };
+  tag();
+  observer.observe(document.documentElement, {
+    subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'style', 'hidden'],
+  });
+  window.__omnisnapHold = () => {
+    queue.push(...observer.takeRecords());
+    const first = new Map();
+    for (const r of queue.splice(0)) {
+      if (!first.has(r.target)) first.set(r.target, new Map());
+      const values = first.get(r.target);
+      if (!values.has(r.attributeName)) values.set(r.attributeName, r.oldValue);
+    }
+    for (const [el, values] of first) {
+      for (const [name, value] of values) {
+        if (el.getAttribute(name) === value) continue;
+        if (value === null) el.removeAttribute(name); else el.setAttribute(name, value);
+      }
+    }
+    observer.takeRecords(); // our own changes
+    tag();
+  };
+  window.__omnisnapHold.stop = () => {
+    observer.disconnect();
+    for (const [el, { style }] of pinned) {
+      el.getAttribute('style'); // WebKit writes it out lazily, and would leave it empty
+      if (style === null) el.removeAttribute('style'); else el.setAttribute('style', style);
+    }
+    delete window.__omnisnapHold;
+  };
   return 0;
 })()`
 	hideFixedScript = `(() => {
@@ -75,18 +142,31 @@ const (
   document.documentElement.append(s);
   return 0;
 })()`
-	restoreFixedScript = `(() => {
-  document.getElementById('omnisnap-hide-fixed')?.remove();
-  for (const el of document.querySelectorAll('[data-omnisnap-fixed]')) el.removeAttribute('data-omnisnap-fixed');
-  scrollTo(0, 0);
-  return 0;
-})()`
-	// scrollToScript scrolls and waits two animation frames, so the frame
-	// captured is the one the page paints at that offset.
+	// scrollToScript scrolls, lets the page answer for two animation frames,
+	// undoes the answer and waits two more, so the frame captured is the one
+	// the page paints at that offset. The scroll is instant whatever the
+	// page's scroll-behavior: a smooth one is still moving when the frame is
+	// taken.
 	scrollToScript = `new Promise((resolve) => {
-  scrollTo(0, %d);
+  scrollTo({ top: %d, behavior: 'instant' });
   const raf = window.__omnisnapRAF || requestAnimationFrame;
-  raf(() => raf(() => resolve(Math.round(scrollY))));
+  const frames = (then) => raf(() => raf(then));
+  frames(() => {
+    window.__omnisnapHold();
+    frames(() => resolve(Math.round(scrollY)));
+  });
+})`
+	// restoreFixedScript goes back to the top, undoes the page's answer to
+	// that too, and removes everything the scripts above added.
+	restoreFixedScript = `new Promise((resolve) => {
+  scrollTo({ top: 0, behavior: 'instant' });
+  const raf = window.__omnisnapRAF || requestAnimationFrame;
+  raf(() => raf(() => {
+    if (window.__omnisnapHold) { window.__omnisnapHold(); window.__omnisnapHold.stop(); }
+    document.getElementById('omnisnap-hide-fixed')?.remove();
+    for (const el of document.querySelectorAll('[data-omnisnap-fixed]')) el.removeAttribute('data-omnisnap-fixed');
+    resolve(0);
+  }));
 })`
 )
 
@@ -109,8 +189,8 @@ func ScrollAndStitch(ctx context.Context, evaluate EvalFunc, shot ShotFunc, docW
 	if width <= 0 || height <= 0 {
 		return nil, fmt.Errorf("drivers: stitch: document size %vx%v", docW, docH)
 	}
-	if _, err := evaluate(ctx, markFixedScript); err != nil {
-		return nil, fmt.Errorf("drivers: stitch: mark fixed elements: %w", err)
+	if _, err := evaluate(ctx, holdScript); err != nil {
+		return nil, fmt.Errorf("drivers: stitch: hold the page: %w", err)
 	}
 	defer func() {
 		// Best effort: the page may be gone (navigation, crash).

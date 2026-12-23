@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -28,13 +29,17 @@ type fakeSession struct {
 	extracts int
 	failed   []drivers.FailedRequest
 	navErr   error
-	shotErr  error
-	hang     string // "viewport" or "screenshot": that call blocks until its context ends
-	clips    []drivers.Rect
+	// netChanged says, for each navigation in turn, what a network change
+	// stops: "", "page" or "request".
+	netChanged []string
+	shotErr    error
+	hang       string // "viewport" or "screenshot": that call blocks until its context ends
+	clips      []drivers.Rect
 	// textBoxes adds that many visible text elements to the extracted tree;
 	// ink draws a pattern in the screenshot so they all have ink (B17).
 	textBoxes int
 	ink       bool
+	dark      bool // the page sees the dark theme
 }
 
 func newFake() *fakeSession {
@@ -56,6 +61,17 @@ func (f *fakeSession) record(s string) {
 
 func (f *fakeSession) Navigate(_ context.Context, url string) error {
 	f.record("navigate " + url)
+	if len(f.netChanged) > 0 {
+		hit := f.netChanged[0]
+		f.netChanged = f.netChanged[1:]
+		f.failed = nil
+		switch hit {
+		case "page":
+			return fmt.Errorf("cdp: navigate: %w: net::ERR_NETWORK_CHANGED", drivers.ErrNavigation)
+		case "request":
+			f.failed = []drivers.FailedRequest{{URL: "https://example.com/a.png", Err: "net::ERR_NETWORK_CHANGED"}}
+		}
+	}
 	return f.navErr
 }
 
@@ -69,6 +85,9 @@ func (f *fakeSession) Evaluate(_ context.Context, expr string) (string, error) {
 	case inject.Stabilize:
 		f.record("stabilize")
 		return `{"ms":187,"finished":0,"frozen":0,"timersCleared":6,"scrolledTo":957,"pendingImages":0}`, nil
+	case darkThemeScript:
+		f.record("theme")
+		return strconv.FormatBool(f.dark), nil
 	case inject.Probes:
 		f.record("probes")
 		return `{"installed":true}`, nil

@@ -83,14 +83,9 @@ func Run(in Inputs) Pair {
 	A, A2, B, B2, runA, runB := layoutdiff.PairRuns(A, A2, B, B2)
 	p := layoutdiff.Pair{
 		A: A, A2: A2, B: B, B2: B2, RunA: runA, RunB: runB,
-		MaskA: map[int]bool{}, MaskB: map[int]bool{},
 	}
-	if A2 != nil {
-		p.MaskA = layoutdiff.DynamicMask(A, A2)
-	}
-	if B2 != nil {
-		p.MaskB = layoutdiff.DynamicMask(B, B2)
-	}
+	p.MaskA = layoutdiff.DynamicMask(A, A2)
+	p.MaskB = layoutdiff.DynamicMask(B, B2)
 	m := layoutdiff.MatchTrees(A, B)
 	res := layoutdiff.Analyze(A, B, m, p.MaskA, p.MaskB)
 	// Appearance (Tasks 49/50): graphics whose geometry matched but whose

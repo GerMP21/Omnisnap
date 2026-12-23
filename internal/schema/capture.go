@@ -16,28 +16,31 @@ type Capture struct {
 
 // Meta describes the page and how it was captured.
 type Meta struct {
-	URL       string          `json:"url"`
-	Title     string          `json:"title"`
-	UA        string          `json:"ua"`
-	VW        int             `json:"vw"`
-	VH        int             `json:"vh"`
-	CW        int             `json:"cw"` // viewport minus a classic scrollbar
-	DPR       float64         `json:"dpr"`
-	DocW      int             `json:"docW"`
-	DocH      int             `json:"docH"`
-	Nodes     int             `json:"nodes"`
-	Truncated bool            `json:"truncated"` // the 20,000-node limit was reached
-	Fonts     Fonts           `json:"fonts"`
-	Post      Post            `json:"post"`
-	Probes    ProbesMeta      `json:"probes"`
-	Shot      Shot            `json:"shot"`
-	ShotNote  string          `json:"shotNote,omitempty"`
-	Stabilize Stabilize       `json:"stabilize"`
-	Failed    []FailedRequest `json:"failed"`
-	Blocked   int             `json:"blocked"`
-	MS        int64           `json:"ms"`
-	Engine    string          `json:"engine,omitempty"`
-	Version   string          `json:"version,omitempty"`
+	URL   string  `json:"url"`
+	Title string  `json:"title"`
+	UA    string  `json:"ua"`
+	VW    int     `json:"vw"`
+	VH    int     `json:"vh"`
+	CW    int     `json:"cw"` // viewport minus a classic scrollbar
+	DPR   float64 `json:"dpr"`
+	// ColorScheme is the theme the page saw, light or dark; "" in captures
+	// made before it was recorded.
+	ColorScheme string          `json:"colorScheme,omitempty"`
+	DocW        int             `json:"docW"`
+	DocH        int             `json:"docH"`
+	Nodes       int             `json:"nodes"`
+	Truncated   bool            `json:"truncated"` // the 20,000-node limit was reached
+	Fonts       Fonts           `json:"fonts"`
+	Post        Post            `json:"post"`
+	Probes      ProbesMeta      `json:"probes"`
+	Shot        Shot            `json:"shot"`
+	ShotNote    string          `json:"shotNote,omitempty"`
+	Stabilize   Stabilize       `json:"stabilize"`
+	Failed      []FailedRequest `json:"failed"`
+	Blocked     int             `json:"blocked"`
+	MS          int64           `json:"ms"`
+	Engine      string          `json:"engine,omitempty"`
+	Version     string          `json:"version,omitempty"`
 	// Mutation is the lab's marker of what it injected (lab tooling only).
 	Mutation *Mutation `json:"mutation,omitempty"`
 }
@@ -117,7 +120,9 @@ type Node struct {
 	// (ti 0, ln 0 with an empty lt), so they live in a struct that is present
 	// or absent as a whole.
 	*Text
-	IA   Flag        `json:"ia,omitempty"`
+	IA Flag `json:"ia,omitempty"`
+	// MV: it changed by itself after the page settled (a carousel).
+	MV   Flag        `json:"mv,omitempty"`
 	Mut  Flag        `json:"mut,omitempty"`
 	MutP Flag        `json:"mutp,omitempty"`
 	TR   Flag        `json:"tr,omitempty"`

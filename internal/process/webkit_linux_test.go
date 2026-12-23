@@ -3,6 +3,7 @@
 package process
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -29,6 +30,16 @@ func TestGDKDebugNoPortals(t *testing.T) {
 	} {
 		if got := gdkDebugNoPortals(tc.inherited); got != tc.want {
 			t.Errorf("gdkDebugNoPortals(%q) = %q, want %q", tc.inherited, got, tc.want)
+		}
+	}
+}
+
+// The environment decides what is measured (SPEC-process.md): GTK must not
+// read the desktop's settings, with or without a private display.
+func TestWebKitEnvIgnoresTheDesktop(t *testing.T) {
+	for name, d := range map[string]*Display{"desktop": nil, "private display": {socket: "s", runtime: "r"}} {
+		if env := webkitEnv(d); !slices.Contains(env, "GSETTINGS_BACKEND=memory") {
+			t.Errorf("%s: env %q does not keep GTK from the desktop's settings", name, env)
 		}
 	}
 }

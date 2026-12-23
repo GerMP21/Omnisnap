@@ -174,6 +174,38 @@ func TestImageReplacementDemotion(t *testing.T) {
 	}
 }
 
+// WebKit measures no overflow under a tight line-height where the others do:
+// overflow-y and nothing else, on an unchanged box, is Info. Whatever else
+// changed, or a box that clips or scrolls, keeps the cause in Report.
+func TestVerticalOverflowAloneDemotion(t *testing.T) {
+	ctx := Context{VWA: 1280, VWB: 1280}
+	for _, tc := range []struct {
+		name  string
+		mode  string
+		kinds []string
+		d     *layoutdiff.Delta
+		want  schema.Tier
+	}{
+		{"alone", "visible/visible", []string{"overflow-y"}, &layoutdiff.Delta{Ovf: "y"}, schema.TierInfo},
+		{"horizontal", "visible/visible", []string{"overflow-x"}, &layoutdiff.Delta{Ovf: "x"}, schema.TierReport},
+		{"with a wrap", "visible/visible", []string{"wrap", "overflow-y"}, &layoutdiff.Delta{Ovf: "y", DLN: 1}, schema.TierReport},
+		{"another size", "visible/visible", []string{"overflow-y"}, &layoutdiff.Delta{Ovf: "y", DH: 4}, schema.TierReport},
+		{"another place", "visible/visible", []string{"overflow-y"}, &layoutdiff.Delta{Ovf: "y", DY: 4}, schema.TierReport},
+		{"clipped", "visible/hidden", []string{"overflow-y"}, &layoutdiff.Delta{Ovf: "y"}, schema.TierReport},
+		{"scrollbar", "visible/auto", []string{"overflow-y"}, &layoutdiff.Delta{Ovf: "y"}, schema.TierReport},
+		{"no delta", "visible/visible", []string{"overflow-y"}, nil, schema.TierReport},
+	} {
+		dx, dy := 0.0, 7.0
+		if tc.name == "horizontal" {
+			dx, dy = 7, 0
+		}
+		c := layoutdiff.Cause{Side: "A", Node: overflowNodeOF(50, dx, dy, tc.mode), Other: overflowNodeOF(51, 0, 0, tc.mode), Kinds: tc.kinds, D: tc.d}
+		if a := tierOf(c, nil, consequences(c, ctx), "layout", ctx); a.Tier != tc.want {
+			t.Errorf("%s: tier %v; want %v", tc.name, a.Tier, tc.want)
+		}
+	}
+}
+
 // A media box whose only difference is how it is drawn, removed by the
 // line-height probe, is the engines' own line-box metrics: Info, low weight.
 // It was 4414 of the 6142 Report causes on the 457-site crawl (Task 76).
