@@ -4,6 +4,8 @@
 The site is built from one release tag:
 
 - /                  site/index.html, with the release's version substituted;
+- /benchmarks/       site/benchmarks.html, with every figure read from the
+                     reports under bench/results/ (bench.py);
 - /docs/<slug>/      the three user guides, rendered as HTML by GitHub's API
                      from the tag (the contents endpoint with
                      Accept: application/vnd.github.html), with their links
@@ -42,9 +44,10 @@ import urllib.error
 import urllib.request
 from typing import Callable
 
+import bench
+from bench import GITHUB, REPO, BuildError
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-REPO = "GerMP21/Omnisnap"
-GITHUB = f"https://github.com/{REPO}"
 
 # The guides published under /docs/: (slug, source path, title).
 GUIDES = [
@@ -64,22 +67,18 @@ GUIDE_SUMMARIES = {
 NOT_COMPARED = {"failed", "unreachable"}
 
 
-class BuildError(Exception):
-    """A problem that must stop the build, and so the deploy."""
-
-
 # Versions ------------------------------------------------------------------
 
-_TAG = re.compile(r"^v(\d+\.\d+\.\d+)(?:-(alpha|beta|rc)\.(\d+))?$")
 _PEP440 = {"alpha": "a", "beta": "b", "rc": "rc"}
 
 
 def versions(tag: str) -> dict[str, str]:
     """The three spellings of a release: the tag, npm's and PyPI's (PEP 440)."""
-    m = _TAG.match(tag)
+    m = bench.RELEASE_TAG.match(tag)
     if not m:
         raise BuildError(f"--version {tag!r} is not a release tag like v0.1.0 or v0.1.0-rc.7")
-    base, pre, n = m.groups()
+    major, minor, patch, pre, n = m.groups()
+    base = f"{major}.{minor}.{patch}"
     npm = base + (f"-{pre}.{n}" if pre else "")
     pypi = base + (f"{_PEP440[pre]}{n}" if pre else "")
     return {"version": tag, "npm_version": npm, "pypi_version": pypi}
@@ -87,7 +86,7 @@ def versions(tag: str) -> dict[str, str]:
 
 # Page template ---------------------------------------------------------------
 
-NAV = [("/demo/", "Demo"), ("/docs/", "Docs"), ("/schema/", "Schemas"), (GITHUB, "GitHub")]
+NAV = [("/demo/", "Demo"), ("/docs/", "Docs"), ("/benchmarks/", "Benchmarks"), ("/schema/", "Schemas"), (GITHUB, "GitHub")]
 
 DESCRIPTION = "Element-level cross-browser layout diffs from the browsers you already have."
 
@@ -167,6 +166,7 @@ def page(title: str, body: str, version: str = "", active: str = "", main_class:
         '<nav aria-label="Product"><h2>Product</h2><ul>'
         '<li><a href="/demo/">Live demo</a></li>'
         '<li><a href="/docs/">Docs</a></li>'
+        '<li><a href="/benchmarks/">Benchmarks</a></li>'
         '<li><a href="/schema/">JSON Schemas</a></li></ul></nav>\n'
         '<nav aria-label="Project"><h2>Project</h2><ul>'
         f'<li><a href="{GITHUB}">GitHub</a></li>'
@@ -291,15 +291,18 @@ _ID = re.compile(r'\bid="([^"]+)"')
 _MARKUP = re.compile(r"<[^>]+>")
 
 
-def toc(body: str, source: str) -> list[tuple[int, str, str]]:
+def toc(body: str, source: str, deepest: int = 3) -> list[tuple[int, str, str]]:
     """The guide's h2/h3 sections as (level, id, text), in order.
 
     A guide with no h2, or a heading without an id, is an error: the page's
     "On this page" list would silently miss sections (specs/SPEC-website.md).
+    Headings below the deepest level are left out.
     """
     items = []
     for m in _HEADING.finditer(body):
         level, attrs, inner, after = m.groups()
+        if int(level) > deepest:
+            continue
         found = _ID.search(attrs)
         if not found and after and 'class="anchor"' in after:
             found = _ID.search(after)
@@ -384,17 +387,31 @@ def build_docs(out: pathlib.Path, render: Renderer, ref: str, version: str, root
 _PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 
 
-def build_landing(out: pathlib.Path, vers: dict[str, str], root: pathlib.Path = ROOT) -> None:
+def build_landing(out: pathlib.Path, vers: dict[str, str], measured: str, root: pathlib.Path = ROOT) -> None:
+    """The landing page; measured is the benchmark sets' headline figures."""
     src = (root / "site" / "index.html").read_text()
+    values = {**vers, "measured": measured}
 
     def sub(m: re.Match) -> str:
-        if m.group(1) not in vers:
+        if m.group(1) not in values:
             raise BuildError(f"site/index.html: unknown placeholder {m.group(0)}")
-        return vers[m.group(1)]
+        return values[m.group(1)]
 
     body = _PLACEHOLDER.sub(sub, src)
     write(out / "index.html", page("Omnisnap", body, vers["version"], "", "home"))
     copy_assets(out, root)
+
+
+def build_benchmarks(out: pathlib.Path, measured: bench.Page, version: str) -> None:
+    body = measured.body()
+    sections = toc_html(toc(body, "site/benchmarks.html", deepest=2))
+    layout = (
+        '<div class="doc-layout bench-layout">\n'
+        '<aside class="doc-toc" aria-label="On this page"><details open>'
+        f"<summary>On this page</summary>{sections}</details></aside>\n"
+        f'<div class="doc-main bench-main">\n{body}\n</div>\n</div>'
+    )
+    write(out / "benchmarks" / "index.html", page("Benchmarks", layout, version, "/benchmarks/", "doc"))
 
 
 # Files under site/ published as they are, at the same path. The tab icon is
@@ -548,19 +565,27 @@ def write(path: pathlib.Path, text: str) -> None:
 
 
 def build(out: pathlib.Path, tag: str, render: Renderer | None, demo: pathlib.Path | None,
-          root: pathlib.Path = ROOT) -> str:
-    """Build the whole site into out; return a one-line summary."""
+          root: pathlib.Path = ROOT, results: pathlib.Path | None = None) -> str:
+    """Build the whole site into out; return a one-line summary.
+
+    results is the directory of benchmark reports (bench/results of root).
+    """
     vers = versions(tag)
     if demo is not None and not compared_anything(demo):
         # Checked before anything is written or fetched: this stops the deploy.
         raise BuildError("the demo compared nothing: every capture failed or no bundle was produced")
+    # So does a report that cannot be trusted.
+    reports = bench.load_reports(results or root / "bench" / "results", tag)
+    measured = bench.Page((root / "site" / "benchmarks.html").read_text(), reports, vers)
+    measured.check_links(root)
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    build_landing(out, vers, root)
+    build_landing(out, vers, measured.landing(), root)
+    build_benchmarks(out, measured, tag)
     schemas = build_schemas(out, tag, root)
     build_404(out, tag)
-    parts = [f"{schemas} schema(s)"]
+    parts = [f"{schemas} schema(s)", f"{len(reports)} of {len(measured.sections)} benchmark set(s) measured"]
     if render is not None:
         build_docs(out, render, tag, tag, root)
         parts.append(f"{len(GUIDES)} guide(s)")

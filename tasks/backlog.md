@@ -1796,7 +1796,7 @@ Three other loops pick from map order: the table "columns" causes
 
 ## B48: A reordered flex or grid item is missed 7 times out of 10
 
-**Status:** planned as `openspec/changes/count-container-causes-as-found`. Most of these
+**Status:** done on 2026-12-23 in OpenSpec change [`count-container-causes-as-found`](../openspec/changes/archive/2026-12-24-count-container-causes-as-found/tasks.md). Most of these
 mutants are found; the answer key did not count the cause, which is on the
 container. Found by the first mutation measurement (`benchmark-mutation-recall` task 4.1).
 
@@ -1827,9 +1827,9 @@ places, each one's move may be explained by another's, leaving no cause.
 
 ## B49: Most Report causes seen on real pages come from the capture, not from the browsers
 
-**Status:** planned on 2026-12-22 as three changes, one per part below:
-`pin-capture-color-scheme`, `fix-joined-screenshots` and
-`settle-scroll-revealed-content`. Found while writing the labelling guide
+**Status:** done on 2026-12-23 in three OpenSpec changes, one per part below:
+[`pin-capture-color-scheme`](../openspec/changes/archive/2026-12-24-pin-capture-color-scheme/tasks.md), [`fix-joined-screenshots`](../openspec/changes/archive/2026-12-24-fix-joined-screenshots/tasks.md) and
+[`settle-scroll-revealed-content`](../openspec/changes/archive/2026-12-24-settle-scroll-revealed-content/tasks.md). Found while writing the labelling guide
 (`measure-real-site-precision` task 1.2). The live-web part is B50.
 
 ### Problem
@@ -1886,8 +1886,8 @@ figures. With `demote-invisible-vertical-overflow`, 187 of the 246 remain.
 
 ## B50: Adverts, cookie notices and carousels differ between two captures of the same page
 
-**Status:** picked up on 2026-12-23 in the OpenSpec change
-`ignore-self-moving-content`. Split from B49 on 2026-12-22.
+**Status:** done on 2026-12-23 in OpenSpec change
+[`ignore-self-moving-content`](../openspec/changes/archive/2026-12-24-ignore-self-moving-content/tasks.md). Split from B49 on 2026-12-22.
 
 ### Problem
 
@@ -1968,8 +1968,8 @@ after the fix, but on a quieter machine, so that is not proof by itself.
 
 ## B53: Chrome tells the page that its window is 1x1 px during a full-page image
 
-**Status:** picked up on 2026-12-23 in the OpenSpec change
-`keep-window-size-during-screenshot`.
+**Status:** done on 2026-12-23 in OpenSpec change
+[`keep-window-size-during-screenshot`](../openspec/changes/archive/2026-12-24-keep-window-size-during-screenshot/tasks.md).
 
 Found on cloudx.ai: 2,812 elements when measured, 1,548 after the image. Its
 page takes its demos out when the window is narrow. Any page that builds its

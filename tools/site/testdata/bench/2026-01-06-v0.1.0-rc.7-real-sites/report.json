@@ -1,0 +1,301 @@
+{
+ "schema": "bench-report/1",
+ "date": "2026-01-06T10:00:00Z",
+ "omnisnap": {
+  "version": "v0.1.0-rc.7",
+  "commit": "cccccccccccccccccccccccccccccccccccccccc",
+  "dirty": false
+ },
+ "command": "omnisnap-lab bench score --set bench/sets/mutation",
+ "machine": {
+  "os": "linux",
+  "arch": "amd64",
+  "cpu": "Example CPU",
+  "cpus": 8,
+  "memoryMB": 16000,
+  "ci": false
+ },
+ "engines": [
+  {
+   "id": "chrome",
+   "family": "blink",
+   "version": "158.0.8127.36"
+  },
+  {
+   "id": "firefox",
+   "family": "gecko",
+   "version": "161.0.1"
+  },
+  {
+   "id": "webkitgtk",
+   "family": "webkit",
+   "version": "2.54.4"
+  }
+ ],
+ "runs": 1,
+ "workers": 4,
+ "sets": [
+  {
+   "name": "real-sites",
+   "version": "1",
+   "source": "labelled",
+   "manifestSha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+   "cases": 40,
+   "missing": [],
+   "metrics": {
+    "recall": {
+     "report": {
+      "k": 0,
+      "n": 0
+     },
+     "reportOrInfo": {
+      "k": 0,
+      "n": 0
+     },
+     "byPair": {},
+     "byCategory": {},
+     "bySource": {}
+    },
+    "falseAlarms": {
+     "count": 0,
+     "cases": 0,
+     "perPage": 0,
+     "byPair": {}
+    },
+    "cleanReport": {
+     "count": 260,
+     "cases": 40,
+     "perPage": 6.5,
+     "byPair": {
+      "firefox": {
+       "count": 90,
+       "cases": 40,
+       "perPage": 2.25
+      },
+      "webkitgtk": {
+       "count": 170,
+       "cases": 40,
+       "perPage": 4.25
+      }
+     }
+    },
+    "budgetBreaks": 0
+   },
+   "stability": {
+    "measured": false
+   },
+   "timing": {
+    "capture": {},
+    "captureAll": {
+     "n": 0,
+     "medianMs": 0,
+     "p95Ms": 0
+    },
+    "diff": {
+     "firefox": {
+      "n": 40,
+      "medianMs": 310,
+      "p95Ms": 900
+     },
+     "webkitgtk": {
+      "n": 40,
+      "medianMs": 320,
+      "p95Ms": 950
+     }
+    },
+    "diffAll": {
+     "n": 80,
+     "medianMs": 315,
+     "p95Ms": 940
+    }
+   },
+   "results": [
+    {
+     "id": "t-example.com",
+     "kind": "clean",
+     "source": "labelled",
+     "origin": "external",
+     "runs": [
+      {
+       "pairs": [],
+       "falseAlarms": 0
+      }
+     ]
+    }
+   ],
+   "precision": {
+    "labelsSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "seed": "example",
+    "unlabelled": [],
+    "groups": [
+     {
+      "engine": "firefox",
+      "split": "development",
+      "tier": "report",
+      "pages": 20,
+      "population": 50,
+      "sample": 30,
+      "sites": 15,
+      "mostPerSite": 4,
+      "counts": {
+       "bug": 14,
+       "acceptable": 9,
+       "capture": 5,
+       "unclear": 2
+      },
+      "precision": {
+       "k": 14,
+       "n": 28,
+       "rate": 0.5,
+       "low": 0.3263,
+       "high": 0.6737
+      },
+      "acceptablePerPage": 0.75,
+      "capturePerPage": 0.4167
+     },
+     {
+      "engine": "firefox",
+      "split": "held-out",
+      "tier": "report",
+      "pages": 20,
+      "population": 40,
+      "sample": 30,
+      "sites": 15,
+      "mostPerSite": 4,
+      "counts": {
+       "bug": 17,
+       "acceptable": 6,
+       "capture": 4,
+       "unclear": 3
+      },
+      "precision": {
+       "k": 17,
+       "n": 27,
+       "rate": 0.6296,
+       "low": 0.4423,
+       "high": 0.7847
+      },
+      "acceptablePerPage": 0.4,
+      "capturePerPage": 0.2667
+     },
+     {
+      "engine": "webkitgtk",
+      "split": "development",
+      "tier": "report",
+      "pages": 20,
+      "population": 90,
+      "sample": 30,
+      "sites": 15,
+      "mostPerSite": 4,
+      "counts": {
+       "bug": 11,
+       "acceptable": 10,
+       "capture": 8,
+       "unclear": 1
+      },
+      "precision": {
+       "k": 11,
+       "n": 29,
+       "rate": 0.3793,
+       "low": 0.2269,
+       "high": 0.56
+      },
+      "acceptablePerPage": 1.5,
+      "capturePerPage": 1.2
+     },
+     {
+      "engine": "webkitgtk",
+      "split": "held-out",
+      "tier": "report",
+      "pages": 20,
+      "population": 80,
+      "sample": 30,
+      "sites": 15,
+      "mostPerSite": 4,
+      "counts": {
+       "bug": 12,
+       "acceptable": 9,
+       "capture": 7,
+       "unclear": 2
+      },
+      "precision": {
+       "k": 12,
+       "n": 28,
+       "rate": 0.4286,
+       "low": 0.2651,
+       "high": 0.6093
+      },
+      "acceptablePerPage": 1.2,
+      "capturePerPage": 0.9333
+     },
+     {
+      "engine": "firefox",
+      "split": "held-out",
+      "tier": "info",
+      "pages": 20,
+      "population": 200,
+      "sample": 20,
+      "sites": 15,
+      "mostPerSite": 4,
+      "counts": {
+       "bug": 2,
+       "acceptable": 15,
+       "capture": 2,
+       "unclear": 1
+      }
+     },
+     {
+      "engine": "webkitgtk",
+      "split": "held-out",
+      "tier": "info",
+      "pages": 20,
+      "population": 300,
+      "sample": 20,
+      "sites": 15,
+      "mostPerSite": 4,
+      "counts": {
+       "bug": 3,
+       "acceptable": 12,
+       "capture": 4,
+       "unclear": 1
+      }
+     }
+    ],
+    "agreement": {
+     "n": 20,
+     "kappa": 0.71,
+     "kappaBug": 0.78,
+     "confusion": {
+      "bug": {
+       "bug": 9,
+       "acceptable": 1
+      },
+      "acceptable": {
+       "acceptable": 6,
+       "capture": 1
+      },
+      "capture": {
+       "capture": 2,
+       "unclear": 1
+      }
+     }
+    },
+    "changed": {
+     "k": 11,
+     "n": 140,
+     "rate": 0.0786,
+     "low": 0.0444,
+     "high": 0.1352
+    },
+    "carriedOver": 0,
+    "new": 160,
+    "models": [
+     "example-model"
+    ],
+    "promptSha256s": [
+     "1111111111111111111111111111111111111111111111111111111111111111"
+    ]
+   }
+  }
+ ]
+}

@@ -155,6 +155,16 @@ This change adds two things on top:
 
 *Alternative:* capture everything again at every release (decision 7 as first written, History ZANZIBAR-280): about two days of machine time and a labelling round per release, and it measures changed page content as well as changed code.
 
+## Built differently (2026-12-24)
+
+- **A separate module.** Reading and rendering the reports is `tools/site/bench.py`, not more of `build.py`, which was already long. `build.py` imports it.
+- **Charts without a viewBox.** Positions across are percentages of the width, so the text keeps its size on a phone.
+- **More section attributes.** Each `<section>` also carries its title, what it measures and its headline's label, so the summary, the landing block and the section share one source.
+- **The WPT section exists before its set.** It reads "Not measured yet". Its headline path is checked when the first report arrives.
+- **No published dataset has a section.** None of the papers' datasets can be used (`add-reference-benchmarks` task 1.1).
+- **`command` is not shown.** It holds paths of the machine that ran it. The page links `report.json`, which has it.
+- **Long tables scroll in their own box** above 40 rows (the mutation set lists over a hundred kinds of change).
+
 ## Risks / Trade-offs
 
 - **[A report format change (`bench-report/2`) breaks the deploy]** → This is intended. The build names the file and the unknown schema, and the site keeps its previous deployment until `build.py` learns the new format.

@@ -18,6 +18,8 @@ import build
 HERE = pathlib.Path(__file__).resolve().parent
 FIXTURE = (HERE / "testdata" / "github-action-setup.html").read_text()
 TAG = "v0.1.0-rc.7"
+# Reports measured up to TAG; the repository's own come from later releases.
+RESULTS = HERE / "testdata" / "bench"
 
 
 def fake_renderer(path: str) -> str:
@@ -181,7 +183,7 @@ class Site(unittest.TestCase):
         self.out = self.tmp / "_site"
 
     def build(self, render=fake_renderer, demo=None):
-        return build.build(self.out, TAG, render, demo)
+        return build.build(self.out, TAG, render, demo, results=RESULTS)
 
     def test_docs_pages_and_index(self):
         self.build()
@@ -195,14 +197,14 @@ class Site(unittest.TestCase):
         for slug in ("quickstart", "github-action", "fork-comments"):
             self.assertIn(f'href="/docs/{slug}/"', index)
 
-    PAGES = ("index.html", "docs/index.html", "docs/quickstart/index.html", "docs/github-action/index.html",
+    PAGES = ("index.html", "benchmarks/index.html", "docs/index.html", "docs/quickstart/index.html", "docs/github-action/index.html",
              "docs/fork-comments/index.html", "schema/index.html", "404.html")
 
     def test_nav_on_every_page(self):
         self.build()
         for rel in self.PAGES:
             page = (self.out / rel).read_text()
-            for href in ('href="/demo/"', 'href="/docs/"', 'href="/schema/"', 'href="https://github.com/GerMP21/Omnisnap"'):
+            for href in ('href="/demo/"', 'href="/docs/"', 'href="/benchmarks/"', 'href="/schema/"', 'href="https://github.com/GerMP21/Omnisnap"'):
                 self.assertIn(href, page, f"{rel} misses {href}")
 
     def test_the_shell_on_every_page(self):
@@ -373,7 +375,7 @@ class Demo(unittest.TestCase):
 
     def test_only_the_report_and_its_screenshots(self):
         merged = bundle(self.tmp, ["ok", "failed"])
-        build.build(self.out, TAG, None, merged)
+        build.build(self.out, TAG, None, merged, results=RESULTS)
         published = sorted(str(p.relative_to(self.out / "demo")) for p in (self.out / "demo").rglob("*") if p.is_file())
         self.assertEqual(published, ["host0/home/chrome-a.png", "host0/home/firefox-a.png", "index.html"])
 
@@ -383,13 +385,13 @@ class Demo(unittest.TestCase):
         s["results"][0]["shots"]["engine"]["src"] = "../secret.png"
         (merged / "summary.json").write_text(json.dumps(s))
         with self.assertRaisesRegex(build.BuildError, "not inside the bundle"):
-            build.build(self.out, TAG, None, merged)
+            build.build(self.out, TAG, None, merged, results=RESULTS)
 
     def test_compared_nothing(self):
         merged = bundle(self.tmp, ["failed", "unreachable"])
         self.assertFalse(build.compared_anything(merged))
         with self.assertRaisesRegex(build.BuildError, "compared nothing"):
-            build.build(self.out, TAG, None, merged)
+            build.build(self.out, TAG, None, merged, results=RESULTS)
         self.assertFalse(self.out.exists(), "nothing may be written when the demo compared nothing")
 
     def test_no_summary_is_nothing_compared(self):
@@ -401,7 +403,7 @@ class Demo(unittest.TestCase):
     def test_one_comparison_among_failures_is_published(self):
         merged = bundle(self.tmp, ["failed", "ok", "unreachable"])
         self.assertTrue(build.compared_anything(merged))
-        build.build(self.out, TAG, None, merged)
+        build.build(self.out, TAG, None, merged, results=RESULTS)
         self.assertTrue((self.out / "demo" / "index.html").is_file())
 
     def test_main_reports_compared_nothing(self):

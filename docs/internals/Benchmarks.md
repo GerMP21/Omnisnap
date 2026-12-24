@@ -68,6 +68,25 @@ flowchart LR
 
 Score one run (`--bundles <run dir>`): the labels are about its captures. The packets hold third-party pages and are never committed.
 
+## Outside sources checked
+
+A set whose answers come from outside the project needs three things: its pages or reports can be obtained, a licence allows the use, and each answer names an engine. These published sources were checked on 2026-12-24 (`add-reference-benchmarks` task 1.1).
+
+| Source | What it holds and where | Licence | Renders today | Answer names | Verdict |
+|---|---|---|---|---|---|
+| X-PERT (ICSE 2013) | Tool and the reports of 13 of its 14 subject sites, in [`gatech/xpert`](https://github.com/gatech/xpert) (branch `gh-pages`): crawl overviews and screenshots. The project site is gone | MIT, for the software. None stated for the third-party pages shown | No: the reports are pictures, not pages | engine and element, for 2013 browsers | **Not used:** no page to render |
+| XFix (ISSTA 2017) | Tool in [`sonalmahajan/xfix`](https://github.com/sonalmahajan/xfix). The 15 subject pages were on Google Drive | None | No: both Drive links checked (subjects, study screenshots) answer 404 | reference and test browser | **Not used:** pages gone, no licence |
+| X-Diag (2018) | Known only through XBIDetective's citation (Xu et al.). Neither the paper's text nor any data was found in open sources | – | – | – | **Not used:** nothing to obtain |
+| XBIDetective (ICSE 2026) | [Artefact](https://doi.org/10.6084/m9.figshare.30223654): 1,052 Mozilla reports, all about Firefox, with an impact each: 93 visual, 539 not broken, 270 with none | None stated | Live sites only | engine, no element | **Not used:** no licence. Its reports come from the next two sources |
+| WebCompat reports | [`webcompat/web-bugs`](https://github.com/webcompat/web-bugs). 100 open, diagnosed layout reports for desktop Firefox | MPL-2.0 on the repository | Live sites, not tried | engine, no element | **Superseded:** few new layout reports since 2024; Mozilla tracks site reports in Bugzilla |
+| Mozilla Bugzilla, "Web Compatibility: Site Reports" | 689 open reports confirmed as a Firefox platform bug, each with platforms, impact and the engine bug behind it. 52 are desktop, visual, and caused by a layout, CSS or painting bug (44 engine bugs, 51 sites) | None stated for the report text, so only facts would be kept: bug number, address, engine, impact | 41 of the 52 addresses answered 200 to a plain request; none was opened in a browser | engine, and the engine bug; no element | **Can be used**, by reference and scored at page level |
+
+What a Bugzilla set could and could not say:
+
+- It would measure recall on bugs that Mozilla confirmed on real sites, in Firefox only. No equivalent public list was looked for in WebKit or Chromium.
+- The sites are live, so a case expires when its site or Firefox changes. Each case needs its bug still open and the difference seen on the day.
+- At most 52 cases give a wide interval (about ±13 points), and some reports need a login or a specific window size.
+
 ## Metrics
 
 Scored per case, per engine pair and per run ([`score.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/score.go)), then aggregated per set ([`aggregate.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/aggregate.go)). A pair is *relevant* to a bug when it includes the bug's engine.
@@ -112,7 +131,17 @@ A mutation set has thousands of cases, so [`compact.go`](https://github.com/GerM
 
 A report the project publishes is committed under `bench/results/<YYYY-MM-DD>-<version>-<set>/`, one directory per set, with its `report.json` and `report.md` and without captures. The README's "Measured results" names the reports it cites, and each row whose value comes from one carries the metric's path in a code span (`sets.<name>` picks the report that measures that set), which a test in [`test/internals`](https://github.com/GerMP21/Omnisnap/tree/main/test/internals) compares with the report.
 
-To publish: build the lab from a clean tree, run `omnisnap-lab bench run --set bench/sets/<set> --runs 2 --out <tmp>` for each set, copy each run's `report.json` and `report.md` into `bench/results/<date>-<version>-<set>/`, and update the README's rows and the report they cite.
+[The website](Website#benchmarks-page) reads the same files. For each set, `omnisnap.org/benchmarks/` shows the newest report whose version is a release tag, and skips the reports of development builds. So a release's results are measured with the release's own code, before it is published:
+
+1. **Tag `dev` locally.** The owner puts the release's tag on the clean commit, and never pushes it: a pushed `v*` tag publishes a release. The version in a report is `git describe` when the report is *written*, so the tag must exist until the last set is scored.
+2. **Measure each set**, with the lab built from that commit. Run `bench reuse-check` on its kept bundles ([Reusing captures](#reusing-captures)) and keep its output with the release's notes.
+   - It passes: `bench score` the kept bundles. Labels carry over with them.
+   - It fails: capture again (`bench run --set bench/sets/<set> --runs 2 --out <tmp>`, or the two mutation sessions), then score. Only new causes need labels.
+3. **Check each `report.json`:** `omnisnap.version` is the tag, `omnisnap.dirty` is `false`, and no `capture` entry is `dirty`.
+4. **Commit** each `report.json` and `report.md` under `bench/results/<date>-<version>-<set>/`, with the README's rows and the reports they cite.
+5. **Delete the local tag**, and go on with the [release](Release-Process#2-measure-the-release).
+
+A patch release may skip all of this. The site then shows the earlier release's results and names that release.
 
 ## Reusing captures
 
@@ -127,6 +156,8 @@ Capturing is the long part of a measurement: a mutation run of 300 sites takes a
 ## The scheduled run
 
 [`bench.yml`](https://github.com/GerMP21/Omnisnap/blob/main/.github/workflows/bench.yml) runs the planted-engines set weekly and on demand, never on pull requests: on Linux with Chrome, Firefox and WebKitGTK under a private Weston display, and on macOS with Chrome, Firefox and Safari. Each job checks that the pages are current, runs `bench run --runs 2` and uploads `report.json` and `report.md`. There are no golden captures for this set: the 31-page gate stays the gate for the comparison.
+
+GitHub offers a manual run only for a workflow that is on the default branch, so its first run waits until `bench.yml` is on `main`.
 
 Its last step is `bench check` ([`check.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/check.go)), which prints the Report-tier recall of every engine pair and the false alarms per page on the controls and expected differences, and fails when one is past a threshold: `--min-recall` for each pair, `--max-false-alarms` for the controls. An empty threshold is not checked. Both stay empty until the owner picks them from measured reports; the values then go in the workflow's `THRESHOLD_*` lines, so the scheduled runs use them too, and `workflow_dispatch` inputs can override them for one run.
 
