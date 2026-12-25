@@ -79,11 +79,11 @@ A set whose answers come from outside the project needs three things: its pages 
 | X-Diag (2018) | Known only through XBIDetective's citation (Xu et al.). Neither the paper's text nor any data was found in open sources | – | – | – | **Not used:** nothing to obtain |
 | XBIDetective (ICSE 2026) | [Artefact](https://doi.org/10.6084/m9.figshare.30223654): 1,052 Mozilla reports, all about Firefox, with an impact each: 93 visual, 539 not broken, 270 with none | None stated | Live sites only | engine, no element | **Not used:** no licence. Its reports come from the next two sources |
 | WebCompat reports | [`webcompat/web-bugs`](https://github.com/webcompat/web-bugs). 100 open, diagnosed layout reports for desktop Firefox | MPL-2.0 on the repository | Live sites, not tried | engine, no element | **Superseded:** few new layout reports since 2024; Mozilla tracks site reports in Bugzilla |
-| Mozilla Bugzilla, "Web Compatibility: Site Reports" | 689 open reports confirmed as a Firefox platform bug, each with platforms, impact and the engine bug behind it. 52 are desktop, visual, and caused by a layout, CSS or painting bug (44 engine bugs, 51 sites) | None stated for the report text, so only facts would be kept: bug number, address, engine, impact | 41 of the 52 addresses answered 200 to a plain request; none was opened in a browser | engine, and the engine bug; no element | **Can be used**, by reference and scored at page level |
+| Mozilla Bugzilla, "Web Compatibility: Site Reports" | 689 open reports confirmed as a Firefox platform bug, each with platforms, impact and the engine bug behind it. 52 are desktop, visual, and caused by a layout, CSS or painting bug (44 engine bugs, 51 sites) | None stated for the report text, so only facts would be kept: bug number, address, engine, impact | 41 of the 52 addresses answered 200 to a plain request; none was opened in a browser | engine, and the engine bug; no element | **Not used:** it could be, by reference and at page level, but the owner decided against it on 2026-12-24 |
 
-What a Bugzilla set could and could not say:
+So Web Platform Tests are the only outside source planned. What a Bugzilla set could and could not have said:
 
-- It would measure recall on bugs that Mozilla confirmed on real sites, in Firefox only. No equivalent public list was looked for in WebKit or Chromium.
+- It would have measured recall on bugs that Mozilla confirmed on real sites, in Firefox only. No equivalent public list was looked for in WebKit or Chromium.
 - The sites are live, so a case expires when its site or Firefox changes. Each case needs its bug still open and the difference seen on the day.
 - At most 52 cases give a wide interval (about ±13 points), and some reports need a login or a specific window size.
 

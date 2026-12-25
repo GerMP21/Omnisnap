@@ -11,7 +11,8 @@
 
   Verify: each source has an entry in `docs/internals/Benchmarks.md` with a verdict, and this task's line names the sources that passed.
   Done 2026-12-24: none of the five as listed. A sixth source passed, by reference and at page level: Mozilla Bugzilla's "Web Compatibility: Site Reports", where WebCompat's reports are tracked now (52 usable reports, Firefox only). The entries are in `docs/internals/Benchmarks.md`, "Outside sources checked". Rendering was judged from what could be obtained and from plain requests, not in a browser, because the recapture was running.
-- [ ] 1.2 For each source that passed, ask the owner whether to build its set in this change or in a follow-up, and record the answer in this task's line. Verify: the answer is recorded. If it is "in this change", add a numbered group for that set before group 5, with its own tests.
+- [x] 1.2 For each source that passed, ask the owner whether to build its set in this change or in a follow-up, and record the answer in this task's line. Verify: the answer is recorded. If it is "in this change", add a numbered group for that set before group 5, with its own tests.
+  Done 2026-12-24: the owner decided not to build the Bugzilla set, neither here nor in a follow-up. No group is added.
 
 ## 2. Choosing WPT candidates
 
