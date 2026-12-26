@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.svg" alt="Omnisnap logo" width="160">
+  <img src="docs/banner.webp" alt="Omnisnap: see what renders differently in every browser engine" width="100%">
 </p>
 
 # Omnisnap
