@@ -101,6 +101,18 @@
       }
     },
     {
+      "id": "t-auvik.com",
+      "page": "https://www.auvik.com/",
+      "kind": "clean",
+      "split": "development",
+      "provenance": {
+        "source": "labelled",
+        "origin": "external",
+        "ref": "bench/sets/mutation/sites.json#t-auvik.com",
+        "licence": "third-party page, captured and not redistributed"
+      }
+    },
+    {
       "id": "t-elmundo.es",
       "page": "https://www.elmundo.es/",
       "kind": "clean",
@@ -209,6 +221,18 @@
       }
     },
     {
+      "id": "t-richaudience.com",
+      "page": "https://richaudience.com/en/",
+      "kind": "clean",
+      "split": "development",
+      "provenance": {
+        "source": "labelled",
+        "origin": "external",
+        "ref": "bench/sets/mutation/sites.json#t-richaudience.com",
+        "licence": "third-party page, captured and not redistributed"
+      }
+    },
+    {
       "id": "t-theconversation.com",
       "page": "https://theconversation.com/global",
       "kind": "clean",
@@ -265,6 +289,18 @@
         "source": "labelled",
         "origin": "external",
         "ref": "bench/sets/mutation/sites.json#t-ilfattoquotidiano.it",
+        "licence": "third-party page, captured and not redistributed"
+      }
+    },
+    {
+      "id": "t-cdiscount.com",
+      "page": "https://www.cdiscount.com/",
+      "kind": "clean",
+      "split": "held-out",
+      "provenance": {
+        "source": "labelled",
+        "origin": "external",
+        "ref": "bench/sets/mutation/sites.json#t-cdiscount.com",
         "licence": "third-party page, captured and not redistributed"
       }
     },
@@ -337,18 +373,6 @@
         "source": "labelled",
         "origin": "external",
         "ref": "bench/sets/mutation/sites.json#t-medallia.com",
-        "licence": "third-party page, captured and not redistributed"
-      }
-    },
-    {
-      "id": "t-crossthegame.com",
-      "page": "https://crossthegame.com/",
-      "kind": "clean",
-      "split": "development",
-      "provenance": {
-        "source": "labelled",
-        "origin": "external",
-        "ref": "bench/sets/mutation/sites.json#t-crossthegame.com",
         "licence": "third-party page, captured and not redistributed"
       }
     },
@@ -449,18 +473,6 @@
       }
     },
     {
-      "id": "t-tiktokio.com",
-      "page": "https://tiktokio.com/",
-      "kind": "clean",
-      "split": "held-out",
-      "provenance": {
-        "source": "labelled",
-        "origin": "external",
-        "ref": "bench/sets/mutation/sites.json#t-tiktokio.com",
-        "licence": "third-party page, captured and not redistributed"
-      }
-    },
-    {
       "id": "t-nikomu.com",
       "page": "https://nikomu.com/",
       "kind": "clean",
@@ -529,6 +541,18 @@
         "source": "labelled",
         "origin": "external",
         "ref": "bench/sets/mutation/sites.json#t-allnewyonoapps.com",
+        "licence": "third-party page, captured and not redistributed"
+      }
+    },
+    {
+      "id": "t-kolkataff.tv",
+      "page": "https://kolkataff.tv/",
+      "kind": "clean",
+      "split": "held-out",
+      "provenance": {
+        "source": "labelled",
+        "origin": "external",
+        "ref": "bench/sets/mutation/sites.json#t-kolkataff.tv",
         "licence": "third-party page, captured and not redistributed"
       }
     },
@@ -761,18 +785,6 @@
       }
     },
     {
-      "id": "t-orcid.org",
-      "page": "https://orcid.org/",
-      "kind": "clean",
-      "split": "held-out",
-      "provenance": {
-        "source": "labelled",
-        "origin": "external",
-        "ref": "bench/sets/mutation/sites.json#t-orcid.org",
-        "licence": "third-party page, captured and not redistributed"
-      }
-    },
-    {
       "id": "t-kasserver.com",
       "page": "https://kasserver.com/",
       "kind": "clean",
@@ -817,6 +829,18 @@
         "source": "labelled",
         "origin": "external",
         "ref": "bench/sets/mutation/sites.json#t-us.com",
+        "licence": "third-party page, captured and not redistributed"
+      }
+    },
+    {
+      "id": "t-mapbox.com",
+      "page": "https://www.mapbox.com/",
+      "kind": "clean",
+      "split": "development",
+      "provenance": {
+        "source": "labelled",
+        "origin": "external",
+        "ref": "bench/sets/mutation/sites.json#t-mapbox.com",
         "licence": "third-party page, captured and not redistributed"
       }
     },
@@ -929,18 +953,6 @@
       }
     },
     {
-      "id": "t-excite.co.jp",
-      "page": "https://www.excite.co.jp:443/",
-      "kind": "clean",
-      "split": "development",
-      "provenance": {
-        "source": "labelled",
-        "origin": "external",
-        "ref": "bench/sets/mutation/sites.json#t-excite.co.jp",
-        "licence": "third-party page, captured and not redistributed"
-      }
-    },
-    {
       "id": "t-ex.co",
       "page": "https://ex.co/",
       "kind": "clean",
@@ -973,6 +985,18 @@
         "source": "labelled",
         "origin": "external",
         "ref": "bench/sets/mutation/sites.json#t-iubenda.com",
+        "licence": "third-party page, captured and not redistributed"
+      }
+    },
+    {
+      "id": "t-ladepeche.fr",
+      "page": "https://www.ladepeche.fr/",
+      "kind": "clean",
+      "split": "development",
+      "provenance": {
+        "source": "labelled",
+        "origin": "external",
+        "ref": "bench/sets/mutation/sites.json#t-ladepeche.fr",
         "licence": "third-party page, captured and not redistributed"
       }
     },
@@ -1481,6 +1505,18 @@
       }
     },
     {
+      "id": "t-techtarget.com",
+      "page": "https://www.techtarget.com/",
+      "kind": "clean",
+      "split": "development",
+      "provenance": {
+        "source": "labelled",
+        "origin": "external",
+        "ref": "bench/sets/mutation/sites.json#t-techtarget.com",
+        "licence": "third-party page, captured and not redistributed"
+      }
+    },
+    {
       "id": "t-meteored.com.ar",
       "page": "https://www.meteored.com.ar/",
       "kind": "clean",
@@ -1601,6 +1637,18 @@
       }
     },
     {
+      "id": "t-didiglobal.com",
+      "page": "https://didiglobal.com/",
+      "kind": "clean",
+      "split": "held-out",
+      "provenance": {
+        "source": "labelled",
+        "origin": "external",
+        "ref": "bench/sets/mutation/sites.json#t-didiglobal.com",
+        "licence": "third-party page, captured and not redistributed"
+      }
+    },
+    {
       "id": "t-roche.com",
       "page": "https://www.roche.com/",
       "kind": "clean",
@@ -1621,18 +1669,6 @@
         "source": "labelled",
         "origin": "external",
         "ref": "bench/sets/mutation/sites.json#t-wpengine.com",
-        "licence": "third-party page, captured and not redistributed"
-      }
-    },
-    {
-      "id": "t-matterport.com",
-      "page": "https://matterport.com/",
-      "kind": "clean",
-      "split": "held-out",
-      "provenance": {
-        "source": "labelled",
-        "origin": "external",
-        "ref": "bench/sets/mutation/sites.json#t-matterport.com",
         "licence": "third-party page, captured and not redistributed"
       }
     },
@@ -1681,18 +1717,6 @@
         "source": "labelled",
         "origin": "external",
         "ref": "bench/sets/mutation/sites.json#t-eskimi.com",
-        "licence": "third-party page, captured and not redistributed"
-      }
-    },
-    {
-      "id": "t-abcnews.com",
-      "page": "https://abcnews.com/",
-      "kind": "clean",
-      "split": "held-out",
-      "provenance": {
-        "source": "labelled",
-        "origin": "external",
-        "ref": "bench/sets/mutation/sites.json#t-abcnews.com",
         "licence": "third-party page, captured and not redistributed"
       }
     },
@@ -1825,6 +1849,18 @@
         "source": "labelled",
         "origin": "external",
         "ref": "bench/sets/mutation/sites.json#t-samba.tv",
+        "licence": "third-party page, captured and not redistributed"
+      }
+    },
+    {
+      "id": "t-polymarket.com",
+      "page": "https://polymarket.com/",
+      "kind": "clean",
+      "split": "held-out",
+      "provenance": {
+        "source": "labelled",
+        "origin": "external",
+        "ref": "bench/sets/mutation/sites.json#t-polymarket.com",
         "licence": "third-party page, captured and not redistributed"
       }
     },
@@ -1993,6 +2029,18 @@
         "source": "labelled",
         "origin": "external",
         "ref": "bench/sets/mutation/sites.json#t-cnil.fr",
+        "licence": "third-party page, captured and not redistributed"
+      }
+    },
+    {
+      "id": "t-case-battle.moe",
+      "page": "https://case-battle.cl/",
+      "kind": "clean",
+      "split": "held-out",
+      "provenance": {
+        "source": "labelled",
+        "origin": "external",
+        "ref": "bench/sets/mutation/sites.json#t-case-battle.moe",
         "licence": "third-party page, captured and not redistributed"
       }
     },
@@ -2213,6 +2261,18 @@
       }
     },
     {
+      "id": "t-nexx360.io",
+      "page": "https://nexx360.io/",
+      "kind": "clean",
+      "split": "development",
+      "provenance": {
+        "source": "labelled",
+        "origin": "external",
+        "ref": "bench/sets/mutation/sites.json#t-nexx360.io",
+        "licence": "third-party page, captured and not redistributed"
+      }
+    },
+    {
       "id": "t-aboutcookies.org",
       "page": "https://www.aboutcookies.org/",
       "kind": "clean",
@@ -2269,6 +2329,18 @@
         "source": "labelled",
         "origin": "external",
         "ref": "bench/sets/mutation/sites.json#t-cctv.com",
+        "licence": "third-party page, captured and not redistributed"
+      }
+    },
+    {
+      "id": "t-lastpass.com",
+      "page": "https://www.lastpass.com/",
+      "kind": "clean",
+      "split": "development",
+      "provenance": {
+        "source": "labelled",
+        "origin": "external",
+        "ref": "bench/sets/mutation/sites.json#t-lastpass.com",
         "licence": "third-party page, captured and not redistributed"
       }
     },
@@ -2405,6 +2477,18 @@
       }
     },
     {
+      "id": "t-laravel.com",
+      "page": "https://laravel.com/",
+      "kind": "clean",
+      "split": "development",
+      "provenance": {
+        "source": "labelled",
+        "origin": "external",
+        "ref": "bench/sets/mutation/sites.json#t-laravel.com",
+        "licence": "third-party page, captured and not redistributed"
+      }
+    },
+    {
       "id": "t-arizona.edu",
       "page": "https://www.arizona.edu/",
       "kind": "clean",
@@ -2513,6 +2597,18 @@
       }
     },
     {
+      "id": "t-doubao.com",
+      "page": "https://www.doubao.com/chat/",
+      "kind": "clean",
+      "split": "development",
+      "provenance": {
+        "source": "labelled",
+        "origin": "external",
+        "ref": "bench/sets/mutation/sites.json#t-doubao.com",
+        "licence": "third-party page, captured and not redistributed"
+      }
+    },
+    {
       "id": "t-zalo.me",
       "page": "https://zalo.me/vi/",
       "kind": "clean",
@@ -2545,18 +2641,6 @@
         "source": "labelled",
         "origin": "external",
         "ref": "bench/sets/mutation/sites.json#t-heise.de",
-        "licence": "third-party page, captured and not redistributed"
-      }
-    },
-    {
-      "id": "t-ifeng.com",
-      "page": "https://www.ifeng.com/",
-      "kind": "clean",
-      "split": "held-out",
-      "provenance": {
-        "source": "labelled",
-        "origin": "external",
-        "ref": "bench/sets/mutation/sites.json#t-ifeng.com",
         "licence": "third-party page, captured and not redistributed"
       }
     },
@@ -2605,6 +2689,18 @@
         "source": "labelled",
         "origin": "external",
         "ref": "bench/sets/mutation/sites.json#t-bigcartel.com",
+        "licence": "third-party page, captured and not redistributed"
+      }
+    },
+    {
+      "id": "t-canonical.com",
+      "page": "https://canonical.com/",
+      "kind": "clean",
+      "split": "development",
+      "provenance": {
+        "source": "labelled",
+        "origin": "external",
+        "ref": "bench/sets/mutation/sites.json#t-canonical.com",
         "licence": "third-party page, captured and not redistributed"
       }
     },
@@ -2689,6 +2785,18 @@
         "source": "labelled",
         "origin": "external",
         "ref": "bench/sets/mutation/sites.json#t-instacart.com",
+        "licence": "third-party page, captured and not redistributed"
+      }
+    },
+    {
+      "id": "t-geocomply.com",
+      "page": "https://www.geocomply.com//",
+      "kind": "clean",
+      "split": "held-out",
+      "provenance": {
+        "source": "labelled",
+        "origin": "external",
+        "ref": "bench/sets/mutation/sites.json#t-geocomply.com",
         "licence": "third-party page, captured and not redistributed"
       }
     },

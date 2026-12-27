@@ -3,7 +3,7 @@
 ## 1. Network changes
 
 - [x] 1.1 Load the page again on `ERR_NETWORK_CHANGED`, with unit tests (`TestPageIsLoadedAgainWhenTheNetworkChanges`)
-- [ ] 1.2 Check it with a real Chrome
+- [x] 1.2 Check it with a real Chrome. **Done 2026-12-27:** Chrome in an isolated network namespace whose interface gains an address while a connection is being opened. When the image's connection is cut, v0.3.0 keeps a capture without the image and this build loads the page again and has it. When the page's own connection is cut, v0.3.0 fails the capture and this build completes it. When every load is cut, the capture is kept after the third load with its failed request recorded
 
 ## 2. Browser connection
 

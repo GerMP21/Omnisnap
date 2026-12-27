@@ -40,7 +40,8 @@
 
 - [x] 4.1 Build `bench/sets/real-sites/set.json` from the held-out list (design decision 6), using `benchmark-mutation-recall`'s run-1 clean captures when present, otherwise a clean crawl in Chrome, Firefox and WebKitGTK. Verify: the set lists 150 or more sites, all absent from `assets/model/training-sites.txt`, and the halves' sizes are recorded in this task's line.
   Done 2026-12-22: 232 sites from run 1's clean captures, 110 in the development half and 122 in the held-out half; none is in the training list.
-- [ ] 4.2 Draw the sample, export the packets, and have the model label them following the prompt. Record the model id, the date, the seed, and each stratum's sample and population sizes in this task's line. Verify: `label import` accepts every line, and every exported cause has a model label.
+- [x] 4.2 Draw the sample, export the packets, and have the model label them following the prompt. Record the model id, the date, the seed, and each stratum's sample and population sizes in this task's line. Verify: `label import` accepts every line, and every exported cause has a model label.
+  Done 2026-12-27: seed `real-sites-1`, model `claude-opus-5-6`, from run 1 of the recapture (241 sites). Sample and population: firefox held-out report 240 of 670; firefox development report 60 of 483; firefox held-out info 100 of 1084; webkitgtk held-out report 240 of 1316; webkitgtk development report 60 of 502; webkitgtk held-out info 100 of 1263. All 800 lines were accepted. A separate agent labelled them from the packets alone and reported nothing about the cases, so the session that works on triage has not seen the held-out half.
 - [ ] 4.3 The owner's blind pass (`label review --blind`), then the full review, development half first. Verify: every sampled cause has a final label, and the blind sample has 10% of them (at least 60). Record the hours spent in this task's line.
 
 ## 5. The report

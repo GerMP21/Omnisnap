@@ -1,5 +1,7 @@
 # Tasks
 
+On hold since 2026-12-27: the owner left this change out of the next release. Groups 2 to 5 have not been started, and `publish-benchmarks-on-website` does not wait for them.
+
 ## 1. Spike: published datasets
 
 - [x] 1.1 Check each source and record what it contains, where it is, its licence, whether its pages render today, whether its answers name an engine and an element, and a verdict (design decision 5):

@@ -2,9 +2,11 @@
 
 ## 1. Before starting
 
-- [ ] 1.1 Check the prerequisites: the five benchmark changes (`add-benchmark-harness`, `expand-planted-suite`, `benchmark-mutation-recall`, `add-reference-benchmarks`, `measure-real-site-precision`) are done, each with its report committed, and `reuse-benchmark-captures` and `redesign-website` are archived. Verify: each benchmark change is archived under `openspec/changes/archive/` or shown by `openspec list --json` with every task done (`add-benchmark-harness` was archived on 2026-12-19), `reuse-benchmark-captures` is archived, and `openspec/specs/website/spec.md` holds the redesign's requirements (themes, no JavaScript dependency, nothing from third parties).
+- [ ] 1.1 Check the prerequisites: four benchmark changes (`add-benchmark-harness`, `expand-planted-suite`, `benchmark-mutation-recall`, `measure-real-site-precision`) are done, each with its report committed, and `reuse-benchmark-captures` and `redesign-website` are archived. Verify: each benchmark change is archived under `openspec/changes/archive/` or shown by `openspec list --json` with every task done (`add-benchmark-harness` was archived on 2026-12-19), `reuse-benchmark-captures` is archived, and `openspec/specs/website/spec.md` holds the redesign's requirements (themes, no JavaScript dependency, nothing from third parties).
 
   Open on 2026-12-24: tasks 2 to 5 were built before the prerequisites, at the owner's request, while the captures were running. The page shows "not measured yet" for every set until a release has reports. It is finished when the remaining sets have theirs.
+
+  2026-12-27: the owner left `add-reference-benchmarks` (Web Platform Tests) out of the next release, so it is no longer a prerequisite. Its section stays on the page and reads "not measured yet" until its set exists.
 
 ## 2. Reading the reports
 

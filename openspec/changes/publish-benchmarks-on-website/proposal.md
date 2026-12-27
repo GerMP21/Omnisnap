@@ -8,7 +8,7 @@ Once the five benchmark changes are done, there will be a lot to explain:
 
 - recall on planted bugs in every engine family, with a held-out half (`add-benchmark-harness`, `expand-planted-suite`);
 - recall on bugs injected into held-out real sites, per engine and per operator (`benchmark-mutation-recall`);
-- recall and false alarms on confirmed Web Platform Tests and any published dataset that passes its licence check (`add-reference-benchmarks`);
+- recall and false alarms on confirmed Web Platform Tests and any published dataset that passes its licence check (`add-reference-benchmarks`, left for after the next release by the owner on 2026-12-27);
 - precision on labelled real-site causes, with a blind agreement figure (`measure-real-site-precision`).
 
 A table row cannot say how each answer is known, what a set does not measure, or where Omnisnap is weak. The website should explain all of it, with every number traceable to a committed report and never typed by hand.
@@ -53,7 +53,7 @@ Capturing again at every release would cost about two days of machine time for t
 - **Captures are reused when the capture side is unchanged.** The process scores kept bundles again when `omnisnap-lab bench reuse-check` passes on them, and the page names the build that captured them when it is not the scoring release. The capture builds, the check and stamping come from `reuse-benchmark-captures`; labels carry over in `measure-real-site-precision`.
 - **The build checks the numbers.** A report that cannot be read, has an unknown format, or was measured from a modified tree stops the build, and so the deploy. Tests build the page from fixture reports.
 - **No third-party content.** No screenshots or crops of third-party sites appear, matching the benchmarks, which commit none. The real-site lists are linked, not reproduced.
-- **Timing.** The change is applied after the five benchmark changes have committed their reports. The first deploy of the page is the release that follows the owner's analysis and fixes, measured with the process above.
+- **Timing.** The page's first deploy needs the reports of the four benchmark changes under "Depends on". The Web Platform Tests set is not one of them. The first deploy of the page is the release that follows the owner's analysis and fixes, measured with the process above.
 
 ## Capabilities
 
@@ -83,6 +83,6 @@ None.
     - `Benchmarks.md` ("Publishing numbers": the release tag, the reuse check in the process, and the site reading the same reports as the README);
     - `Release-Process.md`: the benchmark run before a release, with the reuse check.
 - **Depends on:**
-  - the benchmark changes, each with its report committed: `add-benchmark-harness`, `expand-planted-suite`, `benchmark-mutation-recall`, `add-reference-benchmarks` and `measure-real-site-precision`;
+  - the benchmark changes, each with its report committed: `add-benchmark-harness`, `expand-planted-suite`, `benchmark-mutation-recall` and `measure-real-site-precision`. `add-reference-benchmarks` was one of them until 2026-12-27, when the owner left it out of the next release;
   - `reuse-benchmark-captures`, archived first: the capture builds, the report's `capture` field and `bench reuse-check`;
   - `redesign-website` archived first, so that this delta applies to the redesigned site's spec.
