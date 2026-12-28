@@ -104,19 +104,22 @@ type LabelGroup struct {
 type CauseLabel struct {
 	// ID is the cause's identity in the captures (causeID): it does not
 	// change when a later build scores the same captures.
-	ID       string      `json:"id"`
-	Case     string      `json:"case"`
-	URL      string      `json:"url"`
-	Captured string      `json:"captured,omitempty"` // the capture's day
-	Engine   string      `json:"engine"`
-	Baseline string      `json:"baseline"`
-	Finding  string      `json:"finding"` // the finding id in the scoring that drew it
-	Side     string      `json:"side"`
-	Node     *int        `json:"nodeId,omitempty"`
-	Kinds    []string    `json:"kinds"`
-	Selector string      `json:"selector"`
-	Split    string      `json:"split"`
-	Tier     schema.Tier `json:"tier"`
+	ID       string   `json:"id"`
+	Case     string   `json:"case"`
+	URL      string   `json:"url"`
+	Captured string   `json:"captured,omitempty"` // the capture's day
+	Engine   string   `json:"engine"`
+	Baseline string   `json:"baseline"`
+	Finding  string   `json:"finding"` // the finding id in the scoring that drew it
+	Side     string   `json:"side"`
+	Node     *int     `json:"nodeId,omitempty"`
+	Kinds    []string `json:"kinds"`
+	Selector string   `json:"selector"`
+	// Runs are the captures the crops came from. Labels made before they were
+	// recorded have none: their crops always came from run a.
+	Runs  *LabelRuns  `json:"runs,omitempty"`
+	Split string      `json:"split"`
+	Tier  schema.Tier `json:"tier"`
 	// Sampled is false for a cause that is gone or left the sample: its
 	// label is kept and not counted.
 	Sampled bool `json:"sampled"`
@@ -143,6 +146,32 @@ type OwnerLabel struct {
 	Date  string `json:"date"`
 }
 
+// LabelRuns names the capture of each side, "a" or "b". Empty is "a".
+type LabelRuns struct {
+	Baseline string `json:"baseline"`
+	Engine   string `json:"engine"`
+}
+
+func (r LabelRuns) named() LabelRuns {
+	if r.Baseline == "" {
+		r.Baseline = "a"
+	}
+	if r.Engine == "" {
+		r.Engine = "a"
+	}
+	return r
+}
+
+// shows reports that the crops the label was made from show the captures this
+// scoring compares (use-compared-run-evidence, design decision 4).
+func (l CauseLabel) shows(c SetCause) bool {
+	var made LabelRuns
+	if l.Runs != nil {
+		made = *l.Runs
+	}
+	return made.named() == c.Runs.named()
+}
+
 // done reports a cause with both labels.
 func (l CauseLabel) done() bool { return l.Model != nil && l.Owner != nil }
 
@@ -151,6 +180,7 @@ type SetCause struct {
 	Case     Case
 	Engine   string
 	Baseline string
+	Runs     LabelRuns
 	Cause    pipeline.FindingsCause
 }
 
@@ -233,7 +263,9 @@ const blindMin = 60
 
 // Update draws the sample again from causes and brings the file up to date
 // (design decision 8): a cause already in the file keeps its labels, a new one
-// is added without any, and one no longer drawn is kept and not counted. The
+// is added without any, and one no longer drawn is kept and not counted. A
+// label whose crops came from other captures than the ones now compared is
+// removed, and the cause is labelled again. The
 // blind sample is chosen once. It returns the causes that still need a label.
 func (f *LabelsFile) Update(causes []SetCause) ([]SetCause, error) {
 	sample, groups, err := drawSample(causes, f.Seed, f.Sizes)
@@ -257,6 +289,11 @@ func (f *LabelsFile) Update(causes []SetCause) ([]SetCause, error) {
 			f.Labels = append(f.Labels, CauseLabel{ID: d.id, Round: f.Round})
 		}
 		l := &f.Labels[i]
+		if !l.shows(d.SetCause) {
+			l.Model, l.OwnerBlind, l.Owner = nil, nil, nil
+		}
+		runs := d.Runs.named()
+		l.Runs = &runs
 		l.Case, l.URL, l.Engine, l.Baseline = d.Case.ID, d.Case.Page, d.Engine, d.Baseline
 		l.Finding, l.Side, l.Node, l.Kinds, l.Selector = d.Cause.ID, d.Cause.Side, d.Cause.Node, d.Cause.Kinds, d.Cause.Selector
 		l.Split, l.Tier, l.Sampled = d.Case.Split, d.Cause.Tier, true

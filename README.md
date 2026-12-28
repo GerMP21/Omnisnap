@@ -295,6 +295,9 @@ it.
   Debian: `sudo apt-get install webkitgtk-webdriver weston fonts-liberation
   fonts-noto-mono` (the package is `webkit2gtk-driver` before Ubuntu 26.04);
   the two font packages are the parity fonts. WPE needs no display.
+- **Chrome, Chromium, Edge and Brave send their regular user agent**, not
+  `HeadlessChrome`, because some sites answer that with another page. Nothing
+  else about the automation is hidden: `navigator.webdriver` is `true`.
 - **Branded browsers run as shipped**: Brave's Shields and Edge's tracking
   prevention act as they do for your users, from a profile prepared on first
   use. Differences they cause are explained by the requests they blocked.
@@ -532,6 +535,7 @@ Source: [SPEC-dom-audit.md](specs/SPEC-dom-audit.md).
 - **Deliberate hiding:** text moved a viewport out of sight on purpose (`text-indent: 100%`, `-9999px`) is not reported as clipped.
 - **Inline images:** line-box metrics around an inline image differ between Blink and Firefox, without anything visible changing. These causes go to Info.
 - **Vertical overflow alone:** engines count the overflow of text with a tight line height differently. When nothing else changes and nothing is clipped, the cause goes to Info.
+- **Content that is not layout:** when an element shows different text in each browser, is hidden in both, or its picture had only moved with the rest of the page, the cause goes to Info and its title says so. Missing, clipped or truncated content always stays in Report.
 - **Branded browsers:** a difference caused by a blocked request is linked to the block (`blockedBy`).
 
 **Consequences:**

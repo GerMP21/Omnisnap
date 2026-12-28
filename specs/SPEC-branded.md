@@ -40,6 +40,10 @@ Not the default. With `--neutral` (or a job file's `"neutral": true`; the flag w
 - **Never a machine-wide policy** (Windows registry, `/etc/opt/edge/policies`, `/etc/brave/policies`, macOS managed plists) and never the user's own profile: the settings live only in the run's temporary profile.
 - **The record.** Each engine's `profile` in `host.json` and `summary.json` is how it was launched: `neutral` for a Blink browser, `fresh` for Gecko and WebKit, whose launch neutral mode does not change.
 
+### User agent
+
+A branded Blink browser identifies itself as it does with a window: its own user agent without the word `Headless`, and its own client hints (`SPEC-drivers.md`, backlog B56).
+
 ## Commands
 
 ```

@@ -3,17 +3,23 @@
 package viewer
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"image"
+	"image/color"
+	"image/draw"
 	"image/png"
+	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/GerMP21/Omnisnap/internal/discovery"
+	"github.com/GerMP21/Omnisnap/internal/drivers"
 	"github.com/GerMP21/Omnisnap/internal/drivers/cdp"
 	"github.com/GerMP21/Omnisnap/internal/process"
 	"github.com/GerMP21/Omnisnap/internal/schema"
@@ -338,6 +344,109 @@ func TestCauseClickScrollsPanes(t *testing.T) {
 		if bb.Right <= bb.Left || bb.Bottom <= bb.Top {
 			t.Errorf("active box has no area (were the bounds decoded?): %+v", bb)
 		}
+	}
+}
+
+// Backlog B55: when the engine's second run was compared, its pane shows that
+// run's picture, and the box surrounds the element there. The first run's
+// picture has the element 88 px higher.
+func TestBoxesSitOnTheSecondRunsPicture(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	found, _ := discovery.Find(ctx, discovery.Options{})
+	i := slices.IndexFunc(found, func(b discovery.Browser) bool { return b.Family == schema.FamilyBlink })
+	if i < 0 {
+		t.Skip("no Blink browser installed")
+	}
+	dir := t.TempDir()
+	s := fixture(t)
+	s.Results = s.Results[:1]
+	box := [4]float64{100, 188, 400, 200}
+	r := &s.Results[0]
+	r.Causes = r.Causes[:1]
+	r.Causes[0].Boxes = schema.Boxes{Baseline: &box, Engine: &box}
+	r.Shots = &schema.Shots{Baseline: schema.ShotRef{Src: "example/chrome-a.png", W: 1280, H: 700},
+		Engine: schema.ShotRef{Src: "example/firefox-b.png", W: 1280, H: 700}}
+	blue := color.RGBA{B: 255, A: 255}
+	for name, y := range map[string]int{"chrome-a": 188, "firefox-a": 100, "firefox-b": 188} {
+		img := image.NewRGBA(image.Rect(0, 0, 1280, 700))
+		draw.Draw(img, img.Bounds(), image.White, image.Point{}, draw.Src)
+		draw.Draw(img, image.Rect(100, y, 500, y+200), image.NewUniform(blue), image.Point{}, draw.Src)
+		var buf bytes.Buffer
+		if err := png.Encode(&buf, img); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Join(dir, "example"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "example", name+".png"), buf.Bytes(), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := Write(dir, s); err != nil {
+		t.Fatal(err)
+	}
+	proc, err := process.StartBlink(ctx, found[i].Executable, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = proc.Close(context.Background()) }()
+	b, err := cdp.Dial(ctx, proc.WSURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = b.Close() }()
+	sess, err := b.NewSession(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sess.SetViewport(ctx, 1280, 800, 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := sess.Navigate(ctx, "file://"+filepath.Join(dir, "report.html")); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := sess.Evaluate(ctx, `(async () => {
+    const pane = document.querySelectorAll('#r0 .pane')[1];
+    pane.scrollIntoView({ block: 'start' });
+    await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const b = pane.querySelector('.box').getBoundingClientRect();
+    return JSON.stringify({ src: pane.querySelector('img').getAttribute('src'),
+      x: b.left + scrollX, y: b.top + scrollY, w: b.width, h: b.height, scale: pane.querySelector('img').getBoundingClientRect().width / 1280 });
+  })()`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out struct {
+		Src               string
+		X, Y, W, H, Scale float64
+	}
+	if err := json.Unmarshal([]byte(raw), &out); err != nil {
+		t.Fatal(err)
+	}
+	if out.Src != "example/firefox-b.png" {
+		t.Errorf("the pane shows %q", out.Src)
+	}
+	shot, err := sess.Screenshot(ctx, drivers.Rect{X: math.Floor(out.X) - 20, Y: math.Floor(out.Y) - 20, Width: math.Ceil(out.W) + 40, Height: math.Ceil(out.H) + 40})
+	if err != nil {
+		t.Fatal(err)
+	}
+	img, err := png.Decode(bytes.NewReader(shot))
+	if err != nil {
+		t.Fatal(err)
+	}
+	isBlue := func(x, y float64) bool {
+		r, _, b, _ := img.At(int(20+x), int(20+y)).RGBA()
+		return b > 0x8000 && r < 0x8000
+	}
+	for _, in := range [][2]float64{{12, out.H / 2}, {out.W - 12, out.H / 2}, {out.W / 2, out.H - 12}} {
+		if !isBlue(in[0], in[1]) {
+			t.Errorf("inside the box at %v the picture is not the element", in)
+		}
+	}
+	if isBlue(out.W/2, out.H+12) || isBlue(-12, out.H/2) {
+		t.Error("the element goes on outside its box")
 	}
 }
 

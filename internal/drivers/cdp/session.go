@@ -16,6 +16,10 @@ import (
 // websocket, from DevToolsActivePort or /json/version).
 type Browser struct {
 	c *wsrpc.Conn
+
+	mu         sync.Mutex
+	identified bool           // override was worked out
+	override   map[string]any // what Emulation.setUserAgentOverride sends; nil: nothing
 }
 
 // Dial connects to a browser's DevTools websocket URL.
@@ -55,6 +59,10 @@ var lightTheme = map[string]any{
 
 // NewSession opens a blank page and attaches to it.
 func (b *Browser) NewSession(ctx context.Context) (*Session, error) {
+	userAgent, err := b.userAgentOverride(ctx)
+	if err != nil {
+		return nil, err
+	}
 	var target struct {
 		TargetID string `json:"targetId"`
 	}
@@ -94,6 +102,12 @@ func (b *Browser) NewSession(ctx context.Context) (*Session, error) {
 	if err := s.call(ctx, "Emulation.setEmulatedMedia", lightTheme, nil); err != nil {
 		s.stop()
 		return nil, err
+	}
+	if userAgent != nil {
+		if err := s.call(ctx, "Emulation.setUserAgentOverride", userAgent, nil); err != nil {
+			s.stop()
+			return nil, err
+		}
 	}
 	if err := s.call(ctx, "Target.setAutoAttach", autoAttach, nil); err != nil {
 		s.stop()

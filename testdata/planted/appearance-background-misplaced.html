@@ -1,0 +1,12 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>appearance: background image 10 px too low, text in place</title>
+<style>
+html,body{margin:0;font:16px/1.5 sans-serif}
+p{margin:12px 20px}
+#target{width:240px;height:120px;margin:20px;background-repeat:no-repeat;background-size:240px 100px;background-position:0 0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='100'%3E%3Crect width='240' height='100' fill='%233366cc'/%3E%3Crect x='20' y='20' width='80' height='12' fill='%23ffffff'/%3E%3Crect x='20' y='44' width='140' height='8' fill='%23f5c518'/%3E%3Ccircle cx='200' cy='64' r='20' fill='%23222222'/%3E%3C/svg%3E")}
+@supports (-moz-appearance: none) { #target{background-position:0 10px} }
+</style></head>
+<body><p>Opening hours of the library</p><p>Monday to Friday from nine to six</p><p>Saturday from ten to two</p>
+<div id="target" role="img" aria-label="map"></div>
+<p>The reading room is on the first floor</p><p>Ask at the desk for a card</p><p>Closed on public holidays</p></body></html>

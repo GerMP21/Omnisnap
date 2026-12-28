@@ -171,7 +171,7 @@ func setCauses(outcomes []CaseOutcome) ([]SetCause, map[[2]string]int) {
 		for _, p := range o.Pairs {
 			pages[[2]string{p.Engine, o.Case.Split}]++
 			for _, c := range p.Causes {
-				causes = append(causes, SetCause{Case: o.Case, Engine: p.Engine, Baseline: o.Baseline, Cause: c})
+				causes = append(causes, SetCause{Case: o.Case, Engine: p.Engine, Baseline: o.Baseline, Runs: p.Runs, Cause: c})
 			}
 		}
 	}
@@ -213,7 +213,7 @@ func (f *LabelsFile) Precision(outcomes []CaseOutcome) (*LabelledPrecision, erro
 		g.MostPerSite = max(g.MostPerSite, perSite[i][d.Case.ID])
 		g.Sites = len(perSite[i])
 		l := byID[d.id]
-		if !l.done() {
+		if !l.done() || !l.shows(d.SetCause) {
 			r.Unlabelled = append(r.Unlabelled, d.id+" "+d.Cause.ID)
 			continue
 		}

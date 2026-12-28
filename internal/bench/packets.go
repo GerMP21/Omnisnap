@@ -24,17 +24,19 @@ import (
 // tier, the score or another label, which would tell the labeller what
 // Omnisnap already thinks.
 type Packet struct {
-	ID           string   `json:"id"`
-	Finding      string   `json:"finding"`
-	URL          string   `json:"url"`
-	Baseline     string   `json:"baseline"`
-	Engine       string   `json:"engine"`
-	Selector     string   `json:"selector"`
-	Kinds        []string `json:"kinds"`
-	Title        string   `json:"title"`
-	Explanation  string   `json:"explanation,omitempty"`
-	BaselineCrop string   `json:"baselineCrop"`
-	EngineCrop   string   `json:"engineCrop"`
+	ID       string `json:"id"`
+	Finding  string `json:"finding"`
+	URL      string `json:"url"`
+	Baseline string `json:"baseline"`
+	Engine   string `json:"engine"`
+	// Runs are the captures the crops were cut from.
+	Runs         LabelRuns `json:"runs"`
+	Selector     string    `json:"selector"`
+	Kinds        []string  `json:"kinds"`
+	Title        string    `json:"title"`
+	Explanation  string    `json:"explanation,omitempty"`
+	BaselineCrop string    `json:"baselineCrop"`
+	EngineCrop   string    `json:"engineCrop"`
 	// Boxes and Delta are the element's geometry in document px; a box is
 	// null where the element does not exist.
 	Boxes schema.Boxes `json:"boxes"`
@@ -179,7 +181,7 @@ type cropSource struct {
 func (s *cropSource) load(c SetCause) (image.Image, image.Image) {
 	if key := c.Case.ID + "\x00" + c.Engine; key != s.key {
 		dir := filepath.Join(s.run, c.Case.ID)
-		s.key, s.baseline, s.engine = key, ReadImage(dir, c.Baseline, "a"), ReadImage(dir, c.Engine, "a")
+		s.key, s.baseline, s.engine = key, ReadImage(dir, c.Baseline, c.Runs.named().Baseline), ReadImage(dir, c.Engine, c.Runs.named().Engine)
 	}
 	return s.baseline, s.engine
 }
@@ -187,7 +189,7 @@ func (s *cropSource) load(c SetCause) (image.Image, image.Image) {
 func writePacket(dir string, c SetCause, prompt string, src *cropSource) (Packet, error) {
 	id := causeID(c)
 	x := c.Cause
-	p := Packet{ID: id, Finding: x.ID, URL: c.Case.Page, Baseline: c.Baseline, Engine: c.Engine,
+	p := Packet{ID: id, Finding: x.ID, URL: c.Case.Page, Baseline: c.Baseline, Engine: c.Engine, Runs: c.Runs.named(),
 		Selector: x.Selector, Kinds: x.Kinds, Title: x.Title, Boxes: x.Boxes, Delta: x.Delta,
 		Instances: max(1, x.Count), PromptSHA256: prompt}
 	if x.KBDetail != nil {

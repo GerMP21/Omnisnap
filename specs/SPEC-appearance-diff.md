@@ -15,7 +15,7 @@ Two outputs:
 
 ### Registration
 
-Each element is cropped at **its own box in each engine's screenshot** (piecewise registration through the matched DOM boxes), so reflow cascades line up. Crops beyond the screenshot (pages taller than 16,000 px) are skipped.
+Each element is cropped at **its own box in each engine's screenshot** (piecewise registration through the matched DOM boxes), so reflow cascades line up. The screenshots are those of the two runs that were compared (`SPEC-layout-diff.md`, pairing), never another run's. Crops beyond the screenshot (pages taller than 16,000 px) are skipped.
 
 ### Graphics SSIM (appearance-only causes)
 
@@ -39,9 +39,13 @@ go test ./internal/appearance/...                         # unit on fixture PNGs
 go test -tags e2e ./test/e2e/... -run Appearance          # planted appearance pages
 ```
 
+### Displaced pictures
+
+A page can move between the reading of its geometry and its screenshot. A graphic drawn differently is then looked for up to 250 px higher and lower in the baseline's picture. It is **displaced** when its drawing correlates at 0.90 or more more than 3 px away, and at least three, and more than half, of the six nearest unchanged texts are displaced by the same amount (within 3 px). Triage moves such a cause to Info (`SPEC-triage.md` § 3). A graphic misplaced on its own stays in Report. The numbers are the SSIM threshold and search radius of this module and pages displaced on purpose in the tests, not the benchmark's labels (backlog B57).
+
 ## Project structure
 
-`internal/appearance/{graphics.go, ink.go, ssim.go}`, with the noise floor (`NoiseFloor`) in `ink.go`; planted pages `testdata/planted/appearance-*.html` with their answers in `appearance-expectations.json`, among them `appearance-background-swap` (a background image swapped in Firefox) and `appearance-control-background` (a heading over a background image, and a gradient panel).
+`internal/appearance/{graphics.go, ink.go, ssim.go, displaced.go}`, with the noise floor (`NoiseFloor`) in `ink.go`; planted pages `testdata/planted/appearance-*.html` with their answers in `appearance-expectations.json`, among them `appearance-background-swap` (a background image swapped in Firefox) and `appearance-control-background` (a heading over a background image, and a gradient panel), and `appearance-background-misplaced` (a background 10 px too low in Firefox, with the text around it in place: Report).
 
 ## Code style
 

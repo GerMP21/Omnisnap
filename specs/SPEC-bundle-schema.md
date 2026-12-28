@@ -82,7 +82,7 @@ Each engine in `host.json` has its own `profile`: `warm` when its browser ran fr
 | `mv` | changed by itself after the page settled (a carousel): not compared |
 | `mut`, `mutp` | mutation-testing markers (test tooling only) |
 
-`meta`: `url` and `title` (the page as loaded), `ua` (the browser's user agent), `vw`, `vh`, `cw`, `dpr` (device pixel ratio), `colorScheme` (`light` or `dark`, the theme the page saw; absent before it was recorded), `docW`, `docH`, `nodes`, `truncated`, `fonts` (loaded/failed), `post` (re-measure after screenshot), `stabilize` stats, `probes` (ids, ms), `shot` (`w`, `h`), `shotNote`, `failed` requests, `blocked` count, `ms`, `engine`, `version`, and `mutation` (the injected bug: `op`, `seed` and where it went; lab tooling only, never written by `omnisnap`).
+`meta`: `url` and `title` (the page as loaded), `ua` (the user agent the page saw), `vw`, `vh`, `cw`, `dpr` (device pixel ratio), `colorScheme` (`light` or `dark`, the theme the page saw; absent before it was recorded), `docW`, `docH`, `nodes`, `truncated`, `fonts` (loaded/failed), `post` (re-measure after screenshot), `stabilize` stats, `probes` (ids, ms), `shot` (`w`, `h`), `shotNote`, `failed` requests, `blocked` count, `ms`, `engine`, `version`, and `mutation` (the injected bug: `op`, `seed` and where it went; lab tooling only, never written by `omnisnap`).
 
 ### summary.json (v1)
 
@@ -131,7 +131,7 @@ Also part of v1 (added 2026-11-17 for the consumers' needs, Task 8):
 | `hosts` | merge (host list), viewer (host selector) | every machine in the bundle: `host.json` without `$schema` |
 | `skipped` | Action notes | engines the job asked for that did not run: `{ "host", "engine", "reason" }` |
 | `pages` | Action, merge (per-page totals across hosts) | `{ "slug", "url", "report", "info" }` |
-| `results[].shots` | viewer, merge (paths rewritten) | `{ "baseline": { "src", "w", "h" }, "engine": {...} }`, `src` relative to the bundle |
+| `results[].shots` | viewer, merge (paths rewritten) | `{ "baseline": { "src", "w", "h" }, "engine": {...} }`, `src` relative to the bundle: the screenshots of the two runs that were compared, `<engine>-a.png` or `<engine>-b.png` |
 | `results[].findings` | viewer | relative path of the page's `findings.json` (full evidence) |
 | `results[].viewport` | viewer, PR comment, merge | the viewport the result was captured at, present only when the job had several (since `v0.3.0-rc.1`) |
 | `causes[].selector`, `intent[].selector`, `audit[].selector` | viewer, PR comment, people | the element, as valid CSS (`SPEC-layout-diff.md` step 8): anchored at an id, `body` or `html` it selects the element; cut at 5 segments the element is among its matches. An element inside an open shadow tree is named by its outermost shadow host, which the selector selects (since `0.2.0`, node field `sr`). Since `0.2.0` the `:nth-of-type` position is the DOM's, so a selector from a `0.1.0` candidate's bundle can differ for the same element |

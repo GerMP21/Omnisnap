@@ -40,6 +40,8 @@ type fakeMachine struct {
 	// extract is what extract.js returns per engine id (default: a bare
 	// html node).
 	extract map[string]string
+	// secondRun replaces extract from an engine's second navigation on.
+	secondRun map[string]string
 
 	mu       sync.Mutex
 	navs     []string
@@ -225,6 +227,19 @@ func (s *fakeSession) Navigate(_ context.Context, url string) error {
 	return nil
 }
 
+// navsOf counts an engine's navigations.
+func (m *fakeMachine) navsOf(id string) int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	n := 0
+	for _, nav := range m.navs {
+		if strings.HasPrefix(nav, id+" ") {
+			n++
+		}
+	}
+	return n
+}
+
 func (s *fakeSession) WaitNetworkIdle(context.Context, time.Duration, time.Duration) error {
 	return nil
 }
@@ -236,6 +251,9 @@ func (s *fakeSession) Evaluate(_ context.Context, expr string) (string, error) {
 	case inject.Probes:
 		return `{"installed":true}`, nil
 	case inject.Extract:
+		if x := s.e.m.secondRun[s.e.id]; x != "" && s.e.m.navsOf(s.e.id) > 1 {
+			return x, nil
+		}
 		if x := s.e.m.extract[s.e.id]; x != "" {
 			return x, nil
 		}

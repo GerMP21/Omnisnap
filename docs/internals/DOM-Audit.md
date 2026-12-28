@@ -7,7 +7,7 @@ It is the only module with no spike evidence behind it, so it ships quiet: two c
 ## Inputs and outputs
 
 - **In:** one capture (`<engine>-<run>.json`).
-- **Out:** a list of [`Finding`](https://github.com/GerMP21/Omnisnap/blob/main/internal/domaudit/audit.go)s: check id, selector, box, severity, engine. The CLI runs [`Audit`](https://github.com/GerMP21/Omnisnap/blob/main/internal/domaudit/audit.go) on the baseline's and the engine's run-a capture of every result, and writes both lists into the result's `audit` ([`bundle.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/bundle.go)). `--no-audit` skips it.
+- **Out:** a list of [`Finding`](https://github.com/GerMP21/Omnisnap/blob/main/internal/domaudit/audit.go)s: check id, selector, box, severity, engine. The CLI runs [`Audit`](https://github.com/GerMP21/Omnisnap/blob/main/internal/domaudit/audit.go) on the two captures that were compared in every result (each side's run a or b, as the pipeline chose), and writes both lists into the result's `audit` ([`bundle.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/bundle.go)). `--no-audit` skips it.
 
 ## How it works
 

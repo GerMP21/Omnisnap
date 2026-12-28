@@ -24,8 +24,8 @@ import (
 func withImages(t *testing.T, slug string) Inputs {
 	t.Helper()
 	in := benchPair(t, slug)
-	load := func(engine string) image.Image {
-		f, err := os.Open(filepath.Join("../../testdata/golden/planted", slug, engine+"-a.png"))
+	load := func(engine, run string) Evidence {
+		f, err := os.Open(filepath.Join("../../testdata/golden/planted", slug, engine+"-"+run+".png"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -34,9 +34,10 @@ func withImages(t *testing.T, slug string) Inputs {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return img
+		return Evidence{Image: img}
 	}
-	in.ImagesA, in.ImagesB = load("chrome"), load("firefox")
+	in.EvidenceA = func(run string) Evidence { return load("chrome", run) }
+	in.EvidenceB = func(run string) Evidence { return load("firefox", run) }
 	return in
 }
 

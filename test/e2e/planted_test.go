@@ -139,14 +139,7 @@ func goldenPair(t *testing.T, slug, eng string) pipeline.Pair {
 		Thirds: []pipeline.ThirdCapture{{Engine: third,
 			A: loadGolden(t, slug, third+"-a.json"),
 			B: loadGolden(t, slug, third+"-b.json")}},
-		ProbesA: goldenProbes(t, slug, "chrome", "a"),
-		ProbesB: goldenProbes(t, slug, eng, "a"),
-	}
-	if img, ok := loadPNG(filepath.Join(gateGoldenDir, slug, "chrome-a.png")); ok {
-		in.ImagesA = img
-	}
-	if img, ok := loadPNG(filepath.Join(gateGoldenDir, slug, eng+"-a.png")); ok {
-		in.ImagesB = img
+		EvidenceA: goldenEvidence(t, slug, "chrome", true), EvidenceB: goldenEvidence(t, slug, eng, true),
 	}
 	return pipeline.Run(in)
 }

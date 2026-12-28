@@ -52,6 +52,8 @@ Second rule-based exception (2026-11-19, from the 457-site crawl; narrowed 2026-
 
 Third rule-based exception (2026-12-22, approved by the owner): a cause whose **only** kind is `overflow-y` and **only** consequence is `overflow`, on an element with the same size, place and line count in both engines, is Info. With a tight line height the glyphs reach past the line box; Chrome, and usually Firefox, count that in `scrollHeight` and WebKitGTK does not, so nothing a person can see differs. It was 62 of the 130 Report causes left in WebKitGTK on the sites captured to compare the B49 fixes. On the kept mutation runs (development half) it takes natural Report causes per page from 13.55 to 12.07 in WebKitGTK and from 8.42 to 8.12 in Firefox, and costs 0.3 and 0.2 points of the mutants found. A box that clips or scrolls has a hard consequence and stays in Report.
 
+Fourth rule-based exception (2026-12-28, approved by the owner; backlog B57): a cause without a hard consequence is Info, and its title says why, when it is not a layout difference: (a) the element is hidden in both engines; (b) each engine shows, inside the element, a text the other one does not have at all, shown or hidden (compared by hash, without order; a text on one side only can be lost content, so it does not count); (c) its only kind is `appearance` and its picture had moved together with the text around it (`SPEC-appearance-diff.md`). On the mutation benchmark's development half this costs 0.62 points of recall in Firefox and 0.64 in WebKitGTK; the owner's limit is 0.7. An element outside the page's canvas in both engines stays in Report: that rule cost 2.6 and 2.7 points.
+
 ### 4. Evidence per cause
 
 | Evidence | Source | Meaning |
@@ -83,7 +85,7 @@ go test -tags e2e ./test/e2e/... -run Planted              # planted suite gates
 
 ## Project structure
 
-`internal/triage/{types.go, kb.go, kbrules.go, consequences.go, tier.go, evidence/*.go, features.go, model.go, novelty.go, group.go}`; `assets/kb/*.json`; `assets/model/{gbdt.json, gbdt.txt, gbdt-meta.json, fingerprints.json}`. The KB's fixtures are planted pages (`testdata/planted/`), named by each entry's `fixture`.
+`internal/triage/{types.go, kb.go, kbrules.go, consequences.go, tier.go, content.go, evidence/*.go, features.go, model.go, novelty.go, group.go}`; `assets/kb/*.json`; `assets/model/{gbdt.json, gbdt.txt, gbdt-meta.json, fingerprints.json}`. The KB's fixtures are planted pages (`testdata/planted/`), named by each entry's `fixture`.
 
 ## Code style
 

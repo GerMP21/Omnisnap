@@ -13,6 +13,8 @@ type PairRun struct {
 	Engine string        `json:"engine"`
 	Family schema.Family `json:"family"`
 	Causes []pipeline.FindingsCause
+	// Runs are the captures that were compared.
+	Runs   LabelRuns
 	Intent []schema.IntentViolation
 	// DiffMS is the pipeline's own time for the comparison and the triage.
 	DiffMS int64

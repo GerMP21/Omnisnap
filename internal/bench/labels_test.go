@@ -191,6 +191,60 @@ func TestLabelsCarryOver(t *testing.T) {
 	}
 }
 
+// use-compared-run-evidence, design decision 4: a label stays only when its
+// crops show the captures that are compared.
+func TestALabelFromOtherCapturesIsMadeAgain(t *testing.T) {
+	causes := fakeCauses("firefox", SplitHeldOut, schema.TierReport, 4)
+	f := newFile(t, causes, SampleSizes{HeldOut: 4})
+	label(f, func(int) string { return LabelBug })
+	byNode := func(n int) *CauseLabel {
+		for i := range f.Labels {
+			if *f.Labels[i].Node == n {
+				return &f.Labels[i]
+			}
+		}
+		t.Fatalf("no label for node %d", n)
+		return nil
+	}
+	byNode(0).Runs, byNode(1).Runs = nil, nil // made before runs were recorded
+	byNode(2).Runs = &LabelRuns{Baseline: "a", Engine: "b"}
+	next := append([]SetCause(nil), causes...)
+	next[1].Runs = LabelRuns{Baseline: "a", Engine: "b"}
+	next[2].Runs = LabelRuns{Baseline: "a", Engine: "b"}
+	next[3].Runs = LabelRuns{Baseline: "b", Engine: "a"}
+
+	var outcomes []CaseOutcome
+	for _, c := range next {
+		outcomes = append(outcomes, CaseOutcome{Case: c.Case, Baseline: c.Baseline, Runs: []CaseScore{{}},
+			Pairs: []PairRun{{Engine: c.Engine, Runs: c.Runs, Causes: []pipeline.FindingsCause{c.Cause}}}})
+	}
+	p, err := f.Precision(outcomes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Unlabelled) != 2 {
+		t.Errorf("unlabelled %v; want nodes 1 and 3", p.Unlabelled)
+	}
+	todo, err := f.Update(next)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var again []int
+	for _, c := range todo {
+		again = append(again, *c.Cause.Node)
+	}
+	sort.Ints(again)
+	if fmt.Sprint(again) != "[1 3]" {
+		t.Errorf("labelled again: nodes %v; want 1 and 3", again)
+	}
+	if l := byNode(0); !l.done() || *l.Runs != (LabelRuns{Baseline: "a", Engine: "a"}) {
+		t.Errorf("node 0: %+v; its label must stay and name run a", l)
+	}
+	if l := byNode(1); l.Model != nil || l.Owner != nil || *l.Runs != next[1].Runs {
+		t.Errorf("node 1: %+v; its label must go and name the new runs", l)
+	}
+}
+
 func TestPrecisionCountsCategories(t *testing.T) {
 	causes := fakeCauses("firefox", SplitHeldOut, schema.TierReport, 100)
 	f := newFile(t, causes, SampleSizes{HeldOut: 100})

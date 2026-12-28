@@ -61,7 +61,9 @@ func (s *Session) watchTargets(session string) {
 // attachChild tracks a new child target's network and its own children, then
 // lets it run. Every child must be resumed, whatever its type: it waits. The
 // calls run beside the event loop and end with the child: one that goes away
-// before it answers must not keep its siblings waiting.
+// before it answers must not keep its siblings waiting. They are sent without
+// waiting in between: a paused service worker answers Network.enable only once
+// it has been resumed (backlog B58).
 func (s *Session) attachChild(child string) {
 	s.c.AddRoute(s.netSub, child)
 	s.addStop(child, func() { s.c.RemoveRoute(s.netSub, child) })
@@ -72,11 +74,17 @@ func (s *Session) attachChild(child string) {
 		ctx, cancel := context.WithTimeout(context.Background(), childSetup)
 		defer cancel()
 		// Errors are ignored: a target without a network domain still runs.
+		var waits []func() (json.RawMessage, error)
 		for _, c := range []struct {
 			method string
 			params any
 		}{{"Network.enable", nil}, {"Target.setAutoAttach", autoAttach}, {"Runtime.runIfWaitingForDebugger", nil}} {
-			_, _ = s.c.Call(ctx, child, c.method, c.params, gone, func() error { return errChildGone })
+			if wait, err := s.c.Send(ctx, child, c.method, c.params, gone, func() error { return errChildGone }); err == nil {
+				waits = append(waits, wait)
+			}
+		}
+		for _, wait := range waits {
+			_, _ = wait()
 		}
 	}()
 }

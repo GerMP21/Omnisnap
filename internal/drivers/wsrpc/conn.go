@@ -160,6 +160,17 @@ func (c *Conn) Err() error {
 // Call sends method and waits for its result. abort, when it closes, fails
 // the call with abortErr (a crashed page never answers); both may be nil.
 func (c *Conn) Call(ctx context.Context, route, method string, params any, abort <-chan struct{}, abortErr func() error) (json.RawMessage, error) {
+	wait, err := c.Send(ctx, route, method, params, abort, abortErr)
+	if err != nil {
+		return nil, err
+	}
+	return wait()
+}
+
+// Send is Call in two steps: it returns once the call is written, and wait
+// blocks for the reply. Calls sent one after another reach the browser in
+// that order, also when it answers the first one only after the last.
+func (c *Conn) Send(ctx context.Context, route, method string, params any, abort <-chan struct{}, abortErr func() error) (wait func() (json.RawMessage, error), err error) {
 	if ctx.Err() != nil {
 		return nil, c.CtxErr(ctx, method, ctx.Err())
 	}
@@ -195,21 +206,23 @@ func (c *Conn) Call(ctx context.Context, route, method string, params any, abort
 		forget()
 		return nil, c.CtxErr(ctx, method, err)
 	}
-	select {
-	case r := <-ch:
-		if r.Err != nil {
-			return nil, fmt.Errorf("%s: %s: %w", c.codec.Name(), method, r.Err)
+	return func() (json.RawMessage, error) {
+		select {
+		case r := <-ch:
+			if r.Err != nil {
+				return nil, fmt.Errorf("%s: %s: %w", c.codec.Name(), method, r.Err)
+			}
+			return r.Result, nil
+		case <-ctx.Done():
+			forget()
+			return nil, c.CtxErr(ctx, method, ctx.Err())
+		case <-abort:
+			forget()
+			return nil, abortErr()
+		case <-c.done:
+			return nil, c.Err()
 		}
-		return r.Result, nil
-	case <-ctx.Done():
-		forget()
-		return nil, c.CtxErr(ctx, method, ctx.Err())
-	case <-abort:
-		forget()
-		return nil, abortErr()
-	case <-c.done:
-		return nil, c.Err()
-	}
+	}, nil
 }
 
 // CtxErr maps a failure to the typed errors: a deadline is ErrTimeout, a

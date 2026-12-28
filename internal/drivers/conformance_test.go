@@ -97,6 +97,25 @@ window.themes = new Promise((resolve) => {
 });
 </script><iframe src="http://localhost:%s/theme-frame.html"></iframe></body></html>`, port)
 	})
+	mux.HandleFunc("/sw/", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, `<!doctype html><script>
+window.fromWorker = navigator.serviceWorker.register('/sw/worker.js')
+  .then(() => new Promise((r) => {
+    if (navigator.serviceWorker.controller) r();
+    navigator.serviceWorker.addEventListener('controllerchange', r);
+  }))
+  .then(() => fetch('/sw/greeting')).then((r) => r.text());
+</script>`)
+	})
+	mux.HandleFunc("/sw/worker.js", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript")
+		fmt.Fprint(w, `addEventListener('install', () => skipWaiting());
+addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+addEventListener('fetch', (e) => {
+  if (e.request.url.endsWith('/greeting')) e.respondWith(new Response('written by the worker'));
+});`)
+	})
 	mux.HandleFunc("/theme-frame.html", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		fmt.Fprint(w, `<!doctype html><script>parent.postMessage(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', '*');</script>`)
@@ -453,6 +472,26 @@ func TestConformance(t *testing.T) {
 				}
 				if vp.Width != 1280 || vp.Height != 800 || vp.DPR != 1 {
 					t.Errorf("SetViewport = %+v; want 1280x800 @1", vp)
+				}
+			})
+			// Backlog B58: Chrome's stayed paused for good.
+			t.Run("a service worker starts and serves the page", func(t *testing.T) {
+				if strings.HasPrefix(h.name, "safari") {
+					t.Skip("not checked in Safari")
+				}
+				ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+				defer cancel()
+				s := h.newSess(t, ctx)
+				defer closeSession(t, s)
+				if err := s.Navigate(ctx, srv.URL+"/sw/"); err != nil {
+					t.Fatal(err)
+				}
+				got, err := s.Evaluate(ctx, `Promise.race([window.fromWorker, new Promise((r) => setTimeout(() => r('no answer in 20 s'), 20000))])`)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if want := "written by the worker"; got != want {
+					t.Errorf("the page got %q; want %q", got, want)
 				}
 			})
 			t.Run("pages see the light theme", func(t *testing.T) {

@@ -13,7 +13,7 @@ import (
 // a consequence the knowledge base does not explain; Info = the rest. The
 // tree model's score never sets the tier.
 //
-// Three exceptions, and they are rules rather than scores.
+// Four exceptions, and they are rules rather than scores.
 //
 // Deliberate hiding: a
 // hidden or clipped box whose content is pushed a whole viewport beyond it is
@@ -30,6 +30,10 @@ import (
 // Vertical overflow alone: WebKit measures no overflow where blink and gecko
 // count the glyphs that reach past a tight line-height. Nothing is cut off and
 // no box changes, so a person sees nothing. Info.
+//
+// Not a layout difference: the element is hidden in both engines, they show
+// different text in it, or its picture had moved together with what surrounds
+// it (content.go). Info, and the title says which.
 
 // deliberateHiding reports that the cause's overflow is content pushed out of
 // sight on purpose rather than content cut off.
@@ -120,7 +124,7 @@ func tierOf(c layoutdiff.Cause, kb *KB, cons []string, mechanism string, ctx Con
 			break
 		}
 	}
-	hiding, demoted := false, false
+	hiding, demoted, why := false, false, ""
 	var tier schema.Tier
 	switch {
 	case hardHit:
@@ -139,6 +143,10 @@ func tierOf(c layoutdiff.Cause, kb *KB, cons []string, mechanism string, ctx Con
 		demoted = true
 	case len(cons) > 0:
 		tier = schemaTierReport
+		if why = notLayout(c, cons, ctx); why != "" {
+			tier = schemaTierInfo
+			demoted = true
+		}
 	default:
 		tier = schemaTierInfo
 	}
@@ -164,5 +172,5 @@ func tierOf(c layoutdiff.Cause, kb *KB, cons []string, mechanism string, ctx Con
 	} else if y < 2400 {
 		visibility = 0.7
 	}
-	return Assessment{KB: kb, Consequences: cons, Tier: tier, Weight: weight, Visibility: visibility, Hiding: hiding}
+	return Assessment{KB: kb, Consequences: cons, Tier: tier, Weight: weight, Visibility: visibility, Hiding: hiding, NotLayout: why}
 }

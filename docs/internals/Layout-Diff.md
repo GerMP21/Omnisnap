@@ -11,7 +11,7 @@
 
 ### 1. Pair the runs
 
-Each engine has two runs. [`PairRuns`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/pairing.go) compares the runs whose page **states** match best (a slideshow may be on a different slide in each engine): cost `|ΔdocH| + 10·|Δnodes|`, ties keep run a. The other run of each engine is kept for the mask.
+Each engine has two runs. [`PairRuns`](https://github.com/GerMP21/Omnisnap/blob/main/internal/layoutdiff/pairing.go) compares the runs whose page **states** match best (a slideshow may be on a different slide in each engine): cost `|ΔdocH| + 10·|Δnodes|`, ties keep run a. The other run of each engine is kept for the mask. Whatever else a comparison reads or shows about a side (screenshot, probes, audit) comes from the run chosen here: [`runs_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/pipeline/runs_test.go).
 
 ### 2. Mask dynamic content
 

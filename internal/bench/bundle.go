@@ -16,8 +16,8 @@ import (
 )
 
 // A lab bundle is one directory per page holding <engine>-{a,b}.json, the
-// compared run's screenshot <engine>-a.png and probes <engine>-a.probes.json.gz
-// (the crawler's layout, and testdata/golden/planted's). The helpers below
+// each run's screenshot <engine>-{a,b}.png and probes
+// <engine>-{a,b}.probes.json.gz (the crawler's layout, and testdata/golden/planted's). The helpers below
 // read it and run the CLI's comparison on it; `omnisnap-lab diff`, `mutate`
 // and `bench` share them, so every lab number comes from the same path.
 
@@ -105,10 +105,7 @@ func Compare(dirA, dirB, slug, baselineID, engine string, a, a2, b, b2 *schema.C
 		SlugBase: slug + "@" + engine, BaselineEngine: baselineID, Engine: engine,
 		BaselineFamily: discovery.FamilyOf(baselineID), EngineFamily: discovery.FamilyOf(engine),
 		A: a, A2: a2, B: b, B2: b2, Thirds: thirds,
-		ProbesA: ReadProbes(dirA, baselineID, "a"),
-		ProbesB: ReadProbes(dirB, engine, "a"),
-		ImagesA: ReadImage(dirA, baselineID, "a"),
-		ImagesB: ReadImage(dirB, engine, "a"),
+		EvidenceA: runEvidence(dirA, baselineID), EvidenceB: runEvidence(dirB, engine),
 	})
 	symptoms := make([]pipeline.Symptom, len(pair.Symptoms))
 	for i, s := range pair.Symptoms {
@@ -123,6 +120,13 @@ func Compare(dirA, dirB, slug, baselineID, engine string, a, a2, b, b2 *schema.C
 		Causes:   pipeline.CausesWithRefs(pair.Causes, pair.CauseRefs),
 		Symptoms: symptoms, Warnings: warnings, Dynamic: pair.Dynamic,
 		Blocked: pair.Blocked, Stats: pair.Stats, Features: pair.Features,
+	}
+}
+
+// runEvidence reads the probes and the screenshot of one run of an engine.
+func runEvidence(dir, engine string) func(run string) pipeline.Evidence {
+	return func(run string) pipeline.Evidence {
+		return pipeline.Evidence{Probes: ReadProbes(dir, engine, run), Image: ReadImage(dir, engine, run)}
 	}
 }
 

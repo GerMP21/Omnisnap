@@ -1986,7 +1986,8 @@ load event back until 15 to 22 s, and past 30 s on a busy machine.
 
 ## B55: When the second run is compared, its geometry is checked against the first run's picture
 
-**Status:** open. Found on 2026-12-28 while looking into the development half's
+**Status:** planned in OpenSpec change [`use-compared-run-evidence`](../openspec/changes/use-compared-run-evidence/tasks.md).
+Found on 2026-12-28 while looking into the development half's
 false alarms (`measure-real-site-precision`).
 
 ### Problem
@@ -2018,8 +2019,9 @@ fault, so 251 of the 800 labels are on pairs whose crops came from a wrong pictu
 
 ## B56: Chrome says it is "HeadlessChrome", and some sites answer with another page
 
-**Status:** open. Found on 2026-12-28, as B55. Changing it changes the capture:
-the owner decides.
+**Status:** planned in OpenSpec change [`send-regular-chrome-user-agent`](../openspec/changes/send-regular-chrome-user-agent/tasks.md).
+Found on 2026-12-28, as B55. It changes the capture; the owner asked for Chrome's
+regular name on 2026-12-28.
 
 ### Problem
 
@@ -2046,7 +2048,9 @@ moengage.com the user agent made no difference. Other sites were not checked.
 
 ## B57: Causes whose own data shows that the difference is not a layout difference
 
-**Status:** open. Found on 2026-12-28, as B55. Counts are development Report
+**Status:** planned in OpenSpec change [`demote-differences-in-content`](../openspec/changes/demote-differences-in-content/tasks.md),
+which leaves causes with a hard consequence and elements below the picture's end in
+Report, so about 162 causes qualify instead of 282. Found on 2026-12-28, as B55. Counts are development Report
 causes left after B55's prototype, each counted once, in this order.
 
 | Signal | Causes | Labelled ones |
@@ -2071,3 +2075,47 @@ doubles the capture time.
 1. Mutant recall and the planted gates do not get worse. This was not measured: an
    element beyond the picture can still hold an injected bug.
 2. The thresholds come from the planted suite and the mutants, not from the labels.
+
+## B58: Service workers never start in a page captured with Chrome
+
+**Status:** in OpenSpec change [`start-service-workers`](../openspec/changes/start-service-workers/tasks.md),
+approved by the owner. Found on 2026-12-28 while trying the user agent on workers
+(`send-regular-chrome-user-agent`, task 1.1).
+
+### Problem
+
+The CDP driver asks Chrome to pause each new child target until it is set up
+(`attachChild` in `internal/drivers/cdp/targets.go`). It waits for the answer to
+`Network.enable` before it sends `Runtime.runIfWaitingForDebugger`, and a paused
+service worker answers only after that call. Both run out of time, and the worker
+stays paused.
+
+Checked with the drivers on a page that registers a service worker:
+`navigator.serviceWorker.ready` had not resolved in Chrome after 13 s. It took
+101 ms in Firefox, 26 ms in WebKitGTK and 40 ms in WPE. In a script, sending the
+calls without waiting for each answer started the worker in Chrome.
+
+A page that waits for its service worker is then incomplete in Chrome only, which
+is the baseline. How many real pages do that was not measured.
+
+### Success criteria (proposed)
+
+1. A service worker starts in every engine, checked by the conformance suite.
+2. Its requests are followed like those of other child targets.
+
+## B59: A mutant's answer key looks up causes in the first run when the second was compared
+
+**Status:** open. Found on 2026-12-28 while building `use-compared-run-evidence`.
+
+### Problem
+
+`MutantScorer.Score` (`internal/bench/mutantscore.go`) hands the answer key the
+baseline's and the engine's run a. The causes' node numbers belong to the runs that
+were compared, which can be run b. When the two runs number their nodes differently,
+a cause is looked up on another element, so it can be counted as found or missed by
+mistake. The effect on recall was not measured.
+
+### Success criteria (proposed)
+
+1. The answer key gets the captures that were compared.
+2. The change in recall on the kept mutation runs is reported.

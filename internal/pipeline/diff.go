@@ -40,6 +40,19 @@ type Pair struct {
 	// CauseRefs locate each cause in the capture it came from (side A or B,
 	// node uid), for the findings file and the mutant labels.
 	CauseRefs map[string]triage.CauseRef
+	// RunA and RunB name the runs that were compared, "a" or "b": the ones
+	// whose pictures belong to these causes.
+	RunA, RunB string
+}
+
+// Evidence is what one run of an engine left next to its capture. A nil field
+// was not captured: the comparison goes on without it.
+type Evidence struct {
+	// Probes is the decoded probes.json.gz map (id -> capture).
+	Probes map[string]*schema.Capture
+	// Image is the full-page screenshot, for the appearance check and the
+	// ink evidence.
+	Image image.Image
 }
 
 // Inputs is everything one comparison needs.
@@ -54,12 +67,11 @@ type Inputs struct {
 	BaselineFamily schema.Family
 	EngineFamily   schema.Family
 	Thirds         []ThirdCapture
-	// Probes are the decoded probes.json.gz maps (id -> capture) of the two
-	// engines' compared runs; nil when probes were not captured.
-	ProbesA, ProbesB map[string]*schema.Capture
-	// Images are the full-page screenshots of the two compared runs, for the
-	// appearance check and ink evidence; nil when not available.
-	ImagesA, ImagesB image.Image
+	// EvidenceA and EvidenceB read the evidence of one run ("a" or "b") of the
+	// baseline and of the engine. Run calls each once, with the run it chose to
+	// compare, so pictures and probes always belong to the geometry (backlog
+	// B55). nil: no evidence.
+	EvidenceA, EvidenceB func(run string) Evidence
 }
 
 // Diff is Run with everything spelled out.
@@ -84,6 +96,7 @@ func Run(in Inputs) Pair {
 	p := layoutdiff.Pair{
 		A: A, A2: A2, B: B, B2: B2, RunA: runA, RunB: runB,
 	}
+	evA, evB := evidenceOf(in.EvidenceA, runA), evidenceOf(in.EvidenceB, runB)
 	p.MaskA = layoutdiff.DynamicMask(A, A2)
 	p.MaskB = layoutdiff.DynamicMask(B, B2)
 	m := layoutdiff.MatchTrees(A, B)
@@ -92,19 +105,27 @@ func Run(in Inputs) Pair {
 	// pixels differ; ink evidence for every cause.
 	ink := map[int]*triage.InkFeature{}
 	recolored := map[int]bool{}
-	if in.ImagesA != nil && in.ImagesB != nil {
-		floor := inkFloor(in.ImagesA, in.ImagesB, A, B, m, res.D, p.MaskA, p.MaskB)
+	displaced := map[int]int{}
+	if evA.Image != nil && evB.Image != nil {
+		floor := inkFloor(evA.Image, evB.Image, A, B, m, res.D, p.MaskA, p.MaskB)
 		for _, c := range res.Causes {
 			if c.Other == nil {
 				continue
 			}
-			if ev, ok := appearance.InkEvidence(in.ImagesA, in.ImagesB, c.Node.N.B, c.Other.N.B); ok && ev.Ink >= 20 {
+			if ev, ok := appearance.InkEvidence(evA.Image, evB.Image, c.Node.N.B, c.Other.N.B); ok && ev.Ink >= 20 {
 				ink[c.Node.UID] = &triage.InkFeature{Agreement: ev.Agreement, Floor: floor, Ink: ev.Ink}
 			}
 		}
-		for _, g := range appearance.Detect(A, B, m, res.D, p.MaskA, p.MaskB, in.ImagesA, in.ImagesB) {
+		for _, g := range appearance.Detect(A, B, m, res.D, p.MaskA, p.MaskB, evA.Image, evB.Image) {
 			if g.Recolored {
 				recolored[g.Node.UID] = true
+			}
+			// With probes the other graphics tags are Info already (triage,
+			// line-box metrics on a media box): the search would be wasted.
+			if g.Recolored || !appearance.Graphics[g.Node.N.T] || evA.Probes == nil || evB.Probes == nil {
+				if px, ok := appearance.Displaced(A, m, res.D, g.Node, evA.Image, evB.Image); ok {
+					displaced[g.Node.UID] = px
+				}
 			}
 			res.Causes = append(res.Causes, layoutdiff.Cause{
 				Side: "A", Node: g.Node, Other: m.PairOf[g.Node.UID], Kinds: []string{"appearance"},
@@ -156,11 +177,12 @@ func Run(in Inputs) Pair {
 	}
 	w := layoutdiff.WarningsOf(p)
 	causes, features, causeRefs := triage.BuildWithFeatures(res, A, B, slugBase, B.Engine, triage.Options{
-		Evidence:       evidenceContext(A, B, in.ProbesA, in.ProbesB),
+		Evidence:       evidenceContext(A, B, evA.Probes, evB.Probes),
 		Thirds:         thirdsOf(picked),
 		M:              m,
 		Ink:            ink,
 		Recolored:      recolored,
+		Displaced:      displaced,
 		Calibration:    evidence.Calibrate(A, m),
 		IntentVerdicts: intentVerdicts,
 		HasThirds:      len(picked) > 0,
@@ -175,6 +197,8 @@ func Run(in Inputs) Pair {
 		Dynamic:   schema.Sides{Baseline: w.DynamicA, Engine: w.DynamicB},
 		Blocked:   schema.Sides{Baseline: w.BlockedA, Engine: w.BlockedB},
 		Symptoms:  res.Symptoms,
+		RunA:      runA,
+		RunB:      runB,
 	}
 	for _, c := range causes {
 		if c.Tier == schema.TierReport {
@@ -212,6 +236,13 @@ func Run(in Inputs) Pair {
 		pair.Warnings = []string{}
 	}
 	return pair
+}
+
+func evidenceOf(read func(run string) Evidence, run string) Evidence {
+	if read == nil {
+		return Evidence{}
+	}
+	return read(run)
 }
 
 func prepPair(a, a2 *schema.Capture, engine string) (*layoutdiff.Tree, *layoutdiff.Tree) {

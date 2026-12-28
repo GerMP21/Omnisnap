@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -183,6 +184,54 @@ func TestURLRunWritesBundle(t *testing.T) {
 	}
 	if len(m.launched) != 2 || len(m.closed) != 2 {
 		t.Errorf("launched %v, closed %v; want each engine launched once and closed", m.launched, m.closed)
+	}
+}
+
+// The baseline matches the engine's second run, so that run is compared and
+// the bundle names its picture and size (backlog B55).
+func TestTheBundleShowsTheComparedRun(t *testing.T) {
+	page := func(h int) string {
+		return fmt.Sprintf(`{"meta":{"url":"u","title":"t","ua":"UA","vw":1280,"vh":800,"cw":1280,"dpr":1,"docW":1280,"docH":%d,"nodes":120,"truncated":false,"fonts":{"loaded":[],"failed":[]}},"root":{"t":"html","b":[0,0,1280,%d],"d":"block"}}`, h, h)
+	}
+	m := &fakeMachine{browsers: []discovery.Browser{blink("chromium"), gecko("firefox")},
+		extract:   map[string]string{"chromium": page(924), "firefox": page(900)},
+		secondRun: map[string]string{"firefox": page(924)}}
+	out := t.TempDir()
+	if code, _, stderr := run(t, m, "https://example.com/", "--out", out, "--quiet"); code != ExitOK {
+		t.Fatalf("exit %d, %s", code, stderr)
+	}
+	r := readSummary(t, out).Results[0]
+	if r.Shots == nil {
+		t.Fatal("no shots")
+	}
+	if want := (schema.ShotRef{Src: "example.com/firefox-b.png", W: 1280, H: 924}); r.Shots.Engine != want {
+		t.Errorf("engine shot %+v; want %+v", r.Shots.Engine, want)
+	}
+	if want := (schema.ShotRef{Src: "example.com/chromium-a.png", W: 1280, H: 924}); r.Shots.Baseline != want {
+		t.Errorf("baseline shot %+v; want %+v", r.Shots.Baseline, want)
+	}
+}
+
+// A capture that kept the headless user agent says so (backlog B56).
+func TestAHeadlessUserAgentIsAWarning(t *testing.T) {
+	page := func(name string) string {
+		return `{"meta":{"url":"u","title":"t","ua":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) ` + name + `/158.0.0.0 Safari/537.36","vw":1280,"vh":800,"cw":1280,"dpr":1,"docW":1280,"docH":900,"nodes":120,"truncated":false,"fonts":{"loaded":[],"failed":[]}},"root":{"t":"html","b":[0,0,1280,900],"d":"block"}}`
+	}
+	for name, want := range map[string]int{"HeadlessChrome": 1, "Chrome": 0} {
+		m := &fakeMachine{browsers: []discovery.Browser{blink("chromium"), gecko("firefox")}, extract: map[string]string{"chromium": page(name)}}
+		out := t.TempDir()
+		if code, _, stderr := run(t, m, "https://example.com/", "--out", out, "--quiet"); code != ExitOK {
+			t.Fatalf("exit %d, %s", code, stderr)
+		}
+		got := 0
+		for _, w := range readSummary(t, out).Results[0].Warnings {
+			if strings.HasPrefix(w, "chromium told the site that it is HeadlessChrome") {
+				got++
+			}
+		}
+		if got != want {
+			t.Errorf("%s: %d warnings; want %d", name, got, want)
+		}
 	}
 }
 

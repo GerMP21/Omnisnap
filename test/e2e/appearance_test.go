@@ -183,8 +183,13 @@ func TestPlantedAppearanceBugs(t *testing.T) {
 				// (backlog B28).
 				pair := pipeline.Run(pipeline.Inputs{
 					SlugBase: page.Slug + "@" + other.golden, BaselineEngine: "chrome", Engine: other.golden,
-					A: ca, B: cb, ImagesA: imgA, ImagesB: imgB,
-					ProbesA: readProbes(t, out, page.Slug, chrome.id), ProbesB: readProbes(t, out, page.Slug, other.id),
+					A: ca, B: cb,
+					EvidenceA: func(string) pipeline.Evidence {
+						return pipeline.Evidence{Image: imgA, Probes: readProbes(t, out, page.Slug, chrome.id)}
+					},
+					EvidenceB: func(string) pipeline.Evidence {
+						return pipeline.Evidence{Image: imgB, Probes: readProbes(t, out, page.Slug, other.id)}
+					},
 				})
 				var got []string
 				for _, c := range pair.Causes {
@@ -214,6 +219,39 @@ func TestPlantedAppearanceBugs(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// An element that holds other text in Firefox is taller there because of its
+// text, not of the layout: its cause is Info and its title says so (backlog
+// B57).
+func TestPlantedOtherText(t *testing.T) {
+	if testing.Short() {
+		t.Skip("e2e capture suite")
+	}
+	const slug = "content-other-text"
+	base, out := plantedBase(t), t.TempDir()
+	caps := map[string]*schema.Capture{}
+	for _, e := range engines(t) {
+		if e.golden == "chrome" || e.golden == "firefox" {
+			caps[e.golden] = capturePage(t, e, out, slug, base+"/"+slug, "a")
+		}
+	}
+	if len(caps) != 2 {
+		t.Skip("needs Chromium and Firefox")
+	}
+	pair := pipeline.Diff(slug, "chrome", "firefox", caps["chrome"], nil, caps["firefox"], nil)
+	found := false
+	for _, c := range pair.Causes {
+		if c.Tier == schema.TierReport {
+			t.Errorf("in Report: %s %v %s", c.Title, c.Kinds, c.Selector)
+		}
+		if strings.Contains(c.Selector, "#target") && strings.Contains(c.Title, "different text") {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("no cause at #target names the text: %+v", pair.Causes)
 	}
 }
 

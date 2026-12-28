@@ -27,6 +27,9 @@ type Context struct {
 	// another colour (appearance.Recolored), which the media rule keeps in
 	// Report.
 	Recolored map[int]bool
+	// Displaced holds the A uids of graphics whose picture had moved together
+	// with the text around them, and by how many px (appearance.Displaced).
+	Displaced map[int]int
 }
 
 // Options are the extra inputs of Build.
@@ -38,6 +41,8 @@ type Options struct {
 	Ink map[int]*InkFeature
 	// Recolored is Context.Recolored; nil without screenshots.
 	Recolored map[int]bool
+	// Displaced is Context.Displaced; nil without screenshots.
+	Displaced map[int]int
 	// IntentVerdicts maps an A uid to B-violates / A-violates / none, and
 	// HasThirds says whether a third family was available at all (Task 56).
 	IntentVerdicts map[int]string
@@ -71,6 +76,9 @@ type Assessment struct {
 	// content is out of sight on purpose. The model's tier keeps that
 	// demotion: it is about intent, not about noise.
 	Hiding bool
+	// NotLayout is why the cause is not a layout difference (content.go), or
+	// "". The model's tier keeps that demotion too.
+	NotLayout string
 }
 
 // CauseRef points at the element a cause was grouped on, in the capture it

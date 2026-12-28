@@ -207,7 +207,7 @@ func scorePage(dir, slug string, caps map[string][2]*schema.Capture, engines map
 		// includes reading the screenshots and probes from disk.
 		start := time.Now()
 		pair, fp := Compare(dir, dir, slug, baseline, id, caps[baseline][0], caps[baseline][1], a, caps[id][1], caps)
-		cr.Pairs = append(cr.Pairs, PairRun{Engine: id, Family: discovery.FamilyOf(id), Causes: fp.Causes,
+		cr.Pairs = append(cr.Pairs, PairRun{Engine: id, Family: discovery.FamilyOf(id), Causes: fp.Causes, Runs: LabelRuns{Baseline: pair.RunA, Engine: pair.RunB},
 			Intent: pair.Intent, DiffMS: time.Since(start).Milliseconds()})
 		pc[id] = Captures{BaselineEngine: baseline, A: caps[baseline][0], A2: caps[baseline][1], B: a, B2: caps[id][1]}
 	}
