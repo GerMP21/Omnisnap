@@ -1983,3 +1983,91 @@ content by window size can be affected, and Chrome is the baseline.
 The WebDriver session had a fixed page-load limit of 30 s. Found on egnyte.com:
 its content is ready after 3 to 9 s, but a chain of advert trackers holds the
 load event back until 15 to 22 s, and past 30 s on a busy machine.
+
+## B55: When the second run is compared, its geometry is checked against the first run's picture
+
+**Status:** open. Found on 2026-12-28 while looking into the development half's
+false alarms (`measure-real-site-precision`).
+
+### Problem
+
+Every engine is captured twice, and `layoutdiff.PairRuns` compares the two runs
+whose page states match best. The geometry follows that choice; the pictures and
+the probes do not. `internal/cli/bundle.go` and `internal/bench/bundle.go` always
+load `<engine>-a.png` and `<engine>-a.probes.json.gz`, and
+`pipeline.Inputs` says they belong to "the two compared runs". So when run b is
+chosen, elements are cropped out of the wrong picture, the report shows boxes on
+the wrong picture, and the probes describe another load of the page.
+
+On hostpoint.ch, ilmessaggero.it and proofpoint.com the two runs differ by 24, 88
+and 27 px in height, and the crops were off by about that much.
+
+It happens in 42 of the 236 development pairs. With a prototype that loads the
+chosen run's files, Report causes on the development half go from 985 to 930: 59
+go and 4 are new. 10 of the 120 labelled ones go, all `capture`.
+
+The labelling crops (`cropSource` in `internal/bench/packets.go`) have the same
+fault, so 251 of the 800 labels are on pairs whose crops came from a wrong picture.
+
+### Success criteria (proposed)
+
+1. Pictures, probes, the report's screenshots and the labelling crops come from
+   the runs that were compared.
+2. A test with two runs of different height fails without the fix.
+3. The captures of both runs are kept already, so nothing is captured again.
+
+## B56: Chrome says it is "HeadlessChrome", and some sites answer with another page
+
+**Status:** open. Found on 2026-12-28, as B55. Changing it changes the capture:
+the owner decides.
+
+### Problem
+
+Headless Chrome puts `HeadlessChrome` in its user agent, and Omnisnap leaves it.
+Firefox and WebKitGTK send the same user agent as with a window. Two development
+sites treat Chrome differently for it, checked with a real Chrome, twice for each
+user agent:
+
+| Site | As `HeadlessChrome` | As `Chrome` |
+|---|---|---|
+| douban.com | styles refused (HTTP 418), page 15,266 px tall | styled, 5,957 px |
+| xfinity.com | 22 requests fail, 5,527 px | 2 fail, 5,214 and 5,833 px (Firefox and WebKitGTK: 5,833) |
+
+These two sites give 179 of the 985 development Report causes (18%). The baseline
+is the broken side, so both engines are blamed. On crowdstrike.com and
+moengage.com the user agent made no difference. Other sites were not checked.
+
+### Success criteria (proposed)
+
+1. Chrome's captures of both sites match the other engines' page.
+2. The user agent client hints agree with the user agent.
+3. The documentation says what Chrome sends. A site that wants to know that it is
+   visited by a tool has less to go on, so this is the owner's call.
+
+## B57: Causes whose own data shows that the difference is not a layout difference
+
+**Status:** open. Found on 2026-12-28, as B55. Counts are development Report
+causes left after B55's prototype, each counted once, in this order.
+
+| Signal | Causes | Labelled ones |
+|---|---|---|
+| The same drawing is there, more than 3 px higher or lower (Chrome's picture is out of place on dpbossx.net, bunny.net) | 35 | 2 `capture` |
+| The element holds other text in each engine (`th` differs) | 114 | 13 `capture`, 2 `acceptable`, 1 `unclear` |
+| The element is hidden, or beyond the picture, in both | 133 | 9 `acceptable`, 5 `capture`, 2 `unclear` |
+
+No labelled `bug` is among them, but there are only 6. Rules for the three, with
+B55, would take the 985 to about 644 without capturing again. The page's height
+also changed between the measure and the picture in 15 of 708 captures (gandi.net,
+engadget.com by 4,800 px); taking such a capture again would need a capture change.
+
+Two signals looked good and are not proposed. Other images or links in the
+element, and a page that moved, each hold one labelled `bug`. Asking that a
+cause comes back in an independent run would drop 379 of the 985, among the
+labelled ones 33 of 78 `capture`, 5 of 32 `acceptable` and 1 of 6 `bug`, but it
+doubles the capture time.
+
+### Success criteria (proposed)
+
+1. Mutant recall and the planted gates do not get worse. This was not measured: an
+   element beyond the picture can still hold an injected bug.
+2. The thresholds come from the planted suite and the mutants, not from the labels.

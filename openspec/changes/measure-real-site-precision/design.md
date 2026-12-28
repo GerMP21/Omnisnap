@@ -87,6 +87,7 @@
 
 - [One validator: the owner's judgement is the truth] → The guide fixes the categories. The blind kappa shows how far a different labeller (the model) agrees. Every label, with the model's reason, is committed, so anyone can disagree in public.
 - [Anchoring on the model's label] → The blind sample measures agreement without it. The share the owner changed is reported as what it is.
+- [The owner is not a frontend specialist] → A model judged every cause again from its crops, before seeing the labels, and the owner decided again where it differed (131 of 800; 128 changed). It is the same model that labelled first, so it can repeat its own mistakes and it pulls the final labels towards the model's. The report says so, and the blind labels and their kappa stay as they were.
 - [Model labels drift with the model version] → The model id and the prompt hash are on every label. A new model means a new labelling run, recorded as such.
 - [Crops of third-party pages] → Crops are not committed, only selectors, URLs, dates and labels. The owner keeps the packets locally.
 - [A sample misses rare kinds of false alarm] → The report gives the sample and population sizes. If the interval is too wide to decide something, the sample grows by taking the next causes of the same order, and every label already made still counts.
