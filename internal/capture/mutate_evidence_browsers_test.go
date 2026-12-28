@@ -62,8 +62,12 @@ func TestMutantCaptureTakesEvidence(t *testing.T) {
 	out := t.TempDir()
 	engine := "blink"
 	results, err := groundtruth.CaptureMutants(ctx, sess, groundtruth.MutateOptions{
-		Out: out, BaseSlug: "03-overflow", URL: srv.URL("03-overflow"), Engine: engine,
+		Out: out, BaseSlug: "03-overflow", Engine: engine,
 		PerEngine: 1,
+		Load: func(ctx context.Context, s drivers.Session) error {
+			_, err := Load(ctx, s, Options{URL: srv.URL("03-overflow")})
+			return err
+		},
 		Evidence: func(ctx context.Context, s drivers.Session, c *schema.Capture, base string) error {
 			return Evidence(ctx, s, Options{Out: out, Slug: "03-overflow", Engine: engine, Run: "a"}, c, base)
 		},

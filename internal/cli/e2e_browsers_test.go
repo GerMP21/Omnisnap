@@ -73,8 +73,10 @@ const __ce = console.error; console.error = (...a) => { window.__errors.push(a.j
 	if errs, _ := sess.Evaluate(ctx, "JSON.stringify(window.__errors)"); errs != "[]" {
 		t.Errorf("console errors: %s", errs)
 	}
-	loaded, _ := sess.Evaluate(ctx, `(async () => { await Promise.all([...document.images].map((i) => i.decode().catch(() => false))); return String([...document.images].every((i) => i.naturalWidth > 0)); })()`)
+	// The report's images are lazy, and decode() never settles for one that is
+	// too far down the page to load, so ask for all of them first.
+	loaded, err := sess.Evaluate(ctx, `(async () => { await Promise.all([...document.images].map((i) => { i.loading = 'eager'; return i.decode().catch(() => false); })); return String([...document.images].every((i) => i.naturalWidth > 0)); })()`)
 	if loaded != "true" {
-		t.Errorf("screenshots did not load from the report's relative paths")
+		t.Errorf("screenshots did not load from the report's relative paths: %q, %v", loaded, err)
 	}
 }

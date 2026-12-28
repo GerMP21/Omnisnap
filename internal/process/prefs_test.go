@@ -3,6 +3,7 @@ package process
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -17,6 +18,7 @@ user_pref("layout.css.devPixelsPerPx", "1.0");
 user_pref("browser.cache.disk.enable", false);
 user_pref("browser.cache.disk.capacity", 0);
 user_pref("layout.css.prefers-color-scheme.content-override", 1);
+user_pref("intl.accept_languages", "en-US, en");
 user_pref("font.name.serif.x-western", "Liberation Serif");
 user_pref("font.name.sans-serif.x-western", "Liberation Sans");
 user_pref("font.name.monospace.x-western", "Noto Sans Mono");
@@ -24,6 +26,9 @@ user_pref("font.name.serif.x-unicode", "Liberation Serif");
 user_pref("font.name.sans-serif.x-unicode", "Liberation Sans");
 user_pref("font.name.monospace.x-unicode", "Noto Sans Mono");
 `
+	if runtime.GOOS != "linux" { // the other browsers follow the system there
+		want = strings.Replace(want, "user_pref(\"intl.accept_languages\", \"en-US, en\");\n", "", 1)
+	}
 	if got := string(prefsFile(true)); got != want {
 		t.Errorf("prefsFile(true):\n%s\nwant:\n%s", got, want)
 	}

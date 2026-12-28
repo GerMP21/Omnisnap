@@ -25,6 +25,22 @@ func luma(c color.Color) float64 {
 	return float64(0.299*float64(r>>8)) + float64(0.587*float64(g>>8)) + float64(0.114*float64(b>>8))
 }
 
+// photographed reports whether img has a picture of the whole box. A joined
+// screenshot is transparent where no screen was taken: a strip along its right
+// edge, its bottom edge or both (drivers.Stitch). A box that reaches into one
+// has its bottom right corner in it. What lies past the image itself is each
+// reader's own business.
+func photographed(img image.Image, box [4]float64) bool {
+	b := img.Bounds()
+	x := min(int(math.Round(box[0]+box[2])), b.Max.X) - 1
+	y := min(int(math.Round(box[1]+box[3])), b.Max.Y) - 1
+	if !(image.Point{X: x, Y: y}).In(b) {
+		return true // not in the image at all
+	}
+	_, _, _, a := img.At(x, y).RGBA()
+	return a != 0
+}
+
 // crop is a registered crop: luminance samples and whether each lies inside
 // the screenshot.
 type crop struct {
@@ -131,7 +147,7 @@ type Ink struct {
 
 // InkEvidence compares the ink of two registered crops. ok is false when
 // there is nothing to compare (no images, a degenerate box, a crop beyond the
-// screenshot).
+// screenshot or in a part of it without a picture).
 func InkEvidence(imgA, imgB image.Image, boxA, boxB [4]float64) (Ink, bool) {
 	if imgA == nil || imgB == nil {
 		return Ink{}, false
@@ -142,6 +158,9 @@ func InkEvidence(imgA, imgB image.Image, boxA, boxB [4]float64) (Ink, bool) {
 		return Ink{}, false
 	}
 	if boxA[1]+h > float64(imgA.Bounds().Max.Y) || boxB[1]+h > float64(imgB.Bounds().Max.Y) {
+		return Ink{}, false
+	}
+	if !photographed(imgA, [4]float64{boxA[0], boxA[1], w, h}) || !photographed(imgB, [4]float64{boxB[0], boxB[1], w, h}) {
 		return Ink{}, false
 	}
 	step := 1
@@ -232,6 +251,9 @@ func Recolored(imgA, imgB image.Image, boxA, boxB [4]float64) bool {
 	w := math.Max(boxA[2], boxB[2])
 	h := math.Max(boxA[3], boxB[3])
 	if w < 2 || h < 2 {
+		return false
+	}
+	if !photographed(imgA, [4]float64{boxA[0], boxA[1], w, h}) || !photographed(imgB, [4]float64{boxB[0], boxB[1], w, h}) {
 		return false
 	}
 	step := 1

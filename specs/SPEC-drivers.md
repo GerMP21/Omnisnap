@@ -37,19 +37,27 @@ Typed errors: `ErrTimeout`, `ErrNavigation`, `ErrScript` (with the page's messag
 | Need | CDP | BiDi | Classic |
 |---|---|---|---|
 | Navigate + load | `Page.navigate` + `Page.loadEventFired` | `browsingContext.navigate` `wait: complete` | `POST /url` (pageLoad timeout 30 s, or the call's own deadline when it is later) |
-| Evaluate (await promise) | `Runtime.evaluate` `awaitPromise` | `script.evaluate` `awaitPromise` | `POST /execute/async` with a `Promise.resolve(expr).then(done)` wrapper (works whether or not the driver awaits sync results) |
+| The same address up to its `#fragment` | `about:blank` first: the browser would only scroll, with no load event | `about:blank` first | `about:blank` first |
+| JavaScript dialogs | `Page.javascriptDialogOpening`, subscribed before `Page.enable`; `Page.handleJavaScriptDialog` with `accept: false`, or `true` for `beforeunload` | Firefox dismisses them itself | `unhandledPromptBehavior: ignore`, and the session sends `POST /alert/dismiss` and repeats the command that met the dialog |
+| Evaluate (await promise) | `Runtime.evaluate` `awaitPromise` | `script.evaluate` `awaitPromise` | `POST /execute/async` with a `Promise.resolve(expr).then(done)` wrapper (works whether or not the driver awaits sync results). The result comes inside a list, because a dialog ends the command with `null`; the evaluation is kept in the page under a number, so repeating the command does not run it twice |
 | Preload script | `Page.addScriptToEvaluateOnNewDocument` | `script.addPreloadScript` | unsupported (so no network-quiet signal: PRD 1.1.0) |
 | Network idle / failures | `Network.*` events, `loadingFailed.blockedReason` | `network.beforeRequestSent` / `network.fetchError` | unsupported; fixed settle waits in `capture` |
 | Child targets (cross-site iframes, workers) | `Target.setAutoAttach` (flatten, `waitForDebuggerOnStart`), then `Network.enable` and `Runtime.runIfWaitingForDebugger` per child, sent in that order without waiting for the answers (a paused service worker answers only once it is resumed, backlog B58) and ended when the child goes away; one ordered event stream for the page and its children (added 2026-11-17: without it a cross-site iframe keeps the page from ever going idle) | network events cover every browsing context | unsupported |
-| Viewport | `Emulation.setDeviceMetricsOverride` | `browsingContext.setViewport` | window rect, measure-and-correct loop (window chrome varies, resize is async) |
+| Viewport | `Emulation.setDeviceMetricsOverride`, with a 1920x1200 screen on Linux (`SPEC-process.md`) | `browsingContext.setViewport` | window rect, measure-and-correct loop (window chrome varies, resize is async) |
 | Full-page screenshot | scroll-and-stitch viewport shots, as for Classic: `captureBeyondViewport` tells the page that its window is 1x1 px (backlog B53). It stays, with a clip, for a page wider than the viewport or a scale other than 1 | `browsingContext.captureScreenshot` `origin: document` + clip | scroll-and-stitch viewport shots: instant scrolls, the page's answer to them undone before each frame, sticky elements pinned where they were measured, fixed ones hidden after the first frame |
-| User agent | the browser's own without the word `Headless` (`Emulation.setUserAgentOverride` with its own client hints, per session); `navigator.webdriver` is not touched | the browser's own | the browser's own |
+| User agent | the browser's own without the word `Headless` (`Emulation.setUserAgentOverride` with its own client hints, per session and in every frame from another site); `navigator.webdriver` is not touched | the browser's own | the browser's own |
 | Light theme | `Emulation.setEmulatedMedia` per session | a launch preference (`SPEC-process.md`) | launch environment on WebKitGTK; none on Safari |
-| Timeouts | per call | per call | `POST /timeouts` script 60 s, pageLoad 30 s, raised for a call with a later deadline |
+| Timeouts | per call | per call | `POST /timeouts` script 60 s, pageLoad 30 s, raised for a call with a later deadline; the HTTP call ends with the caller's deadline, or after 2 min when there is none |
 
 While a page is scrolled for its screenshot, changes it makes to `class`, `style` and `hidden` attributes are put back before each frame, and elements that are fixed by then are looked for again, so the screenshot shows the page as its geometry was read (backlog B49). Limits: changes inside shadow roots are not seen, and elements the page adds, removes or moves stay so.
 
 Stitching happens in Go (fast PNG decode/encode), unlike the spike's pure-JS PNG library, which made WebKit captures about 2.5× slower than the other engines.
+
+A joined picture keeps what each screen showed: a row that is drawn stays, and a later screen adds only the rows below it, so a fixed element stands where it was measured. When the page does not scroll any further, no more screens are taken. The parts that no screen covers (past the window's right edge, below the last screen) are **transparent**, and the rest is opaque: readers of the picture take a transparent pixel as "not photographed" (`SPEC-appearance-diff.md`).
+
+Dialogs are dismissed because that is what a visitor who closes them gets: `confirm` answers `false` and `prompt` answers `null`. When WebKitWebDriver is asked to dismiss them itself, a command that meets an open dialog answers as if it had run, and it has not (WebKitGTK and WPE 2.54, 2026-12-28).
+
+What a driver adds to a page while it takes a screenshot is a constructed style sheet (`document.adoptedStyleSheets`), which a strict Content Security Policy does not block, as it blocks a `<style>` element. The policy itself stays in force.
 
 ## Commands
 

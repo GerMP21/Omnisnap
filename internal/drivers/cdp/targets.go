@@ -44,13 +44,16 @@ func (s *Session) watchTargets(session string) {
 	go func() {
 		for ev := range events {
 			var p struct {
-				SessionID string `json:"sessionId"`
+				SessionID  string `json:"sessionId"`
+				TargetInfo struct {
+					Type string `json:"type"`
+				} `json:"targetInfo"`
 			}
 			if json.Unmarshal(ev.Params, &p) != nil || p.SessionID == "" {
 				continue
 			}
 			if ev.Method == "Target.attachedToTarget" {
-				s.attachChild(p.SessionID)
+				s.attachChild(p.SessionID, p.TargetInfo.Type)
 			} else {
 				s.detachChild(p.SessionID)
 			}
@@ -64,7 +67,11 @@ func (s *Session) watchTargets(session string) {
 // before it answers must not keep its siblings waiting. They are sent without
 // waiting in between: a paused service worker answers Network.enable only once
 // it has been resumed (backlog B58).
-func (s *Session) attachChild(child string) {
+//
+// A frame of another site gets the page's user agent before it runs: its
+// requests carry it already, its navigator.userAgent does not. Workers of their
+// own (shared, service) answer the call and ignore it.
+func (s *Session) attachChild(child, kind string) {
 	s.c.AddRoute(s.netSub, child)
 	s.addStop(child, func() { s.c.RemoveRoute(s.netSub, child) })
 	s.watchTargets(child)
@@ -74,11 +81,17 @@ func (s *Session) attachChild(child string) {
 		ctx, cancel := context.WithTimeout(context.Background(), childSetup)
 		defer cancel()
 		// Errors are ignored: a target without a network domain still runs.
-		var waits []func() (json.RawMessage, error)
-		for _, c := range []struct {
+		type call struct {
 			method string
 			params any
-		}{{"Network.enable", nil}, {"Target.setAutoAttach", autoAttach}, {"Runtime.runIfWaitingForDebugger", nil}} {
+		}
+		calls := []call{{"Network.enable", nil}, {"Target.setAutoAttach", autoAttach}}
+		if kind == "iframe" && s.userAgent != nil {
+			calls = append(calls, call{"Emulation.setUserAgentOverride", s.userAgent})
+		}
+		calls = append(calls, call{"Runtime.runIfWaitingForDebugger", nil})
+		var waits []func() (json.RawMessage, error)
+		for _, c := range calls {
 			if wait, err := s.c.Send(ctx, child, c.method, c.params, gone, func() error { return errChildGone }); err == nil {
 				waits = append(waits, wait)
 			}

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -48,7 +49,8 @@ type GeckoOptions struct {
 // StartGeckoOptions launches Firefox with explicit options.
 func StartGeckoOptions(ctx context.Context, o GeckoOptions) (*Gecko, error) {
 	root := geckoRoot(o.Exe, o.Root)
-	h, err := spawn(ctx, root, o.Exe, nil, argsForGecko(o.NoFontParity))
+	args := argsForGecko(o.NoFontParity)
+	h, err := spawnEnv(ctx, root, o.Exe, nil, func(d tempDir) ([]string, []string) { return args(d), geckoEnv() })
 	if err != nil {
 		return nil, err
 	}
@@ -58,6 +60,17 @@ func StartGeckoOptions(ctx context.Context, o GeckoOptions) (*Gecko, error) {
 		return nil, err
 	}
 	return &Gecko{Handle: h, WSURL: ws}, nil
+}
+
+// geckoEnv is the screen of a headless Firefox: the one that WebKitGTK has on
+// its private display and that the CDP driver sets in Blink. Headless Firefox
+// has 1366x768 otherwise. Firefox reads these variables on every system, but
+// only Linux gives the other engines this screen.
+func geckoEnv() []string {
+	if runtime.GOOS != "linux" {
+		return nil
+	}
+	return []string{"MOZ_HEADLESS_WIDTH=1920", "MOZ_HEADLESS_HEIGHT=1200"}
 }
 
 // argsForGecko writes user.js into the fresh profile before Firefox starts.

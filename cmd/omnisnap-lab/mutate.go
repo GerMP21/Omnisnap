@@ -140,7 +140,11 @@ func mutateOne(ctx context.Context, dir string, base pageMeta, slot *engineSlot,
 	}
 	e = slot.e
 	results, err := groundtruth.CaptureMutants(ctx, sess, groundtruth.MutateOptions{
-		Out: dir, BaseSlug: base.Slug, URL: base.URL, Engine: e.id,
+		Out: dir, BaseSlug: base.Slug, Engine: e.id,
+		Load: func(ctx context.Context, s drivers.Session) error {
+			_, err := capture.Load(ctx, s, capture.Options{Slug: base.Slug, URL: base.URL, Engine: e.id, Version: e.version})
+			return err
+		},
 		PerEngine: perEngine, RequireEffective: requireEffective,
 		// Same evidence as a clean capture: screenshot and probes are
 		// taken while the bug is applied, so the mutant's causes

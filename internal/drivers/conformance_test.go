@@ -561,8 +561,8 @@ func TestConformance(t *testing.T) {
 						if fmt.Sprint(got) != fmt.Sprint(want) {
 							t.Errorf("marks at %v\nwant %v", got, want)
 						}
-						left, err := s.Evaluate(ctx, `document.querySelectorAll('[data-omnisnap-fixed], #omnisnap-hide-fixed, [style]').length + ' ' + typeof window.__omnisnapHold + ' ' + scrollY`)
-						if err != nil || left != "0 undefined 0" {
+						left, err := s.Evaluate(ctx, `document.querySelectorAll('[data-omnisnap-fixed], [style]').length + ' ' + typeof window.__omnisnapHold + ' ' + typeof window.__omnisnapHideFixed + ' ' + scrollY`)
+						if err != nil || left != "0 undefined undefined 0" {
 							t.Errorf("left in the page: %q, %v; want nothing, at the top", left, err)
 						}
 					})

@@ -23,6 +23,9 @@ import (
 type Client struct {
 	base string
 	http *http.Client
+	// limit ends a call whose caller gave no deadline. One with a deadline
+	// lasts as long as the caller allows.
+	limit time.Duration
 	// Capabilities are the requested session capabilities (browserName and
 	// the driver-specific browser options).
 	Capabilities map[string]any
@@ -32,8 +35,9 @@ type Client struct {
 // "http://127.0.0.1:9515"). Call Status to wait until it listens.
 func New(base string) *Client {
 	return &Client{
-		base: base,
-		http: &http.Client{Timeout: 2 * time.Minute}, // /url waits out the pageLoad timeout
+		base:  base,
+		http:  &http.Client{},
+		limit: 2 * time.Minute, // /url waits out the pageLoad timeout
 		Capabilities: map[string]any{
 			"alwaysMatch": map[string]any{},
 		},
@@ -65,6 +69,11 @@ func (e *wdError) Error() string { return e.Code + ": " + e.Message }
 
 // call performs one command. out receives the response's "value".
 func (c *Client) call(ctx context.Context, method, path string, body, out any) error {
+	if _, ok := ctx.Deadline(); !ok {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, c.limit)
+		defer cancel()
+	}
 	var r io.Reader
 	if body != nil {
 		b, err := json.Marshal(body)

@@ -1,0 +1,16 @@
+{"method": "POST", "path": "/session", "status": 200, "value": {"sessionId": "s1", "capabilities": {"browserName": "MiniBrowser", "browserVersion": "2.48"}}}
+{"method": "POST", "path": "/session/s1/timeouts", "status": 200, "value": null}
+{"method": "POST", "path": "/session/s1/url", "status": 200, "value": null}
+{"method": "POST", "path": "/session/s1/url", "status": 200, "value": null}
+{"method": "POST", "path": "/session/s1/alert/dismiss", "status": 200, "value": null}
+{"method": "POST", "path": "/session/s1/execute/async", "status": 500, "value": {"error": "unexpected alert open", "message": ""}}
+{"method": "POST", "path": "/session/s1/alert/dismiss", "status": 200, "value": null}
+{"method": "POST", "path": "/session/s1/execute/async", "status": 200, "value": [true]}
+{"method": "POST", "path": "/session/s1/execute/async", "status": 200, "value": null}
+{"method": "POST", "path": "/session/s1/alert/dismiss", "status": 200, "value": null}
+{"method": "POST", "path": "/session/s1/execute/async", "status": 200, "value": ["measured"]}
+{"method": "POST", "path": "/session/s1/url", "status": 200, "value": null}
+{"method": "POST", "path": "/session/s1/alert/dismiss", "status": 404, "value": {"error": "no such alert", "message": ""}}
+{"method": "POST", "path": "/session/s1/url", "status": 200, "value": null}
+{"method": "POST", "path": "/session/s1/alert/dismiss", "status": 404, "value": {"error": "no such alert", "message": ""}}
+{"method": "DELETE", "path": "/session/s1", "status": 200, "value": null}

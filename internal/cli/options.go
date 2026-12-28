@@ -38,6 +38,7 @@ type options struct {
 	noAudit     bool
 	noWarm      bool // never build a branded template during a run (SPEC-branded.md)
 	neutral     bool
+	braveScreen bool // Brave gets every engine's screen (branded.ScreenSwitches)
 	json        bool
 	quiet       bool
 	verbose     bool
@@ -95,6 +96,7 @@ func runFlags(o *options) *flag.FlagSet {
 	fs.BoolVar(&o.noAudit, "no-audit", false, "skip the single-engine layout audit")
 	fs.BoolVar(&o.noWarm, "no-warm", false, "do not warm Brave or Edge before the captures (no visits outside the job)")
 	fs.BoolVar(&o.neutral, "neutral", false, "fresh profile with branded browsers' blocking disabled where possible")
+	fs.BoolVar(&o.braveScreen, "brave-screen", true, "on Linux, Brave reports the same 1920x1200 screen as the other engines; false keeps the one its fingerprinting protection makes up")
 	fs.BoolVar(&o.json, "json", false, "NDJSON progress on stdout, nothing else")
 	fs.BoolVar(&o.quiet, "quiet", false, "print only the report path and errors")
 	fs.BoolVar(&o.verbose, "verbose", false, "more detail on errors")

@@ -7,7 +7,7 @@
 {"recv":{"id":6,"sessionId":"S1","result":{"result":{"type":"number","value":2,"description":"2"}}}}
 {"send":{"id":7,"sessionId":"S1","method":"Runtime.evaluate","params":{"expression":"Promise.resolve(JSON.stringify({a: 1}))","awaitPromise":true,"returnByValue":true}}}
 {"recv":{"id":7,"sessionId":"S1","result":{"result":{"type":"string","value":"{\"a\":1}"}}}}
-{"send":{"id":8,"sessionId":"S1","method":"Emulation.setDeviceMetricsOverride","params":{"width":1280,"height":800,"deviceScaleFactor":1,"mobile":false}}}
+{"send":{"id":8,"sessionId":"S1","method":"Emulation.setDeviceMetricsOverride","params":{"width":1280,"height":800,"deviceScaleFactor":1,"mobile":false,"screenWidth":1920,"screenHeight":1200}}}
 {"recv":{"id":8,"sessionId":"S1","result":{}}}
 {"send":{"id":9,"sessionId":"S1","method":"Runtime.evaluate","params":{"expression":"JSON.stringify([innerWidth, innerHeight, devicePixelRatio])","awaitPromise":true,"returnByValue":true}}}
 {"recv":{"id":9,"sessionId":"S1","result":{"result":{"type":"string","value":"[1280,800,1]"}}}}

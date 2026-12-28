@@ -24,8 +24,11 @@ type Frame struct {
 	PNG []byte
 }
 
-// Stitch joins viewport-sized frames into one width x height image on a white
-// background. It is the Go replacement for the spike's JS stitching (which
+// Stitch joins viewport-sized frames into one width x height image. A row that
+// a frame has drawn stays: a later frame adds only the rows below it, because
+// the first one shows the page with its fixed elements, as it was measured.
+// What no frame covers is transparent, which means "no picture" to every reader
+// of the image (mark-uncaptured-picture-areas); the rest is opaque. It is the Go replacement for the spike's JS stitching (which
 // made WebKit captures about 2.5x slower than the other engines): png.Decode
 // and image/draw do the work natively.
 func Stitch(width, height int, frames []Frame) ([]byte, error) {
@@ -33,7 +36,7 @@ func Stitch(width, height int, frames []Frame) ([]byte, error) {
 		return nil, fmt.Errorf("drivers: stitch: %dx%d image", width, height)
 	}
 	canvas := image.NewRGBA(image.Rect(0, 0, width, height))
-	draw.Draw(canvas, canvas.Bounds(), image.White, image.Point{}, draw.Src)
+	covered := 0 // the rows above it are drawn
 	for i, f := range frames {
 		img, err := png.Decode(bytes.NewReader(f.PNG))
 		if err != nil {
@@ -43,12 +46,14 @@ func Stitch(width, height int, frames []Frame) ([]byte, error) {
 		// The frame's rows go to canvas y = f.Y + (row - b.Min.Y); columns
 		// start at the frame's left edge. Rows past the canvas and columns
 		// past its width are dropped (a 2560 px cap, or DPR > 1).
-		dst := image.Rect(0, f.Y, b.Dx(), f.Y+b.Dy()).Intersect(canvas.Bounds())
+		dst := image.Rect(0, max(f.Y, covered), b.Dx(), f.Y+b.Dy()).Intersect(canvas.Bounds())
 		if dst.Empty() {
-			continue // entirely above or below the capture
+			continue // nothing new, or entirely above or below the capture
 		}
+		covered = dst.Max.Y
 		src := image.Pt(b.Min.X+dst.Min.X, b.Min.Y+dst.Min.Y-f.Y)
-		draw.Draw(canvas, dst, img, src, draw.Src)
+		draw.Draw(canvas, dst, image.White, image.Point{}, draw.Src)
+		draw.Draw(canvas, dst, img, src, draw.Over)
 	}
 	var buf bytes.Buffer
 	if err := png.Encode(&buf, canvas); err != nil {
@@ -96,6 +101,16 @@ const (
     if (Math.abs(x - r.left) >= 0.5) el.style.setProperty('left', x - r.left + 'px', 'important');
     if (Math.abs(y - r.top) >= 0.5) el.style.setProperty('top', y - r.top + 'px', 'important');
   }
+  // The attribute gets its exact text back. A strict Content Security Policy
+  // lets it change and not the style, which then is set as well.
+  const putStyle = (el, text) => {
+    el.setAttribute('style', text);
+    const want = document.createElement('i').style;
+    want.cssText = text;
+    if (!el.style || el.style.cssText === want.cssText) return;
+    el.style.cssText = text;
+    el.setAttribute('style', text);
+  };
   const queue = [];
   const observer = new MutationObserver((records) => { queue.push(...records); });
   const tag = () => {
@@ -119,7 +134,9 @@ const (
     for (const [el, values] of first) {
       for (const [name, value] of values) {
         if (el.getAttribute(name) === value) continue;
-        if (value === null) el.removeAttribute(name); else el.setAttribute(name, value);
+        if (value === null) el.removeAttribute(name);
+        else if (name === 'style') putStyle(el, value);
+        else el.setAttribute(name, value);
       }
     }
     observer.takeRecords(); // our own changes
@@ -129,18 +146,20 @@ const (
     observer.disconnect();
     for (const [el, { style }] of pinned) {
       el.getAttribute('style'); // WebKit writes it out lazily, and would leave it empty
-      if (style === null) el.removeAttribute('style'); else el.setAttribute('style', style);
+      if (style === null) el.removeAttribute('style'); else putStyle(el, style);
     }
     delete window.__omnisnapHold;
   };
   return 0;
 })()`
 	hideFixedScript = `(() => {
-  const s = document.createElement('style');
-  s.id = 'omnisnap-hide-fixed';
+  // A constructed style sheet: a strict Content Security Policy blocks a
+  // <style> element.
+  const s = new CSSStyleSheet();
   // Without a transition: with one, the content is still visible in the frame.
-  s.textContent = '[data-omnisnap-fixed], [data-omnisnap-fixed] * { visibility: hidden !important; transition: none !important; }';
-  document.documentElement.append(s);
+  s.replaceSync('[data-omnisnap-fixed], [data-omnisnap-fixed] * { visibility: hidden !important; transition: none !important; }');
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, s];
+  window.__omnisnapHideFixed = s;
   return 0;
 })()`
 	// scrollToScript scrolls, lets the page answer for two animation frames,
@@ -164,7 +183,8 @@ const (
   const raf = window.__omnisnapRAF || requestAnimationFrame;
   raf(() => raf(() => {
     if (window.__omnisnapHold) { window.__omnisnapHold(); window.__omnisnapHold.stop(); }
-    document.getElementById('omnisnap-hide-fixed')?.remove();
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets].filter((s) => s !== window.__omnisnapHideFixed);
+    delete window.__omnisnapHideFixed;
     for (const el of document.querySelectorAll('[data-omnisnap-fixed]')) el.removeAttribute('data-omnisnap-fixed');
     resolve(0);
   }));
@@ -180,7 +200,8 @@ type ShotFunc func(ctx context.Context) ([]byte, error)
 // ScrollAndStitch captures a whole page through a session that can only
 // screenshot its viewport (WebDriver Classic; BiDi without document-origin
 // support). docW and docH are the document's scroll size in CSS px; frames
-// are taken every viewportHeight px until the page is covered.
+// are taken every viewportHeight px until the page is covered, or until it does
+// not scroll any further.
 func ScrollAndStitch(ctx context.Context, evaluate EvalFunc, shot ShotFunc, docW, docH float64, viewportHeight int) ([]byte, error) {
 	if viewportHeight <= 0 {
 		return nil, fmt.Errorf("drivers: stitch: viewport height %d", viewportHeight)
@@ -207,6 +228,9 @@ func ScrollAndStitch(ctx context.Context, evaluate EvalFunc, shot ShotFunc, docW
 		var scrollY int
 		if err := json.Unmarshal([]byte(raw), &scrollY); err != nil {
 			return nil, fmt.Errorf("drivers: stitch: scroll position %q: %w", raw, err)
+		}
+		if n := len(frames); n > 0 && scrollY <= frames[n-1].Y {
+			break // the page does not scroll there: it would be the same screen again
 		}
 		if len(frames) == 1 {
 			if _, err := evaluate(ctx, hideFixedScript); err != nil {

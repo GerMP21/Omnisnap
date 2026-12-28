@@ -5,6 +5,7 @@ import (
 	"sort"
 
 	"github.com/GerMP21/Omnisnap/internal/groundtruth"
+	"github.com/GerMP21/Omnisnap/internal/layoutdiff"
 	"github.com/GerMP21/Omnisnap/internal/pipeline"
 	"github.com/GerMP21/Omnisnap/internal/schema"
 )
@@ -55,18 +56,21 @@ func (s *MutantScorer) Score(engine, mutantDir string, mutated *schema.Capture, 
 	if clean == nil {
 		return MutantVerdict{}, fmt.Errorf("%s has no clean run", engine)
 	}
-	_, pair := Compare(s.pageDir, mutantDir, s.slug, baselineID, engine, bA, bA2, mutated, nil, s.caps)
+	mutant, pair := Compare(s.pageDir, mutantDir, s.slug, baselineID, engine, bA, bA2, mutated, nil, s.caps)
 	// A cause the clean cross-engine diff already had existed before the
 	// injection: never positive. Its refs carry the clean capture's node ids,
 	// so the exclusion compares elements, not selectors.
 	cleanRefs, ok := s.clean[engine]
 	if !ok {
-		_, cp := Compare(s.pageDir, s.pageDir, s.slug, baselineID, engine, bA, bA2, clean, clean2, s.caps)
-		cleanRefs = CauseRefs(cp.Causes)
+		compared, cp := Compare(s.pageDir, s.pageDir, s.slug, baselineID, engine, bA, bA2, clean, clean2, s.caps)
+		cleanRefs = inRunA(CauseRefs(cp.Causes), map[string]*layoutdiff.Match{
+			"A": toRunA(compared.RunA, bA, bA2), "B": toRunA(compared.RunB, clean, clean2),
+		})
 		s.clean[engine] = cleanRefs
 	}
 	pos := groundtruth.PositiveCauses(groundtruth.CauseJoin{
-		Causes: CauseRefs(pair.Causes), Label: label, Mutant: mutated, Clean: clean,
+		Causes: inRunA(CauseRefs(pair.Causes), map[string]*layoutdiff.Match{"A": toRunA(mutant.RunA, bA, bA2)}),
+		Label:  label, Mutant: mutated, Clean: clean,
 		Baseline: bA, CleanCauses: cleanRefs,
 	})
 	ids := make([]string, 0, len(pos))
@@ -88,6 +92,34 @@ func CauseRefs(causes []pipeline.FindingsCause) []groundtruth.CauseRef {
 		refs = append(refs, ref)
 	}
 	return refs
+}
+
+// toRunA matches an engine's run b with its run a when run b was the one
+// compared; nil means that the nodes are run a's already.
+func toRunA(run string, a, b *schema.Capture) *layoutdiff.Match {
+	if run != "b" {
+		return nil
+	}
+	return layoutdiff.MatchTrees(layoutdiff.Prep(b, ""), layoutdiff.Prep(a, ""))
+}
+
+// inRunA gives every cause the number its element has in its engine's run a,
+// where the answer key looks it up (settle-mutants-like-captures, design
+// decision 2). The matches are by side. A cause whose element is not in run a is
+// left out: it is on no labelled element, so it is not positive.
+func inRunA(refs []groundtruth.CauseRef, matches map[string]*layoutdiff.Match) []groundtruth.CauseRef {
+	out := make([]groundtruth.CauseRef, 0, len(refs))
+	for _, ref := range refs {
+		if m := matches[ref.Side]; m != nil && ref.HasNode {
+			n := m.PairOf[ref.Node]
+			if n == nil {
+				continue
+			}
+			ref.Node = n.UID
+		}
+		out = append(out, ref)
+	}
+	return out
 }
 
 // BaselineExcept prefers a Blink engine other than the mutated one, then any

@@ -58,6 +58,7 @@ type Session struct {
 	netSub   func() // ends the event subscription
 	netOK    bool   // network events are enabled (Firefox emits them only when subscribed)
 	subID    string // BiDi subscription of this tab's events, for unsubscribe
+	at       string // the address last loaded
 	stitch   bool   // no document-origin screenshots: scroll and stitch
 	closeMux sync.Mutex
 }
@@ -107,8 +108,19 @@ func call(ctx context.Context, c *wsrpc.Conn, method string, params, out any) er
 	return nil
 }
 
-// Navigate loads url and waits until it is complete (the load event).
+// Navigate loads url from the start and waits until it is complete (the load
+// event).
 func (s *Session) Navigate(ctx context.Context, url string) error {
+	if drivers.OnlyFragmentDiffers(s.at, url) {
+		if err := s.load(ctx, "about:blank"); err != nil {
+			return err
+		}
+	}
+	s.at = url
+	return s.load(ctx, url)
+}
+
+func (s *Session) load(ctx context.Context, url string) error {
 	s.net.reset()
 	err := call(ctx, s.c, "browsingContext.navigate", map[string]any{"context": s.context, "url": url, "wait": "complete"}, nil)
 	var be *bidiError

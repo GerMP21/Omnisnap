@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/GerMP21/Omnisnap/internal/groundtruth"
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -275,4 +277,40 @@ func TestRetryReplacesPreviousAttempt(t *testing.T) {
 		t.Fatal("want the navigation error")
 	}
 	assertOnly(t, dir, "chrome-a.error.txt")
+}
+
+// settle-mutants-like-captures: a page is loaded for its mutants with the steps
+// of a clean capture, again when the network changed.
+func TestAMutatedPageIsLoadedLikeACleanOne(t *testing.T) {
+	for _, caps := range []drivers.Capabilities{{NetworkIdle: true}, {}} {
+		for _, hits := range [][]string{nil, {"request", ""}} {
+			calls := func(run func(*fakeSession, Options) error) []string {
+				f := newFake()
+				f.caps, f.netChanged = caps, slices.Clone(hits)
+				o := opts(t)
+				o.settle = time.Millisecond
+				if err := run(f, o); err != nil {
+					t.Fatal(err)
+				}
+				return f.calls[:slices.Index(f.calls, "extract")]
+			}
+			clean := calls(func(f *fakeSession, o Options) error {
+				_, err := Page(context.Background(), f, o)
+				return err
+			})
+			clean = slices.DeleteFunc(clean, func(c string) bool { return c == "theme" }) // read, not loaded
+			mutated := calls(func(f *fakeSession, o Options) error {
+				_, err := groundtruth.CaptureBaseline(context.Background(), f, groundtruth.BaselineOptions{
+					Load: func(ctx context.Context, s drivers.Session) error {
+						_, err := Load(ctx, s, o)
+						return err
+					},
+				})
+				return err
+			})
+			if !slices.Equal(clean, mutated) {
+				t.Errorf("a clean capture calls\n%q\nand a page to be mutated\n%q", clean, mutated)
+			}
+		}
+	}
 }

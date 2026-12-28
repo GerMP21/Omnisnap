@@ -3,8 +3,11 @@ package classic
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"github.com/GerMP21/Omnisnap/internal/drivers"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 	"time"
 )
@@ -25,6 +28,11 @@ func TestLongerDeadlinesReachTheDriver(t *testing.T) {
 				t.Error(err)
 			}
 			sent = append(sent, l)
+		case "/session/s1/execute/async":
+			value = "[1]"
+		case "/session/s1/alert/dismiss":
+			w.WriteHeader(http.StatusNotFound)
+			value = `{"error":"no such alert","message":""}`
 		}
 		_, _ = w.Write([]byte(`{"value":` + value + `}`))
 	}))
@@ -56,5 +64,38 @@ func TestLongerDeadlinesReachTheDriver(t *testing.T) {
 	within(100*time.Second, eval)
 	if len(sent) != 3 || sent[2].Script < 95000 || sent[2].PageLoad < 85000 {
 		t.Fatalf("timeouts sent: %v; want script raised to about 100000, pageLoad kept", sent)
+	}
+}
+
+// The caller's deadline decides how long a command may take; the client's own
+// limit is for a caller that gave none.
+func TestTheCallersDeadlineLimitsACall(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		time.Sleep(300 * time.Millisecond)
+		_, _ = w.Write([]byte(`{"value":{"ready":true}}`))
+	}))
+	defer srv.Close()
+	c := New(srv.URL)
+	c.limit = 50 * time.Millisecond
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := c.Status(ctx); err != nil {
+		t.Errorf("a slow answer within the caller's deadline: %v", err)
+	}
+	if err := c.Status(context.Background()); !errors.Is(err, drivers.ErrTimeout) {
+		t.Errorf("without a deadline: %v; want ErrTimeout", err)
+	}
+}
+
+// The session dismisses the dialogs itself, and the requested capabilities stay as they were.
+func TestSessionsDismissDialogs(t *testing.T) {
+	requested := map[string]any{"alwaysMatch": map[string]any{"browserName": "MiniBrowser"}}
+	got := withPrompts(requested)
+	want := map[string]any{"alwaysMatch": map[string]any{"browserName": "MiniBrowser", "unhandledPromptBehavior": "ignore"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("withPrompts = %v; want %v", got, want)
+	}
+	if len(requested["alwaysMatch"].(map[string]any)) != 1 {
+		t.Errorf("the caller's capabilities changed: %v", requested)
 	}
 }

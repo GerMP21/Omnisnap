@@ -12,10 +12,14 @@
   // Same layout viewport in every engine: no root scrollbar and no reserved
   // gutter (Chrome keeps a 15px gutter for `scrollbar-gutter: stable` even
   // with --hide-scrollbars; Firefox's overlay scrollbars never reserve one).
-  const norm = document.createElement('style');
-  norm.setAttribute('data-omnisnap', 'normalize');
-  norm.textContent = 'html { scrollbar-width: none !important; }';
-  document.documentElement.append(norm);
+  // A constructed style sheet, because a strict Content Security Policy blocks
+  // a <style> element.
+  const norm = new CSSStyleSheet();
+  norm.replaceSync('html { scrollbar-width: none !important; }');
+  const normalize = () => {
+    if (![...document.adoptedStyleSheets].includes(norm)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, norm];
+  };
+  normalize();
 
   if (document.readyState !== 'complete') {
     await within(new Promise((r) => addEventListener('load', r, { once: true })), 15000);
@@ -128,6 +132,7 @@
   window.setTimeout = noop;
   window.setInterval = noop;
   window.requestAnimationFrame = noop;
+  normalize(); // the page can have replaced its sheets meanwhile
 
   return JSON.stringify({ ms: Math.round(performance.now() - t0), finished, frozen, timersCleared: lastId, scrolledTo: maxH, pendingImages: pending.length });
 })()

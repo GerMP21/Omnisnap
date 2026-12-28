@@ -6,6 +6,7 @@ import (
 	"errors"
 	"image"
 	"image/color"
+	"image/draw"
 	"image/png"
 	"path/filepath"
 	"strings"
@@ -49,6 +50,31 @@ func shot(t *testing.T, h, inked int) []byte {
 		t.Fatal(err)
 	}
 	return b.Bytes()
+}
+
+// Text below the last screen of a page that does not scroll has no picture: it
+// says nothing about what was painted. A wholly transparent picture does.
+func TestCheckPaintedSkipsWhatWasNotPhotographed(t *testing.T) {
+	full, err := png.Decode(bytes.NewReader(shot(t, 1000, 4)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	encode := func(rows int) []byte {
+		img := image.NewRGBA(full.Bounds())
+		draw.Draw(img, image.Rect(0, 0, 400, rows), full, image.Point{}, draw.Src)
+		var b bytes.Buffer
+		if err := png.Encode(&b, img); err != nil {
+			t.Fatal(err)
+		}
+		return b.Bytes()
+	}
+	// 30 boxes and 10 of them photographed, 4 with ink.
+	if err := checkPainted(encode(310), textRow(30)); err != nil {
+		t.Errorf("the first screen is painted: %v", err)
+	}
+	if err := checkPainted(encode(0), textRow(30)); !errors.Is(err, ErrUnpainted) {
+		t.Errorf("a transparent picture: %v; want ErrUnpainted", err)
+	}
 }
 
 func TestCheckPainted(t *testing.T) {

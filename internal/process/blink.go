@@ -14,7 +14,9 @@ import (
 // blinkArgs are the spike's Blink flags (SPEC-process.md, "Launch
 // configuration"): headless, no scrollbars, DPR 1, and no disk cache (a crawl
 // would otherwise write hundreds of MB per session, which WSL's virtual disk
-// never gives back).
+// never gives back). A headless Blink on Linux finds no pointer, so it is told
+// that it has a mouse, as Firefox and a visitor's desktop do
+// (align-browser-environment). The numbers are Blink's own: hover, and fine.
 func blinkArgs(profile string) []string { return blinkArgsMode(profile, true) }
 
 // blinkArgsMode is blinkArgs with the window left visible for the branded
@@ -33,6 +35,7 @@ func blinkArgsMode(profile string, headless bool) []string {
 		"--force-device-scale-factor=1",
 		"--disk-cache-size=1",
 		"--media-cache-size=1",
+		"--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
 		"--remote-debugging-port=0",
 		"--user-data-dir="+profile,
 	)

@@ -86,7 +86,7 @@ func textsNear(A *layoutdiff.Tree, M *layoutdiff.Match, deltas map[int]layoutdif
 // bestHeight looks for what imgB shows in boxB up and down imgA from boxA. It
 // gives the offset where it fits best, the correlation there, and the best one
 // within the search radius of the box itself. ok is false for a crop that is
-// outside the picture or has next to nothing drawn in it.
+// outside the picture, not photographed, or has next to nothing drawn in it.
 func bestHeight(imgA, imgB image.Image, boxA, boxB [4]float64) (at int, corr, inPlace float64, ok bool) {
 	const flat = 4.0 // luma deviation under which a crop is a plain surface
 	r := math.Round
@@ -98,6 +98,9 @@ func bestHeight(imgA, imgB image.Image, boxA, boxB [4]float64) (at int, corr, in
 	xa, xb, w = xa+cut, xb+cut, w-cut
 	w = min(w, ba.Max.X-xa, bb.Max.X-xb)
 	if w < 8 || h < 8 || yb < bb.Min.Y || yb+h > bb.Max.Y {
+		return 0, 0, 0, false
+	}
+	if !photographed(imgA, boxA) || !photographed(imgB, boxB) {
 		return 0, 0, 0, false
 	}
 	step := max(1, int(math.Sqrt(float64(w*h)/displacementSamples)))
@@ -115,6 +118,9 @@ func bestHeight(imgA, imgB image.Image, boxA, boxB [4]float64) (at int, corr, in
 	// The strip of imgA that the search reads, once.
 	top := max(ba.Min.Y, ya-maxDisplacement)
 	end := min(ba.Max.Y, ya+maxDisplacement+h)
+	for end > top && !photographed(imgA, [4]float64{float64(xa), float64(end - 1), float64(w), 1}) {
+		end-- // no picture there
+	}
 	if end-top < h {
 		return 0, 0, 0, false
 	}

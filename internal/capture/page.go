@@ -54,17 +54,8 @@ const darkThemeScript = `matchMedia('(prefers-color-scheme: dark)').matches`
 
 func page(ctx context.Context, s drivers.Session, o Options, base string) (Result, error) {
 	start := time.Now()
-	vp := o.viewport()
 
-	// 1. Normalize the viewport (the root scrollbar is hidden by stabilize.js).
-	stepCtx, cancel := context.WithTimeout(ctx, o.scriptTimeout())
-	_, err := s.SetViewport(stepCtx, vp.Width, vp.Height, vp.DeviceScaleFactor)
-	cancel()
-	if err != nil {
-		return Result{}, fmt.Errorf("viewport: %w", err)
-	}
-	// 2-3. Load and settle the page, again when the network changed meanwhile.
-	stab, err := load(ctx, s, o)
+	stab, err := Load(ctx, s, o) // steps 1 to 3
 	if err != nil {
 		return Result{}, err
 	}
@@ -117,11 +108,23 @@ const networkChanged = "ERR_NETWORK_CHANGED"
 // maxLoads is how many times a page is loaded while the network keeps changing.
 const maxLoads = 3
 
-// load opens the page and settles it. When a network change stopped the
-// navigation or any request, the page lacks content that the other engines
-// have, so it is loaded again. The last load counts whatever it lost: its
-// failed requests are in the capture.
-func load(ctx context.Context, s drivers.Session, o Options) (schema.Stabilize, error) {
+// Load is steps 1 to 3 of a capture: it sizes the window, opens the page and
+// settles it. The lab loads a page with it before it injects a bug, so a
+// mutant's page is in the state of a clean capture's
+// (settle-mutants-like-captures).
+//
+// When a network change stopped the navigation or any request, the page lacks
+// content that the other engines have, so it is loaded again. The last load
+// counts whatever it lost: its failed requests are in the capture.
+func Load(ctx context.Context, s drivers.Session, o Options) (schema.Stabilize, error) {
+	// 1. Normalize the viewport (the root scrollbar is hidden by stabilize.js).
+	vp := o.viewport()
+	stepCtx, cancel := context.WithTimeout(ctx, o.scriptTimeout())
+	_, err := s.SetViewport(stepCtx, vp.Width, vp.Height, vp.DeviceScaleFactor)
+	cancel()
+	if err != nil {
+		return schema.Stabilize{}, fmt.Errorf("viewport: %w", err)
+	}
 	afterLoad := o.AfterLoad
 	for n := 1; ; n++ {
 		stab, err := loadOnce(ctx, s, o, &afterLoad)

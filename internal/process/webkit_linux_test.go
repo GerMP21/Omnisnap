@@ -3,6 +3,8 @@
 package process
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -41,5 +43,50 @@ func TestWebKitEnvIgnoresTheDesktop(t *testing.T) {
 		if env := webkitEnv(d); !slices.Contains(env, "GSETTINGS_BACKEND=memory") {
 			t.Errorf("%s: env %q does not keep GTK from the desktop's settings", name, env)
 		}
+	}
+}
+
+// fakeWeston puts a weston that prints help on PATH, and counts its runs.
+func fakeWeston(t *testing.T, help string) (runs func() int) {
+	t.Helper()
+	dir := t.TempDir()
+	script := "#!/bin/sh\necho run >> " + dir + "/runs\necho '" + help + "'\n"
+	if err := os.WriteFile(filepath.Join(dir, "weston"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv(headlessEnv, "")
+	return func() int {
+		b, _ := os.ReadFile(filepath.Join(dir, "runs"))
+		return strings.Count(string(b), "run")
+	}
+}
+
+func TestPointerWarning(t *testing.T) {
+	runs := fakeWeston(t, "  --height=HEIGHT")
+	for range 2 {
+		if w := PointerWarning(); !strings.Contains(w, "webkitgtk") || !strings.Contains(w, "Weston 15") {
+			t.Errorf("without the option: %q", w)
+		}
+	}
+	if runs() != 1 {
+		t.Errorf("weston --help ran %d times; want once per process", runs())
+	}
+	t.Setenv(headlessEnv, "0")
+	if w := PointerWarning(); w != "" {
+		t.Errorf("on the desktop: %q", w)
+	}
+	fakeWeston(t, "  --fake-seat  Use a fake seat for compatibility")
+	if w := PointerWarning(); w != "" {
+		t.Errorf("with the option: %q", w)
+	}
+}
+
+func TestEnglishEnv(t *testing.T) {
+	if got := englishEnv("linux"); !slices.Equal(got, []string{"LC_ALL=en_US.UTF-8", "LANG=en_US.UTF-8", "LANGUAGE=en_US"}) {
+		t.Errorf("englishEnv(linux) = %q", got)
+	}
+	if got := englishEnv("darwin"); got != nil {
+		t.Errorf("englishEnv(darwin) = %q", got)
 	}
 }

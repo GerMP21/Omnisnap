@@ -43,12 +43,16 @@ type Session struct {
 	targetID string
 	id       string // CDP sessionId
 
+	at string // the address last loaded
+
 	crashed   chan struct{} // closed when the page crashes
 	crashOnce sync.Once
 	net       *network
 	netSub    *wsrpc.Subscription // network events of the page and its child targets
 
-	mu     sync.Mutex
+	mu        sync.Mutex
+	userAgent map[string]any // Emulation.setUserAgentOverride's parameters; nil: none
+
 	stops  map[string][]func() // per CDP session (the page's and its children's): end its subscriptions
 	closed bool
 }
@@ -76,7 +80,7 @@ func (b *Browser) NewSession(ctx context.Context) (*Session, error) {
 		return nil, err
 	}
 	s := &Session{c: b.c, targetID: target.TargetID, id: attached.SessionID, crashed: make(chan struct{}),
-		net: newNetwork(), stops: map[string][]func(){}}
+		net: newNetwork(), userAgent: userAgent, stops: map[string][]func(){}}
 	// Subscribe before enabling the domains that send the events.
 	crashes, stopCrash := s.c.Subscribe(s.id, "Inspector.targetCrashed")
 	go func() {
@@ -85,6 +89,10 @@ func (b *Browser) NewSession(ctx context.Context) (*Session, error) {
 		}
 	}()
 	s.addStop(s.id, stopCrash)
+	// Before Page.enable: a page's first script can open one.
+	dialogs, stopDialogs := s.c.Subscribe(s.id, "Page.javascriptDialogOpening")
+	go s.answerDialogs(dialogs)
+	s.addStop(s.id, stopDialogs)
 	netSub, stopNet := s.c.SubscribeBuffered(s.id, networkEvents, networkMethods...)
 	s.netSub = netSub
 	go s.net.follow(netSub.C())
@@ -114,6 +122,26 @@ func (b *Browser) NewSession(ctx context.Context) (*Session, error) {
 		return nil, err
 	}
 	return s, nil
+}
+
+// dialogAnswer bounds the answer to one dialog.
+const dialogAnswer = 10 * time.Second
+
+// answerDialogs dismisses every alert, confirm and prompt, as Firefox does: an
+// open one stops the page and the other tabs of its process
+// (capture-through-dialogs-and-csp). A page that asks before it is left is
+// left: dismissing that dialog would keep it.
+func (s *Session) answerDialogs(dialogs <-chan wsrpc.Event) {
+	for ev := range dialogs {
+		var p struct {
+			Type string `json:"type"`
+		}
+		_ = json.Unmarshal(ev.Params, &p)
+		ctx, cancel := context.WithTimeout(context.Background(), dialogAnswer)
+		// An error means that the dialog, or the page, is gone.
+		_ = s.call(ctx, "Page.handleJavaScriptDialog", map[string]any{"accept": p.Type == "beforeunload"}, nil)
+		cancel()
+	}
 }
 
 func (b *Browser) call(ctx context.Context, method string, params, out any) error {
@@ -163,8 +191,18 @@ func (s *Session) stop() {
 	}
 }
 
-// Navigate loads url and waits for the load event.
+// Navigate loads url from the start and waits for the load event.
 func (s *Session) Navigate(ctx context.Context, url string) error {
+	if drivers.OnlyFragmentDiffers(s.at, url) {
+		if err := s.load(ctx, "about:blank"); err != nil {
+			return err
+		}
+	}
+	s.at = url
+	return s.load(ctx, url)
+}
+
+func (s *Session) load(ctx context.Context, url string) error {
 	s.net.reset()
 	// Subscribe first: the load event can arrive right after the reply.
 	loaded, stop := s.c.Subscribe(s.id, "Page.loadEventFired")
@@ -233,9 +271,14 @@ func (s *Session) Evaluate(ctx context.Context, expr string) (string, error) {
 // viewportProbe measures the viewport the page actually got.
 const viewportProbe = "JSON.stringify([innerWidth, innerHeight, devicePixelRatio])"
 
+// The screen that pages see: WebKitGTK's private display has it, and the
+// launcher gives it to Firefox (internal/process). Headless Blink has 800x600.
+const screenWidth, screenHeight = 1920, 1200
+
 // SetViewport sets the CSS viewport and returns what the page measures.
 func (s *Session) SetViewport(ctx context.Context, w, h int, dpr float64) (drivers.Viewport, error) {
-	params := map[string]any{"width": w, "height": h, "deviceScaleFactor": dpr, "mobile": false}
+	params := map[string]any{"width": w, "height": h, "deviceScaleFactor": dpr, "mobile": false,
+		"screenWidth": screenWidth, "screenHeight": screenHeight}
 	if err := s.call(ctx, "Emulation.setDeviceMetricsOverride", params, nil); err != nil {
 		return drivers.Viewport{}, err
 	}

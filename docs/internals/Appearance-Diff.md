@@ -11,7 +11,7 @@
 
 ### Registration
 
-Each element is cropped at **its own box in each engine's screenshot**: piecewise registration through the matched DOM boxes. A cascade of reflow therefore lines up: a paragraph pushed 40 px down in Firefox is compared with itself, not with what is 40 px below it in Chrome. Crops beyond the screenshot (pages taller than 16,000 px) are skipped. Crops over 400,000 pixels are sampled every second pixel ([`ink.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/ink.go)).
+Each element is cropped at **its own box in each engine's screenshot**: piecewise registration through the matched DOM boxes. A cascade of reflow therefore lines up: a paragraph pushed 40 px down in Firefox is compared with itself, not with what is 40 px below it in Chrome. Crops beyond the screenshot (pages taller than 16,000 px) are skipped. So is an element that a picture does not show whole: a joined screenshot is transparent where no screen was taken ([Drivers](Drivers)), and every reader of pixels asks [`photographed`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/ink.go) first. Its geometry is still compared. Crops over 400,000 pixels are sampled every second pixel ([`ink.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/ink.go)).
 
 ### Graphics drawn differently: SSIM
 
@@ -39,15 +39,16 @@ Luma is computed with each product rounded on its own: Go may fuse `x*y+z` into 
 
 ## Failure handling
 
-No screenshot of the compared run on either side: no appearance causes and no ink evidence. The other run's screenshot is never used in its place: the page may have had another height. A crop outside the screenshot, or a degenerate one: that element is skipped.
+No screenshot of the compared run on either side: no appearance causes and no ink evidence. The other run's screenshot is never used in its place: the page may have had another height. A crop outside the screenshot, or a degenerate one, or one that was not photographed whole: that element is skipped.
 
 ## Tests
 
 - [`ssim_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/ssim_test.go): identical crops, a shifted crop (found by the offset search), different content, unrelated noise, a crop outside the screenshot.
 - [`graphics_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/graphics_test.go): a painted-out difference is ignored, a different background is not, a plain `div` is never compared, a `bg` element is, and `Holes`.
 - [`ink_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/ink_test.go): identical, shifted by one pixel, missing, a bordered box, recoloured, beyond the screenshot, the noise floor, different box widths, and `TestRecolored` (one shape in two colours is recoloured; a small brightness shift, a picture against a placeholder and different marks are not).
+- [`photographed_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/photographed_test.go): an element with a part that was not photographed is not judged by any reader, and its neighbours are judged as before.
 - [`TestInkParityWithTheSpike`](https://github.com/GerMP21/Omnisnap/blob/main/internal/appearance/ink_parity_test.go): the same agreement as the spike on golden crops, to the pixel.
-- With browsers, [`test/e2e/appearance_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/appearance_test.go) on the planted appearance pages, the background-image swap and its control among them; with the probes, as a live run compares (so the four media swaps must be Report with mechanism `lh`); a control is also compared with WebKitGTK when `OMNISNAP_GOLDEN_WEBKIT=1`, and each target's SSIM, tier and mechanism are logged.
+- With browsers, [`test/e2e/appearance_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/test/e2e/appearance_test.go) on the planted appearance pages, the background-image swap and its control among them; with the probes, as a live run compares (so the four media swaps must be Report with mechanism `lh`); a control is also compared with WebKitGTK when `OMNISNAP_GOLDEN_WEBKIT=1`, and each target's SSIM, tier and mechanism are logged. `TestPlantedBeyondTheScreen` compares a page wider than the window: only the moved box is a cause.
 
 ## Where the code differs from the spec
 

@@ -39,18 +39,22 @@ var ErrUnpainted = errors.New("the browser painted none of the page's text")
 // checkPainted applies the not-painted rule to a screenshot (document
 // coordinates, origin at the top left) and the tree extracted with it. The
 // visible text boxes are the elements with own text, not hidden, at least
-// paintMinSide px on each side and wholly inside the screenshot.
+// paintMinSide px on each side and wholly inside the screenshot, in a part of
+// it that was photographed.
 func checkPainted(shot []byte, root schema.Node) error {
 	img, err := png.Decode(bytes.NewReader(shot))
 	if err != nil {
 		return fmt.Errorf("decode screenshot: %w", err)
 	}
 	bounds := img.Bounds()
+	// A joined screenshot always has its first screen. One that is transparent
+	// there too was not painted at all.
+	joined := photographed(img, image.Rect(0, 0, 1, 1).Add(bounds.Min))
 	total, inked := 0, 0
 	var walk func(n *schema.Node)
 	walk = func(n *schema.Node) {
 		if n.Text != nil && !bool(n.Hid) {
-			if r, ok := textRect(n.B, bounds); ok {
+			if r, ok := textRect(n.B, bounds); ok && (!joined || photographed(img, r)) {
 				total++
 				if hasInk(img, r) {
 					inked++
@@ -80,6 +84,14 @@ func textRect(b [4]float64, bounds image.Rectangle) (image.Rectangle, bool) {
 		return image.Rectangle{}, false
 	}
 	return r, true
+}
+
+// photographed: a joined screenshot is transparent along its right and bottom
+// edges where no screen was taken (drivers.Stitch), and a box that reaches
+// there has its last pixel in it. It is no sign of an unpainted page.
+func photographed(img image.Image, r image.Rectangle) bool {
+	_, _, _, a := img.At(r.Max.X-1, r.Max.Y-1).RGBA()
+	return a != 0
 }
 
 // hasInk reports whether the pixels in r span more than inkRange levels in

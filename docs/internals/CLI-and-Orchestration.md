@@ -19,7 +19,7 @@ From the usage text in [`help.go`](https://github.com/GerMP21/Omnisnap/blob/main
 | `omnisnap install firefox`, `uninstall firefox` | [Install](Install) | [`install.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/install.go) |
 | `omnisnap version` | the tag, then `schemas:` (`schema.Names` at `schema.Major`) and `model:` ([`triage.ModelVersion`](https://github.com/GerMP21/Omnisnap/blob/main/internal/triage/model.go): training date, feature count, `gbdt.json`'s SHA-256 prefix) | [`root.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/root.go) |
 
-Flags for `<url>` and `run`: `--engines`, `--baseline`, `--out`, `--runs`, `--viewport` (repeatable), `--timeout`, `--resume`, `--retry-failed`, `--allow-small-pages`, `--no-audit`, `--no-warm`, `--neutral`, `--json`, `--quiet`, `--verbose`, `--max-browsers`, `--host-id`, `--config`, `--no-config` ([`options.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/options.go)).
+Flags for `<url>` and `run`: `--engines`, `--baseline`, `--out`, `--runs`, `--viewport` (repeatable), `--timeout`, `--resume`, `--retry-failed`, `--allow-small-pages`, `--no-audit`, `--no-warm`, `--neutral`, `--brave-screen`, `--json`, `--quiet`, `--verbose`, `--max-browsers`, `--host-id`, `--config`, `--no-config` ([`options.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/options.go)).
 
 ## How a job runs
 

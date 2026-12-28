@@ -2105,7 +2105,8 @@ is the baseline. How many real pages do that was not measured.
 
 ## B59: A mutant's answer key looks up causes in the first run when the second was compared
 
-**Status:** open. Found on 2026-12-28 while building `use-compared-run-evidence`.
+**Status:** planned in OpenSpec change [`settle-mutants-like-captures`](../openspec/changes/settle-mutants-like-captures/tasks.md).
+Found on 2026-12-28 while building `use-compared-run-evidence`.
 
 ### Problem
 
@@ -2117,5 +2118,76 @@ mistake. The effect on recall was not measured.
 
 ### Success criteria (proposed)
 
-1. The answer key gets the captures that were compared.
+1. The answer key looks each cause up on the element it is about, whichever run was
+   compared.
 2. The change in recall on the kept mutation runs is reported.
+
+## B60: `system-ui` text is about 6% narrower in WebKitGTK
+
+**Status:** open. Found on 2026-12-28 in the review of the capture path.
+
+### Problem
+
+The generic families `serif`, `sans-serif` and `monospace` are pinned to the same
+fonts in every engine, but `system-ui` is not. On this machine Chrome and Firefox
+draw it with Noto Sans and WebKitGTK with another font. In the kept mutation run, 6
+sites have single-line texts in `system-ui` that match between Chrome and WebKitGTK:
+all 6 differ, in 189 of 206 texts, and WebKitGTK's are 6% narrower in total.
+`ui-sans-serif` differs too, in 8 of 12 texts on 3 of 4 sites. Firefox matches Chrome
+in both.
+
+A visitor with GNOME may see the same difference, because WebKitGTK takes the font
+from the desktop's settings. No fix was tried. `webkitEnv` in
+`internal/process/webkit.go` gives WebKitGTK the default settings on purpose.
+
+### Success criteria (proposed)
+
+1. It is known which font WebKitGTK uses, and whether a GNOME visitor gets it too.
+2. If it comes from how Omnisnap starts the browser, `system-ui` is the same font in
+   every engine. If not, the report says that the font is the cause.
+
+## B61: Cookies and storage stay between runs in some engines
+
+**Status:** open. Found on 2026-12-28 in the review of the capture path.
+
+### Problem
+
+In the product, Chrome and Firefox keep cookies and local storage from run a to run b,
+and from one page of a job to the next. WebKitGTK starts each one clean. So run b is a
+returning visitor's in two engines and a new one's in the third: a cookie notice can
+show in one and not in the others. The lab uses one tab for both runs in every engine,
+so there WebKitGTK keeps them too.
+
+A separate context per capture works in Chrome (`Target.createBrowserContext`). It was
+not tried in Brave and Edge, where it can change what they block, nor with the warmed
+profiles of the branded browsers. How many real pages change was not measured.
+
+### Success criteria (proposed)
+
+1. Every capture starts with the same state in every engine, in the product and in the
+   lab.
+2. What Brave and Edge block, and the warmed profiles, stay as they are, or the owner
+   decides otherwise.
+
+## B62: Two answers to the page still differ: Chrome's name in some workers, and WPE's pointer
+
+**Status:** open. Found on 2026-12-28; what is left over from `send-regular-chrome-user-agent`
+and [`align-browser-environment`](../openspec/changes/align-browser-environment/design.md).
+
+### Problem
+
+- In shared and service workers of Blink browsers, `navigator.userAgent` still says
+  `HeadlessChrome`. The protocol override does not reach it. The `--user-agent` switch
+  does, but it empties three client hints (full version list, architecture, bitness).
+  Using both, the switch for the workers and the override for the page's hints, was
+  not tried.
+- WPE reports no pointer and no hover, where the other engines report a mouse. No way
+  to give it one was found.
+
+How many real pages are affected by either was not measured.
+
+### Success criteria (proposed)
+
+1. A shared and a service worker read the same user agent as the page, and the page's
+   client hints stay the browser's own.
+2. WPE reports a mouse, or its results say that it does not.

@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
+	"github.com/GerMP21/Omnisnap/internal/branded"
 	"github.com/GerMP21/Omnisnap/internal/capture"
 	"github.com/GerMP21/Omnisnap/internal/discovery"
 	"github.com/GerMP21/Omnisnap/internal/drivers"
@@ -207,7 +209,7 @@ func launchLabEngine(ctx context.Context, b discovery.Browser) (labEngine, error
 	case schema.FamilyWebKit:
 		return launchLabWebKit(ctx, b)
 	default:
-		p, err := process.StartBlink(ctx, b.Executable, "")
+		p, err := process.StartBlinkWith(ctx, b.Executable, "", process.BlinkOptions{Switches: branded.ScreenSwitches(runtime.GOOS, b.ID)})
 		if err != nil {
 			return labEngine{}, err
 		}

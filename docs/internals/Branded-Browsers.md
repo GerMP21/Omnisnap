@@ -55,6 +55,8 @@ A branded browser's cause with no blocked request behind it is not expected: it 
 
 A warm page that fails to load is logged and the warm goes on with the next page; a warm in which none loaded fails and saves nothing. During a run, a failed warm is a `warm` `failed` event or line, and the engine is captured from a fresh profile: the exit code does not change. A missing or stale template is not an error: the browser starts fresh.
 
+**The screen.** On Linux every engine reports a 1920x1200 screen ([Process management](Process-Management)), and Brave would not: its protection against fingerprinting shows pages one near the window's size (1440x900 for a 1280x800 window, Brave 158). [`ScreenSwitches`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/screen.go) turns off that one protection, in the product and in the lab, with a fresh profile, a warmed one or `--neutral`. `--brave-screen=false` leaves it on, and pages then see what Brave's users see. `TestScreenSwitches` ([`screen_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/screen_test.go)) checks the table and `TestConformanceEnvironment` the screen in a real Brave.
+
 ## Tests
 
 - [`blocked_test.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/blocked_test.go): `TestBlockedHosts`, `TestHostOf`, `TestMatches`, `TestTemplateFreshness`.
@@ -80,6 +82,7 @@ A warm page that fails to load is logged and the warm goes on with the next page
 - [`internal/branded/components.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/components.go): the component directories per browser, the scan, and `omnisnap-template.json`
 - [`internal/branded/blocked.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/blocked.go): the hosts a branded browser blocked
 - [`internal/branded/neutral.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/neutral.go): `NeutralLaunch`, the switches and preferences of a neutral launch per browser
+- [`internal/branded/screen.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/screen.go): `ScreenSwitches`
 - [`internal/branded/templates.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/templates.go): warmed templates and whether they are stale
 - [`internal/branded/warm.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/branded/warm.go): `Warm`: build a template profile; `Warmable`, `WarmSettle`
 - [`internal/cli/run.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/cli/run.go): `warmBranded`, the warm on first use

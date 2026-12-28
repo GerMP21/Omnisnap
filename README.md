@@ -184,6 +184,7 @@ Flags for `<url>` and `run` (they override the job file, which overrides the
 | `--no-audit` | | skip the single-engine layout audit |
 | `--no-warm` | | do not warm Brave or Edge before the captures, so the run visits no page outside the job |
 | `--neutral` | | new profiles, never a warmed one, with Brave's ad and tracker blocking off |
+| `--brave-screen` | true | on Linux, Brave reports a 1920x1200 screen like the other engines; `--brave-screen=false` keeps the made-up one that its protection against fingerprinting shows |
 | `--json` | | NDJSON progress on stdout, nothing else |
 | `--quiet` / `--verbose` | | only the report path and errors / more detail on errors |
 
@@ -294,7 +295,14 @@ it.
 - **WebKitGTK** runs on a private, headless Weston display. On Ubuntu or
   Debian: `sudo apt-get install webkitgtk-webdriver weston fonts-liberation
   fonts-noto-mono` (the package is `webkit2gtk-driver` before Ubuntu 26.04);
-  the two font packages are the parity fonts. WPE needs no display.
+  the two font packages are the parity fonts. WPE needs no display. With a
+  Weston older than 15, WebKitGTK tells pages that it has a touch screen, and
+  the run warns about it.
+- **On Linux every browser asks for pages in English** (`en-US`) and reports a
+  mouse and a 1920x1200 screen, whatever the machine has, so that a page has
+  no reason to change between them. WPE has no mouse. Brave normally shows pages
+  a made-up screen, against fingerprinting; Omnisnap turns that one protection
+  off, and `--brave-screen=false` leaves it on.
 - **Chrome, Chromium, Edge and Brave send their regular user agent**, not
   `HeadlessChrome`, because some sites answer that with another page. Nothing
   else about the automation is hidden: `navigator.webdriver` is `true`.

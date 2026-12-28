@@ -1,6 +1,9 @@
 package process
 
-import "fmt"
+import (
+	"fmt"
+	"runtime"
+)
 
 // geckoPrefs is the prefs file (user.js) of the spike's Gecko launch
 // (SPEC-process.md, "Launch configuration per family"; lib/engines.mjs):
@@ -14,7 +17,9 @@ import "fmt"
 //     defaults (fontconfig would otherwise choose different ones on the same
 //     machine);
 //   - the light theme, whatever the desktop says, as in every engine that can
-//     be set (0 is dark, 1 is light; pin-capture-color-scheme).
+//     be set (0 is dark, 1 is light; pin-capture-color-scheme);
+//   - on Linux, pages in English, as every browser started there
+//     (englishEnv): Firefox's own build can be in another language.
 //
 // Changing any line changes what is measured: ask first.
 func geckoPrefs(fontParity bool) []string {
@@ -28,6 +33,12 @@ func geckoPrefs(fontParity bool) []string {
 		{"browser.cache.disk.enable", "false"},
 		{"browser.cache.disk.capacity", "0"},
 		{"layout.css.prefers-color-scheme.content-override", "1"},
+	}
+	if runtime.GOOS == "linux" {
+		prefs = append(prefs, struct {
+			name  string
+			value string
+		}{"intl.accept_languages", `"en-US, en"`})
 	}
 	if fontParity {
 		// The same fonts as the spike's PARITY_FONTS, in its order.

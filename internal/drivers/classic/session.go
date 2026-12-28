@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"time"
 
@@ -28,6 +29,9 @@ type Session struct {
 	dpr    float64 // devicePixelRatio from the last measurement
 
 	script, pageLoad time.Duration // the driver's current timeouts
+
+	at    string // the address last loaded
+	calls int    // evaluations so far, to name each one
 }
 
 // The timeouts of SPEC-drivers.md. A call with a later deadline raises them.
@@ -35,6 +39,25 @@ const (
 	scriptTimeout   = 60 * time.Second
 	pageLoadTimeout = 30 * time.Second
 )
+
+// withPrompts asks the driver to leave a page's dialogs to the session, which
+// dismisses them (capture-through-dialogs-and-csp). When WebKitWebDriver is
+// told to dismiss them itself, a command that meets an open dialog answers as if
+// it had run, and it has not.
+func withPrompts(requested map[string]any) map[string]any {
+	out := maps.Clone(requested)
+	always, _ := out["alwaysMatch"].(map[string]any)
+	always = maps.Clone(always)
+	if always == nil {
+		always = map[string]any{}
+	}
+	always["unhandledPromptBehavior"] = "ignore"
+	if out == nil {
+		out = map[string]any{}
+	}
+	out["alwaysMatch"] = always
+	return out
+}
 
 // NewSession creates a browser session and applies the timeouts of
 // SPEC-drivers.md: script 60 s, pageLoad 30 s, no implicit wait.
@@ -46,7 +69,7 @@ func (c *Client) NewSession(ctx context.Context) (*Session, error) {
 			BrowserVersion string `json:"browserVersion"`
 		} `json:"capabilities"`
 	}
-	if err := c.call(ctx, http.MethodPost, "/session", map[string]any{"capabilities": c.Capabilities}, &v); err != nil {
+	if err := c.call(ctx, http.MethodPost, "/session", map[string]any{"capabilities": withPrompts(c.Capabilities)}, &v); err != nil {
 		return nil, err
 	}
 	s := &Session{c: c, id: v.SessionID, browser: v.Capabilities.BrowserName, version: v.Capabilities.BrowserVersion}
@@ -70,8 +93,30 @@ func (s *Session) Browser() string {
 	return s.browser + " " + s.version
 }
 
+// command runs one command of the session. One that meets a dialog of the page
+// does not run: the dialog is dismissed and the command sent again.
 func (s *Session) command(ctx context.Context, method, route string, body, out any) error {
-	return s.c.call(ctx, method, "/session/"+s.id+route, body, out)
+	for {
+		err := s.c.call(ctx, method, "/session/"+s.id+route, body, out)
+		var pe *protocolError
+		if !errors.As(err, &pe) || pe.wd.Code != "unexpected alert open" {
+			return err
+		}
+		if _, err := s.dismiss(ctx); err != nil {
+			return err
+		}
+	}
+}
+
+// dismiss closes the page's dialog, as Firefox does, and reports whether there
+// was one.
+func (s *Session) dismiss(ctx context.Context) (bool, error) {
+	err := s.c.call(ctx, http.MethodPost, "/session/"+s.id+"/alert/dismiss", map[string]any{}, nil)
+	var pe *protocolError
+	if errors.As(err, &pe) {
+		return false, nil // "no such alert": it closed by itself, or never was
+	}
+	return err == nil, err
 }
 
 func (s *Session) setTimeouts(ctx context.Context, script, pageLoad time.Duration) error {
@@ -97,15 +142,39 @@ func (*Session) allow(ctx context.Context, current time.Duration, set func(time.
 	return nil
 }
 
-// Navigate loads url and waits for the load event, until ctx ends or, when ctx
-// has no deadline, the pageLoad timeout.
+// Navigate loads url from the start and waits for the load event, until ctx
+// ends or, when ctx has no deadline, the pageLoad timeout.
 func (s *Session) Navigate(ctx context.Context, url string) error {
+	if drivers.OnlyFragmentDiffers(s.at, url) {
+		if err := s.load(ctx, "about:blank"); err != nil {
+			return err
+		}
+	}
+	s.at = url
+	return s.load(ctx, url)
+}
+
+// loaded resolves when the page has loaded.
+const loaded = `document.readyState === 'complete' || new Promise((r) => addEventListener('load', () => r(true), { once: true }))`
+
+func (s *Session) load(ctx context.Context, url string) error {
 	if err := s.allow(ctx, s.pageLoad, func(d time.Duration) error { return s.setTimeouts(ctx, s.script, d) }); err != nil {
 		return mapError(err)
 	}
 	err := s.command(ctx, http.MethodPost, "/url", map[string]any{"url": url}, nil)
 	if err == nil {
-		return nil
+		// A dialog ends the command while the page still loads.
+		open, err := s.dismiss(ctx)
+		if err != nil || !open {
+			return err
+		}
+		if _, ok := ctx.Deadline(); !ok {
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithTimeout(ctx, s.pageLoad)
+			defer cancel()
+		}
+		_, err = s.Evaluate(ctx, loaded)
+		return err
 	}
 	mapped := mapError(err)
 	if errors.Is(mapped, drivers.ErrTimeout) {
@@ -123,10 +192,16 @@ func (s *Session) Navigate(ctx context.Context, url string) error {
 // evaluate wraps expr in the async promise form: /execute/async always awaits
 // the callback, whether or not the implementation awaits returned Promises
 // (SPEC-drivers.md, "Evaluate (await promise)").
+//
+// A dialog that opens meanwhile ends the command with null, and expr goes on in
+// the page once it is dismissed. So the page keeps the last evaluation under
+// its number, for the command to be sent again without running expr twice, and
+// a result comes inside a list, never as null.
 const evaluateScript = `const done = arguments[arguments.length - 1];
-Promise.resolve((
+if (!window.__omnisnapCall || window.__omnisnapCall.id !== %d) window.__omnisnapCall = { id: %[1]d, result: Promise.resolve((
 %s
-)).then(done, (e) => done(JSON.stringify({ omnisnapError: String(e) })));`
+)) };
+window.__omnisnapCall.result.then((v) => done([v]), (e) => done(JSON.stringify({ omnisnapError: String(e) })));`
 
 // Evaluate runs expr in the page, awaiting it if it is a Promise. A string
 // result is returned as is; any other value as its JSON encoding.
@@ -134,10 +209,18 @@ func (s *Session) Evaluate(ctx context.Context, expr string) (string, error) {
 	if err := s.allow(ctx, s.script, func(d time.Duration) error { return s.setTimeouts(ctx, d, s.pageLoad) }); err != nil {
 		return "", mapError(err)
 	}
+	s.calls++
+	body := map[string]any{"script": fmt.Sprintf(evaluateScript, s.calls, expr), "args": []any{}}
 	var v any
-	err := s.command(ctx, http.MethodPost, "/execute/async", map[string]any{
-		"script": fmt.Sprintf(evaluateScript, expr), "args": []any{},
-	}, &v)
+	err := s.command(ctx, http.MethodPost, "/execute/async", body, &v)
+	for err == nil && v == nil {
+		var open bool
+		if open, err = s.dismiss(ctx); err == nil && !open {
+			err = fmt.Errorf("classic: evaluate: %w: the driver gave no result", drivers.ErrScript)
+		} else if err == nil {
+			err = s.command(ctx, http.MethodPost, "/execute/async", body, &v)
+		}
+	}
 	if err != nil {
 		mapped := mapError(err)
 		var pe *protocolError
@@ -146,17 +229,21 @@ func (s *Session) Evaluate(ctx context.Context, expr string) (string, error) {
 		}
 		return "", mapped
 	}
-	switch x := v.(type) {
-	case nil:
-		return "null", nil
-	case string:
+	list, ok := v.([]any)
+	if !ok || len(list) != 1 {
 		// The wrapper's rejection path: the page's own message.
 		var e struct {
 			OmnisnapError string `json:"omnisnapError"`
 		}
-		if json.Unmarshal([]byte(x), &e) == nil && e.OmnisnapError != "" {
+		if text, _ := v.(string); json.Unmarshal([]byte(text), &e) == nil && e.OmnisnapError != "" {
 			return "", fmt.Errorf("classic: evaluate: %w: %s", drivers.ErrScript, e.OmnisnapError)
 		}
+		return "", fmt.Errorf("classic: evaluate: unexpected result %v", v)
+	}
+	switch x := list[0].(type) {
+	case nil:
+		return "null", nil
+	case string:
 		return x, nil
 	default:
 		b, err := json.Marshal(x)

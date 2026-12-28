@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -24,7 +25,7 @@ import (
 // identityPage says what the page can read about its browser.
 const identityPage = `(async () => JSON.stringify({
   ua: navigator.userAgent, webdriver: navigator.webdriver, languages: navigator.languages, platform: navigator.platform,
-  worker: await window.worker,
+  worker: await window.worker, frames: await window.frameAgents,
   hints: await navigator.userAgentData.getHighEntropyValues(
     ['architecture', 'bitness', 'formFactors', 'fullVersionList', 'model', 'platformVersion', 'uaFullVersion', 'wow64']),
 }))()`
@@ -32,6 +33,7 @@ const identityPage = `(async () => JSON.stringify({
 type identity struct {
 	UA        string          `json:"ua"`
 	Worker    string          `json:"worker"`
+	Frames    []string        `json:"frames"`
 	Webdriver bool            `json:"webdriver"`
 	Languages json.RawMessage `json:"languages"`
 	Platform  string          `json:"platform"`
@@ -41,7 +43,8 @@ type identity struct {
 // TestConformanceBlinkUserAgent compares, for every Blink browser
 // installed, a session of the driver with the same browser left alone
 // (backlog B56): only the word HeadlessChrome differs, in every request of the
-// page, of a frame from another origin and of a dedicated worker.
+// page, of a frame from another origin and of a dedicated worker, and in
+// navigator.userAgent there.
 func TestConformanceBlinkUserAgent(t *testing.T) {
 	var mu sync.Mutex
 	headers := map[string]http.Header{}
@@ -54,11 +57,21 @@ func TestConformanceBlinkUserAgent(t *testing.T) {
 		case "/page":
 			w.Header().Set("Content-Type", "text/html")
 			fmt.Fprintf(w, `<!doctype html><script>
+window.frameAgents = new Promise((r) => {
+  const got = {};
+  addEventListener('message', (e) => { got[e.data[0]] = e.data[1]; if (got.frame && got.inner) r([got.frame, got.inner]); });
+});
 window.worker = new Promise((r) => { new Worker('/worker.js').onmessage = (e) => r(e.data); });
 </script><iframe src="http://localhost:%s/frame"></iframe>`, port)
 		case "/worker.js":
 			w.Header().Set("Content-Type", "text/javascript")
 			fmt.Fprint(w, `fetch('/from-worker').then(() => postMessage(navigator.userAgent))`)
+		case "/frame", "/inner": // the inner one is from the page's own origin again
+			w.Header().Set("Content-Type", "text/html")
+			fmt.Fprintf(w, `<!doctype html><script>top.postMessage([%q, navigator.userAgent], '*')</script>`, r.URL.Path[1:])
+			if r.URL.Path == "/frame" {
+				fmt.Fprintf(w, `<iframe src="http://127.0.0.1:%s/inner"></iframe>`, port)
+			}
 		default:
 			w.Header().Set("Content-Type", "text/html")
 		}
@@ -117,6 +130,9 @@ window.worker = new Promise((r) => { new Worker('/worker.js').onmessage = (e) =>
 			if sent.UA != want || sent.Worker != want {
 				t.Errorf("page %q, worker %q; want %q", sent.UA, sent.Worker, want)
 			}
+			if !slices.Equal(sent.Frames, []string{want, want}) {
+				t.Errorf("a frame from another site and one within it read %q; want %q", sent.Frames, want)
+			}
 			if string(sent.Hints) != string(plain.Hints) {
 				t.Errorf("hints\n  %s\nwant\n  %s", sent.Hints, plain.Hints)
 			}
@@ -127,7 +143,7 @@ window.worker = new Promise((r) => { new Worker('/worker.js').onmessage = (e) =>
 				t.Errorf("languages %s, platform %s; want %s, %s", sent.Languages, sent.Platform, plain.Languages, plain.Platform)
 			}
 			got := taken()
-			for _, path := range []string{"/page", "/frame", "/worker.js", "/from-worker"} {
+			for _, path := range []string{"/page", "/frame", "/inner", "/worker.js", "/from-worker"} {
 				if got[path] == nil {
 					t.Errorf("no request for %s", path)
 					continue

@@ -88,6 +88,11 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 	for _, s := range p.skipped {
 		r.warn(fmt.Sprintf("  skipped %s: %s", s.Engine, s.Reason), s.Engine, "")
 	}
+	if e.pointer != nil && slices.Contains(ids, "webkitgtk") {
+		if w := e.pointer(); w != "" {
+			r.warn("  warning: "+w, "webkitgtk", "")
+		}
+	}
 	if err := warmBranded(ctx, p, o, r, e); err != nil {
 		return r.interrupt() // warmBranded returns only an interrupt
 	}
@@ -145,7 +150,7 @@ func runJob(ctx context.Context, j *schema.Job, o options, r *reporter, e env) i
 			r.warn("  hint: only one engine family was captured; `omnisnap install firefox` adds WebKit's counterpart (Gecko)", "", "")
 		}
 	}
-	lo := launchOptions{Neutral: j.Neutral != nil && *j.Neutral}
+	lo := launchOptions{Neutral: j.Neutral != nil && *j.Neutral, BraveOwnScreen: !o.braveScreen}
 	queue := p.engines // baseline first (makePlan)
 	for first := true; first || len(queue) > 0; first = false {
 		if ctx.Err() != nil && !first {

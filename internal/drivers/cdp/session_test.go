@@ -285,3 +285,18 @@ func TestChildTargets(t *testing.T) {
 	}
 	closeAll(t, r, b, s)
 }
+
+// capture-through-dialogs-and-csp: a dialog is dismissed while its page still
+// loads, a page that asks before it is left is left, and an address that
+// differs only in its fragment goes through a blank page.
+func TestDialogsAndFragments(t *testing.T) {
+	r := replaytest.Replay(t, transcripts, "dialogs.jsonl")
+	b, s := open(t, r)
+	ctx := ctxFor(t, 5*time.Second)
+	for _, url := range []string{"https://example.com/#one", "https://example.com/#two"} {
+		if err := s.Navigate(ctx, url); err != nil {
+			t.Fatal(err)
+		}
+	}
+	closeAll(t, r, b, s)
+}
