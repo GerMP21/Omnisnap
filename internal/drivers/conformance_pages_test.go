@@ -99,7 +99,7 @@ func TestConformancePages(t *testing.T) {
 				}
 			})
 			t.Run("a strict policy does not stop the styles", func(t *testing.T) {
-				img := fullPage(ctx, t, s, srv.URL+"/strict")
+				img := fullPage(ctx, t, s, s.Screenshot, srv.URL+"/strict")
 				for p, want := range map[image.Point]string{
 					{X: 640, Y: 30}: "red", {X: 640, Y: 830}: "other", {X: 640, Y: 1630}: "other", // the header, once
 					{X: 100, Y: 1025}: "red", {X: 100, Y: 1200}: "other", // the element as measured

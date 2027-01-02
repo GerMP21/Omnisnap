@@ -529,7 +529,7 @@ func TestConformance(t *testing.T) {
 							t.Fatal(err)
 						}
 						const height = 100 + 10*500
-						raw, err := s.Screenshot(ctx, drivers.Rect{Width: 1280, Height: height})
+						raw, err := paintedShot(h, s)(ctx, drivers.Rect{Width: 1280, Height: height})
 						if err != nil {
 							t.Fatal(err)
 						}

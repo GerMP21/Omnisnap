@@ -152,7 +152,10 @@ const (
   };
   return 0;
 })()`
-	hideFixedScript = `(() => {
+	// hideFixedScript hides them and waits two animation frames, as
+	// scrollToScript does: without the wait Safari's next frame still shows
+	// them, and a fixed header is in the picture twice.
+	hideFixedScript = `new Promise((resolve) => {
   // A constructed style sheet: a strict Content Security Policy blocks a
   // <style> element.
   const s = new CSSStyleSheet();
@@ -160,8 +163,9 @@ const (
   s.replaceSync('[data-omnisnap-fixed], [data-omnisnap-fixed] * { visibility: hidden !important; transition: none !important; }');
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, s];
   window.__omnisnapHideFixed = s;
-  return 0;
-})()`
+  const raf = window.__omnisnapRAF || requestAnimationFrame;
+  raf(() => raf(() => resolve(0)));
+})`
 	// scrollToScript scrolls, lets the page answer for two animation frames,
 	// undoes the answer and waits two more, so the frame captured is the one
 	// the page paints at that offset. The scroll is instant whatever the

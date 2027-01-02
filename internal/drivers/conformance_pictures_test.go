@@ -11,6 +11,7 @@ import (
 	"image/png"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -18,8 +19,20 @@ import (
 	"github.com/GerMP21/Omnisnap/internal/drivers"
 )
 
-// fullPage settles the page at url and takes its full-page picture.
-func fullPage(ctx context.Context, t *testing.T, s drivers.Session, url string) image.Image {
+// paintedShot is the session's full-page screenshot, except in Safari: on
+// macOS runner VMs its window leaves out what the page draws outside its own
+// layers (backlog B17), so it takes the element screenshots a capture falls
+// back to. Tests of fixed elements, which the window does draw, call
+// Screenshot.
+func paintedShot(h harness, s drivers.Session) func(context.Context, drivers.Rect) ([]byte, error) {
+	if es, ok := s.(drivers.ElementScreenshotter); ok && strings.HasPrefix(h.name, "safari") {
+		return es.ElementScreenshot
+	}
+	return s.Screenshot
+}
+
+// fullPage settles the page at url and takes its full-page picture with shot.
+func fullPage(ctx context.Context, t *testing.T, s drivers.Session, shot func(context.Context, drivers.Rect) ([]byte, error), url string) image.Image {
 	t.Helper()
 	if _, err := s.SetViewport(ctx, 1280, 800, 1); err != nil {
 		t.Fatal(err)
@@ -40,7 +53,7 @@ func fullPage(ctx context.Context, t *testing.T, s drivers.Session, url string) 
 	if err := json.Unmarshal([]byte(raw), &size); err != nil {
 		t.Fatal(err)
 	}
-	b, err := s.Screenshot(ctx, drivers.Rect{Width: size[0], Height: size[1]})
+	b, err := shot(ctx, drivers.Rect{Width: size[0], Height: size[1]})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,25 +118,25 @@ func TestConformancePictures(t *testing.T) {
 				}
 			}
 			red, page := []string{"red"}, []string{"other"}
-			expect("/bar", fullPage(ctx, t, s, srv.URL+"/bar"), map[image.Point][]string{
+			expect("/bar", fullPage(ctx, t, s, s.Screenshot, srv.URL+"/bar"), map[image.Point][]string{
 				{X: 100, Y: 735}: page, {X: 100, Y: 745}: red, {X: 100, Y: 795}: red, {X: 100, Y: 805}: page, {X: 100, Y: 995}: page,
 			})
-			expect("/middle", fullPage(ctx, t, s, srv.URL+"/middle"), map[image.Point][]string{
+			expect("/middle", fullPage(ctx, t, s, s.Screenshot, srv.URL+"/middle"), map[image.Point][]string{
 				{X: 100, Y: 295}: page, {X: 100, Y: 330}: red, {X: 100, Y: 530}: page, {X: 100, Y: 995}: page,
 			})
 			// An engine that photographs the document itself has a picture
 			// below too.
-			expect("/lock", fullPage(ctx, t, s, srv.URL+"/lock"), map[image.Point][]string{
+			expect("/lock", fullPage(ctx, t, s, s.Screenshot, srv.URL+"/lock"), map[image.Point][]string{
 				{X: 100, Y: 30}: red, {X: 100, Y: 100}: page, {X: 100, Y: 795}: page, {X: 100, Y: 830}: {"none", "other", "outside"},
 			})
-			wide := fullPage(ctx, t, s, srv.URL+"/wide")
+			wide := fullPage(ctx, t, s, s.Screenshot, srv.URL+"/wide")
 			if wide.Bounds().Dx() != 1600 {
 				t.Errorf("/wide: %v; want 1600 px wide", wide.Bounds())
 			}
 			expect("/wide", wide, map[image.Point][]string{
 				{X: 1270, Y: 130}: page, {X: 1270, Y: 1590}: page, {X: 1450, Y: 130}: {"red", "none"},
 			})
-			regular := fullPage(ctx, t, s, srv.URL+"/regular")
+			regular := fullPage(ctx, t, s, paintedShot(h, s), srv.URL+"/regular")
 			expect("/regular", regular, map[image.Point][]string{{X: 100, Y: 1530}: red, {X: 100, Y: 1470}: page})
 			if o, ok := regular.(interface{ Opaque() bool }); ok && !o.Opaque() {
 				t.Error("/regular: an ordinary page has transparent pixels")
