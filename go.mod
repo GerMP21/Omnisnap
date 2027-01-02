@@ -8,7 +8,7 @@ require (
 	golang.org/x/sys v0.50.0
 )
 
-require golang.org/x/text v0.14.0 // indirect
+require golang.org/x/text v0.39.0 // indirect
 
 // v0.1.0-rc.1 was withdrawn: its tag was cut from history rewritten afterwards.
 // v0.1.0-rc.3 was withdrawn: it was tagged before the report.yml fixes, so a
@@ -17,7 +17,7 @@ require golang.org/x/text v0.14.0 // indirect
 // the hosted macOS runners), so it was never published to npm or PyPI;
 // v0.2.0-rc.4 replaces it.
 retract (
-	v0.1.0-rc.1
-	v0.1.0-rc.3
 	v0.2.0-rc.3
+	v0.1.0-rc.3
+	v0.1.0-rc.1
 )
