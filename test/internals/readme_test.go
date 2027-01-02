@@ -127,6 +127,19 @@ func metricValue(report map[string]any, path string) (string, error) {
 		if cur, ok = obj[p]; !ok {
 			return "", fmt.Errorf("%s: no %q in the report", path, p)
 		}
+		// Labelled precision is a list: groups.<half>.<engine>.<tier>.
+		if groups, isList := cur.([]any); isList && p == "groups" && i+3 < len(parts) {
+			var found any
+			for _, g := range groups {
+				if gm, ok := g.(map[string]any); ok && gm["split"] == parts[i+1] && gm["engine"] == parts[i+2] && gm["tier"] == parts[i+3] {
+					found = gm
+				}
+			}
+			if found == nil {
+				return "", fmt.Errorf("%s: no such group in the report", path)
+			}
+			cur, i = found, i+3
+		}
 	}
 	switch v := cur.(type) {
 	case map[string]any:

@@ -10,7 +10,8 @@
 ## 2. The answer key
 
 - [x] 2.1 Translate the causes' nodes to run a before the answer key reads them (design decision 2). Verify: unit tests with runs that number their nodes differently, for the baseline side of the mutant's comparison and for both sides of the clean one, fail on the code before the change; one covers a node without a match in run a.
-- [ ] 2.2 Score the kept mutation runs with the build before and after, on disk and with one job at a time. Verify: the recall per engine before and after is on this line and in backlog B59.
+- [x] 2.2 Score the kept mutation runs with the build before and after, on disk and with one job at a time. Verify: the recall per engine before and after is on this line and in backlog B59.
+  Closed 2027-01-01 with a partial result, by the owner's decision: 737 of the mutants of run 1 (2026-12-23) that were compared with a run b, not both runs. Found in the Report tier before and after: Firefox 229 and 261 of 374, WebKitGTK 233 and 264 of 363. These are only mutants the fix can affect, so this is not the recall of an engine. One Firefox mutant went from found to missed: its old match was a cause on an unrelated element.
 - [x] 2.3 Update the wiki pages Benchmarks and Ground-Truth-and-the-Model. Verify: `go test ./test/internals/` passes.
 
 ## 3. Integration

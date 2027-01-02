@@ -2105,7 +2105,7 @@ is the baseline. How many real pages do that was not measured.
 
 ## B59: A mutant's answer key looks up causes in the first run when the second was compared
 
-**Status:** planned in OpenSpec change [`settle-mutants-like-captures`](../openspec/changes/settle-mutants-like-captures/tasks.md).
+**Status:** done in OpenSpec change [`settle-mutants-like-captures`](../openspec/changes/settle-mutants-like-captures/tasks.md).
 Found on 2026-12-28 while building `use-compared-run-evidence`.
 
 ### Problem
@@ -2114,13 +2114,20 @@ Found on 2026-12-28 while building `use-compared-run-evidence`.
 baseline's and the engine's run a. The causes' node numbers belong to the runs that
 were compared, which can be run b. When the two runs number their nodes differently,
 a cause is looked up on another element, so it can be counted as found or missed by
-mistake. The effect on recall was not measured.
+mistake.
 
 ### Success criteria (proposed)
 
 1. The answer key looks each cause up on the element it is about, whichever run was
    compared.
 2. The change in recall on the kept mutation runs is reported.
+
+### Result
+
+Measured on part of the kept runs, by the owner's decision: 737 mutants of run 1
+that were compared with a run b. Firefox went from 229 to 261 found of 374, WebKitGTK
+from 233 to 264 of 363. Mutants compared with run a are not affected, so the change
+over the whole set is smaller.
 
 ## B60: `system-ui` text is about 6% narrower in WebKitGTK
 

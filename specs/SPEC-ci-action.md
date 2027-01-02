@@ -17,7 +17,7 @@ Success metric (one-pager): the Action stays installed on ≥ 5 outside reposito
 on: pull_request
 jobs:
   omnisnap:
-    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.3.0
+    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.3.1
     with:
       start: npm ci && npm run build && npx serve -l 3000 dist
       wait-on: http://localhost:3000
@@ -36,7 +36,7 @@ A reusable workflow (`report.yml`: the OS jobs + the merge job) plus a composite
 on: pull_request
 jobs:
   omnisnap:
-    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.3.0
+    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.3.1
     with:
       pages: |
         http://localhost:3000/
@@ -51,9 +51,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: GerMP21/Omnisnap/action@v0.3.0
+      - uses: GerMP21/Omnisnap/action@v0.3.1
         with:
-          version: v0.3.0
+          version: v0.3.1
           pages: |
             http://localhost:3000/
 ```
@@ -71,7 +71,7 @@ Composite action (`action/action.yml`):
 
 | Input | Default | Does |
 |---|---|---|
-| `version` | `v0.3.0` | release tag the binary is downloaded from |
+| `version` | `v0.3.1` | release tag the binary is downloaded from |
 | `pages` | (required) | one URL per line |
 | `engines` | every installed | comma-separated engine ids |
 | `baseline` | `chrome` | baseline engine |
