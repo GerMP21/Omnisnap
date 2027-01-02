@@ -1,0 +1,145 @@
+<!--
+id: pe-sticky-thead
+category: sticky
+source: https://developer.mozilla.org/en-US/docs/Web/CSS/position
+models: Sticky positioning of table parts (thead, tr) arrived in Chromium only with its table rewrite (version 91), so the header stays in place.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+table { width: 100%; border-collapse: collapse; }
+th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+thead { position: sticky; top: 180px; background: #fff; }
+/* planted */
+html.planted #target { position: static; }
+/* /planted */
+</style>
+<table>
+<thead id="target">
+<tr>
+<th>Name</th>
+<th>Description</th>
+<th>Replicas</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>api</td>
+<td>Handles every request from the web and mobile clients</td>
+<td>3</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>worker</td>
+<td>Background jobs</td>
+<td>12</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>scheduler</td>
+<td>Cron-like triggers for reports and exports</td>
+<td>1</td>
+<td>degraded</td>
+</tr>
+<tr>
+<td>api</td>
+<td>Handles every request from the web and mobile clients</td>
+<td>3</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>worker</td>
+<td>Background jobs</td>
+<td>12</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>scheduler</td>
+<td>Cron-like triggers for reports and exports</td>
+<td>1</td>
+<td>degraded</td>
+</tr>
+<tr>
+<td>api</td>
+<td>Handles every request from the web and mobile clients</td>
+<td>3</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>worker</td>
+<td>Background jobs</td>
+<td>12</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>scheduler</td>
+<td>Cron-like triggers for reports and exports</td>
+<td>1</td>
+<td>degraded</td>
+</tr>
+<tr>
+<td>api</td>
+<td>Handles every request from the web and mobile clients</td>
+<td>3</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>worker</td>
+<td>Background jobs</td>
+<td>12</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>scheduler</td>
+<td>Cron-like triggers for reports and exports</td>
+<td>1</td>
+<td>degraded</td>
+</tr>
+<tr>
+<td>api</td>
+<td>Handles every request from the web and mobile clients</td>
+<td>3</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>worker</td>
+<td>Background jobs</td>
+<td>12</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>scheduler</td>
+<td>Cron-like triggers for reports and exports</td>
+<td>1</td>
+<td>degraded</td>
+</tr>
+<tr>
+<td>api</td>
+<td>Handles every request from the web and mobile clients</td>
+<td>3</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>worker</td>
+<td>Background jobs</td>
+<td>12</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>scheduler</td>
+<td>Cron-like triggers for reports and exports</td>
+<td>1</td>
+<td>degraded</td>
+</tr>
+</tbody>
+</table>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

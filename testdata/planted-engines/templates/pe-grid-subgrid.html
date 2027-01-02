@@ -1,0 +1,46 @@
+<!--
+id: pe-grid-subgrid
+category: grid
+source: https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout/Subgrid
+models: Subgrid shipped years apart (Firefox 71, Safari 16, Chrome 117); without it each card sizes its own rows and the buttons stop lining up.
+expect: target target-cta
+budget: 3
+intent: true
+-->
+<style>
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 24px; }
+.card { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 8px; border: 1px solid #ccc; border-radius: 8px; padding: 16px; }
+.card h3, .card p { margin: 0; }
+button { appearance: none; font: inherit; padding: 6px 14px; border: 1px solid #333; border-radius: 4px; background: #eee; }
+.card button { justify-self: start; }
+/* planted */
+html.planted #target { grid-template-rows: none; }
+/* /planted */
+</style>
+<h1>Products</h1>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<section class="cards">
+<div class="card">
+<h3>Lite</h3>
+<p>Short.</p>
+<button>Choose</button>
+</div>
+<div class="card" id="target">
+<h3>Professional edition with a long name</h3>
+<p>Medium text that wraps onto a second line in this column.</p>
+<button id="target-cta">Choose</button>
+</div>
+<div class="card">
+<h3>Max</h3>
+<p>The longest description of the three, long enough to wrap onto three or even four lines in a column a third of the page wide.</p>
+<button>Choose</button>
+</div>
+</section>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

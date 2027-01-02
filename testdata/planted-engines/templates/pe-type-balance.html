@@ -1,0 +1,25 @@
+<!--
+id: pe-type-balance
+category: typography
+source: https://developer.mozilla.org/en-US/docs/Web/CSS/text-wrap
+models: text-wrap: balance shipped at different times (Chrome 114, Firefox 121, Safari 17.5); without it the heading breaks greedily and its box widens.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.title { width: fit-content; max-width: 640px; text-wrap: balance; }
+/* planted */
+html.planted #target { text-wrap: wrap; }
+/* /planted */
+</style>
+<h1 class="title" id="target">Cross-engine layout checks for teams that ship to every browser family</h1>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

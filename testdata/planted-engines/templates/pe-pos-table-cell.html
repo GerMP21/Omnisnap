@@ -1,0 +1,44 @@
+<!--
+id: pe-pos-table-cell
+category: positioning
+source: https://developer.mozilla.org/en-US/docs/Web/CSS/position
+models: position: relative on table cells and rows did not make them a containing block in older engines, so an absolutely positioned badge anchors to the panel instead.
+expect: target target-cell
+budget: 3
+intent: false
+-->
+<style>
+.panel { position: relative; padding: 16px; border: 1px solid #ddd; border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+td.cell { position: relative; }
+.dot { position: absolute; top: 4px; right: 4px; width: 10px; height: 10px; border-radius: 5px; background: #c33; }
+/* planted */
+html.planted #target-cell { position: static; }
+/* /planted */
+</style>
+<h1>Inbox</h1>
+<section class="panel">
+<table>
+<tbody>
+<tr>
+<td>Weekly report</td>
+<td class="cell" id="target-cell">3 unread<span class="dot" id="target">
+</span>
+</td>
+</tr>
+<tr>
+<td>Billing</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

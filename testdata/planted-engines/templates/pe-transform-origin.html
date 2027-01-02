@@ -1,0 +1,29 @@
+<!--
+id: pe-transform-origin
+category: transforms
+source: https://wpt.fyi/compat2021
+models: Transforms were a Compat 2021 focus area: engines resolved transform origins and boxes differently, so a rotated ribbon lands elsewhere.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.card { position: relative; height: 160px; padding: 16px; border: 1px solid #ccc; border-radius: 8px; overflow: hidden; }
+.ribbon { position: absolute; top: 16px; right: 16px; width: 120px; padding: 4px 0; text-align: center; background: #f5c518; transform: rotate(20deg); transform-origin: 0 0; }
+/* planted */
+html.planted #target { transform-origin: 50% 50%; }
+/* /planted */
+</style>
+<h1>Offer</h1>
+<section class="card">
+<h2>Annual plan</h2>
+<span class="ribbon" id="target">Save 20%</span>
+</section>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

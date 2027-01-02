@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -72,8 +73,7 @@ func TestStitchJoinsFramesInDocumentOrder(t *testing.T) {
 
 func TestStitchCropsToTheCanvas(t *testing.T) {
 	// A frame taller and wider than the canvas (a 2560 x 16000 cap, or DPR 2)
-	// is cropped; a frame below the canvas contributes nothing; uncovered
-	// rows are white.
+	// is cropped; a frame below the canvas contributes nothing.
 	out, err := Stitch(40, 30, []Frame{
 		{Y: 0, PNG: solid(t, 80, 40, color.RGBA{1, 2, 3, 255})},
 		{Y: 100, PNG: solid(t, 40, 10, color.RGBA{9, 9, 9, 255})},
@@ -98,6 +98,77 @@ func TestStitchCropsToTheCanvas(t *testing.T) {
 	}
 }
 
+// The first frame shows the page with its fixed elements: a later one that
+// overlaps it adds only the rows below.
+func TestStitchKeepsWhatIsDrawn(t *testing.T) {
+	red, green := color.RGBA{255, 0, 0, 255}, color.RGBA{0, 255, 0, 255}
+	out, err := Stitch(100, 70, []Frame{{Y: 0, PNG: solid(t, 100, 50, red)}, {Y: 20, PNG: solid(t, 100, 50, green)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	img := decode(t, out)
+	for y, want := range map[int]color.RGBA{0: red, 20: red, 49: red, 50: green, 69: green} {
+		if got := img.RGBAAt(50, y); got != want {
+			t.Errorf("row %d = %v; want %v", y, got, want)
+		}
+	}
+}
+
+// A page wider than its frames and taller than what they cover: no picture
+// there, and an opaque one everywhere else.
+func TestStitchLeavesTheRestTransparent(t *testing.T) {
+	red := color.RGBA{255, 0, 0, 255}
+	out, err := Stitch(100, 70, []Frame{{Y: 0, PNG: solid(t, 80, 50, red)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	img := decode(t, out)
+	for y := range 70 {
+		for x := range 100 {
+			want := color.RGBA{}
+			if x < 80 && y < 50 {
+				want = red
+			}
+			if got := img.RGBAAt(x, y); got != want {
+				t.Fatalf("pixel %d,%d = %v; want %v", x, y, got, want)
+			}
+		}
+	}
+	// An ordinary page has no transparent pixel, also when a frame has.
+	out, err = Stitch(100, 50, []Frame{{Y: 0, PNG: solid(t, 100, 50, color.RGBA{})}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !decode(t, out).Opaque() {
+		t.Error("a covered page has transparent pixels")
+	}
+}
+
+// A page that does not scroll is photographed once, and its fixed elements are
+// never hidden.
+func TestScrollAndStitchStopsWhenThePageDoesNotMove(t *testing.T) {
+	hidden, shots := false, 0
+	evaluate := func(_ context.Context, expr string) (string, error) {
+		hidden = hidden || expr == hideFixedScript
+		return "0", nil
+	}
+	shot := func(context.Context) ([]byte, error) {
+		shots++
+		return solid(t, 100, 200, color.RGBA{255, 0, 0, 255}), nil
+	}
+	out, err := ScrollAndStitch(context.Background(), evaluate, shot, 100, 1000, 200)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if shots != 1 || hidden {
+		t.Errorf("%d screens, fixed elements hidden: %v; want 1 and false", shots, hidden)
+	}
+	img := decode(t, out)
+	if img.RGBAAt(0, 199).A != 255 || img.RGBAAt(0, 200).A != 0 {
+		t.Error("want a picture down to 200 px, and none below")
+	}
+}
+
 func TestStitchRejectsEmptySizes(t *testing.T) {
 	for _, c := range [][2]int{{0, 10}, {10, 0}, {-1, 10}} {
 		if _, err := Stitch(c[0], c[1], nil); err == nil {
@@ -115,8 +186,8 @@ func TestScrollAndStitchSynthetic(t *testing.T) {
 	var calls []string
 	evaluate := func(_ context.Context, expr string) (string, error) {
 		switch expr {
-		case markFixedScript:
-			calls = append(calls, "mark")
+		case holdScript:
+			calls = append(calls, "hold")
 			return "0", nil
 		case hideFixedScript:
 			calls = append(calls, "hide")
@@ -127,7 +198,7 @@ func TestScrollAndStitchSynthetic(t *testing.T) {
 			return "0", nil
 		}
 		var y int
-		if _, err := fmt.Sscanf(expr, "new Promise((resolve) => {\n  scrollTo(0, %d);", &y); err == nil {
+		if _, err := fmt.Sscanf(expr, "new Promise((resolve) => {\n  scrollTo({ top: %d, behavior: 'instant' });", &y); err == nil {
 			scrollY = y
 			return json.Number(fmt.Sprint(y)).String(), nil
 		}
@@ -152,9 +223,34 @@ func TestScrollAndStitchSynthetic(t *testing.T) {
 			t.Errorf("row %d = %v; want frame at %d", y, got, want)
 		}
 	}
-	wantCalls := []string{"mark", "hide", "restore"}
+	wantCalls := []string{"hold", "hide", "restore"}
 	if fmt.Sprint(calls) != fmt.Sprint(wantCalls) {
 		t.Errorf("calls = %v; want %v", calls, wantCalls)
+	}
+}
+
+// A frame that fails half way still leaves the page without tags, style or
+// observer.
+func TestScrollAndStitchRestoresOnFailure(t *testing.T) {
+	restored := false
+	evaluate := func(_ context.Context, expr string) (string, error) {
+		restored = restored || expr == restoreFixedScript
+		var y int
+		_, _ = fmt.Sscanf(expr, "new Promise((resolve) => {\n  scrollTo({ top: %d,", &y)
+		return fmt.Sprint(y), nil
+	}
+	shots := 0
+	shot := func(context.Context) ([]byte, error) {
+		if shots++; shots == 2 {
+			return nil, errors.New("boom")
+		}
+		return solid(t, 100, 200, color.RGBA{A: 255}), nil
+	}
+	if _, err := ScrollAndStitch(context.Background(), evaluate, shot, 100, 1000, 200); err == nil {
+		t.Fatal("no error; want the failed frame's")
+	}
+	if !restored {
+		t.Error("the page was not restored")
 	}
 }
 

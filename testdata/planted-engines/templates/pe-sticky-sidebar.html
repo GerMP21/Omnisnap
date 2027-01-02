@@ -1,0 +1,46 @@
+<!--
+id: pe-sticky-sidebar
+category: sticky
+source: https://wpt.fyi/compat2021
+models: position: sticky, inside flex layouts in particular, was a Compat 2021 focus area; an engine that treats the sidebar as relative leaves it at the top.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.page { display: flex; gap: 24px; }
+.toc { position: sticky; top: 200px; align-self: flex-start; width: 200px; padding: 12px; background: #f4f4f4; border-radius: 8px; }
+.body { flex: 1; }
+/* planted */
+html.planted #target { position: relative; top: 0; }
+/* /planted */
+</style>
+<section class="page">
+<nav class="toc" id="target">
+<a href="#a">Intro</a>
+<br>
+<a href="#b">Usage</a>
+</nav>
+<div class="body">
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</div>
+</section>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

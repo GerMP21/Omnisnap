@@ -35,8 +35,7 @@ func TestIntentCountsEachFamilyOnce(t *testing.T) {
 			third("firefox-esr", "firefox"),
 			third("webkitgtk", "webkit"), third("wpe", "webkit"),
 		},
-		ProbesA: goldenProbes(t, slug, "chrome", "a"),
-		ProbesB: goldenProbes(t, slug, "firefox", "a"),
+		EvidenceA: goldenEvidence(t, slug, "chrome", false), EvidenceB: goldenEvidence(t, slug, "firefox", false),
 	}
 	pair := pipeline.Run(in)
 	t.Logf("%d causes, %d intent violations: %v", len(pair.Causes), len(pair.Intent), selectors(pair.Causes))

@@ -302,3 +302,27 @@ func TestElementScreenshotStitchesHTML(t *testing.T) {
 	}
 	d.consumed()
 }
+
+// capture-through-dialogs-and-csp: a page's dialogs are dismissed and no
+// command is lost, whether one is open before it, or opens while it runs.
+func TestDialogsAreDismissed(t *testing.T) {
+	d, c := replay(t, "dialogs.jsonl")
+	ctx := ctxFor(t, 5*time.Second)
+	s, err := c.NewSession(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Navigate(ctx, "https://example.com/#one"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.Evaluate(ctx, "measure()"); err != nil || got != "measured" {
+		t.Errorf("Evaluate = %q, %v; want the script's result", got, err)
+	}
+	if err := s.Navigate(ctx, "https://example.com/#two"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Close(ctx); err != nil {
+		t.Errorf("close: %v", err)
+	}
+	d.consumed()
+}

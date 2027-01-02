@@ -75,11 +75,34 @@ func Slug(domain string) string {
 }
 
 // SiteFilter is the state of the name filters: known hosts, brands already
-// taken, and the rejection reasons counted.
+// taken, the excluded training sites and their brands, and the rejection
+// reasons counted.
 type SiteFilter struct {
 	Known    map[string]bool
 	Brands   map[string]bool
+	Training map[string]bool
 	Rejected map[string]int
+}
+
+// RejectTraining is the reason a site of the training crawl, or of one of its
+// brands, is turned away (capability mutation-benchmark).
+const RejectTraining = "training"
+
+// Exclude seeds the brand rule with the training crawl's domains: a listed
+// domain, and any other domain of a listed brand, is then rejected with the
+// reason "training" before the one-site-per-brand rule runs.
+func (f *SiteFilter) Exclude(domains []string) {
+	if f.Training == nil {
+		f.Training = map[string]bool{}
+	}
+	for _, d := range domains {
+		d = strings.ToLower(strings.TrimPrefix(strings.TrimSpace(d), "www."))
+		if d == "" {
+			continue
+		}
+		f.Training[d] = true
+		f.Training["brand:"+Brand(d)] = true
+	}
 }
 
 // NewSiteFilter builds the name filters; known is the existing corpus's host
@@ -112,6 +135,10 @@ func (f *SiteFilter) Accept(domain string) (string, bool) {
 		return "", false
 	}
 	b := Brand(d)
+	if f.Training[d] || f.Training["brand:"+b] {
+		f.Rejected[RejectTraining]++
+		return "", false
+	}
 	if f.Brands[b] {
 		f.Rejected["brand"]++
 		return "", false

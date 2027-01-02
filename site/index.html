@@ -1,6 +1,8 @@
 <!-- The landing page's body. tools/site/build.py wraps it in the shared header
      and footer and replaces {{version}}, {{npm_version}} and {{pypi_version}}
-     with the release being deployed (specs/SPEC-website.md, "Versions").
+     with the release being deployed (specs/SPEC-website.md, "Versions"), and
+     the "measured" placeholder with each benchmark set's headline figure
+     ("Benchmarks").
      The hero drawing is a real finding; docs/internals/Website.md says how to
      refresh it. -->
 <section class="hero gridded">
@@ -171,7 +173,20 @@
   </div>
 </section>
 
-<section id="install" class="alt">
+<section id="measured" class="alt">
+  <div class="wrap">
+    <div class="dim"><span>Accuracy</span></div>
+    <h2>How Omnisnap is measured</h2>
+    <p class="section-lead">On bugs with a known answer: planted in every engine, injected into real
+    sites the triage model was never trained on, and confirmed by the browsers' own shared tests. What it
+    reports on real sites is labelled by a model and checked by a person. Every figure comes from a
+    report in the repository.</p>
+    {{measured}}
+    <p class="actions"><a class="button" href="/benchmarks/">See every result</a></p>
+  </div>
+</section>
+
+<section id="install">
   <div class="wrap">
     <div class="dim"><span>Install</span></div>
     <h2>Install</h2>
@@ -203,7 +218,7 @@ chmod +x omnisnap_{{version}}_linux_amd64 &amp;&amp; sudo mv omnisnap_{{version}
   </div>
 </section>
 
-<section id="ci">
+<section id="ci" class="alt">
   <div class="wrap split">
     <div>
       <div class="dim"><span>In CI</span></div>

@@ -8,7 +8,7 @@ author: Omnisnap
 inputs:
   version:
     description: Release tag to download (default the current release)
-    default: v0.3.0
+    default: v0.3.1
   pages:
     description: One URL per line
     required: true

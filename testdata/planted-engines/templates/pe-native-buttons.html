@@ -1,0 +1,21 @@
+<!--
+id: pe-native-buttons
+kind: expected-difference
+category: forms
+models: Unstyled buttons use each engine's user-agent padding, border and font.
+-->
+<style>
+
+</style>
+<h1>Actions</h1>
+<form>
+<button type="button">Save</button> <input type="submit" value="Send"> <input type="reset" value="Clear"> <button type="button" disabled>Disabled</button>
+</form>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

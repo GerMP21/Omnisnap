@@ -1,0 +1,29 @@
+<!--
+id: pe-transform-translate
+category: transforms
+source: https://developer.mozilla.org/en-US/docs/Web/CSS/translate
+models: Individual transform properties arrived in Safari 14.1 and Chrome 104; engines without them drop translate, so the badge stays put.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.tile { position: relative; padding: 16px; border: 1px solid #ccc; border-radius: 8px; }
+.pin { display: inline-block; translate: 40px 8px; padding: 2px 8px; background: #fde7e9; color: #a50e0e; border-radius: 10px; }
+/* planted */
+html.planted #target { translate: none; }
+/* /planted */
+</style>
+<h1>Alerts</h1>
+<section class="tile">
+<h2>Errors</h2>
+<span class="pin" id="target">3 new</span>
+</section>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

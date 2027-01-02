@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.svg" alt="Omnisnap logo" width="160">
+  <img src="docs/banner.webp" alt="Omnisnap: see what renders differently in every browser engine" width="100%">
 </p>
 
 # Omnisnap
@@ -18,7 +18,7 @@ is known.
 
 See a live report, the guides and the install options at **[omnisnap.org](https://omnisnap.org)**.
 
-> **Status: `v0.3.0`, the first stable release.** Capture, drivers, discovery,
+> **Status: `v0.3.1`, a stable release.** Capture, drivers, discovery,
 > the layout diff, appearance checks, triage, the viewer, `install`, `merge`,
 > the npm and PyPI wrappers and the GitHub Action are implemented. The driver
 > conformance suite passes on Linux, Windows and macOS (Chrome, Edge, Firefox,
@@ -59,10 +59,10 @@ Omnisnap is one Go binary with no runtime dependencies. Pick a channel:
 
 ```sh
 # Linux x64; the other assets are listed below
-curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.0/omnisnap_v0.3.0_linux_amd64
-curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.0/SHA256SUMS
+curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.1/omnisnap_v0.3.1_linux_amd64
+curl -fsSLO https://github.com/GerMP21/Omnisnap/releases/download/v0.3.1/SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
-chmod +x omnisnap_v0.3.0_linux_amd64 && sudo mv omnisnap_v0.3.0_linux_amd64 /usr/local/bin/omnisnap
+chmod +x omnisnap_v0.3.1_linux_amd64 && sudo mv omnisnap_v0.3.1_linux_amd64 /usr/local/bin/omnisnap
 omnisnap version                       # the tag, the schema versions and the model
 ```
 
@@ -70,12 +70,12 @@ omnisnap version                       # the tag, the schema versions and the mo
 
 | Platform | Asset |
 |---|---|
-| Linux x64 / arm64 | `omnisnap_v0.3.0_linux_amd64` / `_linux_arm64` |
-| macOS Apple silicon / Intel (macOS 13+) | `omnisnap_v0.3.0_darwin_arm64` / `_darwin_amd64` |
-| Windows x64 (Windows 10+) | `omnisnap_v0.3.0_windows_amd64.exe` |
+| Linux x64 / arm64 | `omnisnap_v0.3.1_linux_amd64` / `_linux_arm64` |
+| macOS Apple silicon / Intel (macOS 13+) | `omnisnap_v0.3.1_darwin_arm64` / `_darwin_amd64` |
+| Windows x64 (Windows 10+) | `omnisnap_v0.3.1_windows_amd64.exe` |
 
 Every asset is listed with its SHA-256 in `SHA256SUMS` on the
-[release page](https://github.com/GerMP21/Omnisnap/releases/tag/v0.3.0).
+[release page](https://github.com/GerMP21/Omnisnap/releases/tag/v0.3.1).
 
 **npm** (Node 20+) and **PyPI** (Python 3.10+): the binary for your platform
 comes with the package, no download at install time:
@@ -184,6 +184,7 @@ Flags for `<url>` and `run` (they override the job file, which overrides the
 | `--no-audit` | | skip the single-engine layout audit |
 | `--no-warm` | | do not warm Brave or Edge before the captures, so the run visits no page outside the job |
 | `--neutral` | | new profiles, never a warmed one, with Brave's ad and tracker blocking off |
+| `--brave-screen` | true | on Linux, Brave reports a 1920x1200 screen like the other engines; `--brave-screen=false` keeps the made-up one that its protection against fingerprinting shows |
 | `--json` | | NDJSON progress on stdout, nothing else |
 | `--quiet` / `--verbose` | | only the report path and errors / more detail on errors |
 
@@ -294,7 +295,17 @@ it.
 - **WebKitGTK** runs on a private, headless Weston display. On Ubuntu or
   Debian: `sudo apt-get install webkitgtk-webdriver weston fonts-liberation
   fonts-noto-mono` (the package is `webkit2gtk-driver` before Ubuntu 26.04);
-  the two font packages are the parity fonts. WPE needs no display.
+  the two font packages are the parity fonts. WPE needs no display. With a
+  Weston older than 15, WebKitGTK tells pages that it has a touch screen, and
+  the run warns about it.
+- **On Linux every browser asks for pages in English** (`en-US`) and reports a
+  mouse and a 1920x1200 screen, whatever the machine has, so that a page has
+  no reason to change between them. WPE has no mouse. Brave normally shows pages
+  a made-up screen, against fingerprinting; Omnisnap turns that one protection
+  off, and `--brave-screen=false` leaves it on.
+- **Chrome, Chromium, Edge and Brave send their regular user agent**, not
+  `HeadlessChrome`, because some sites answer that with another page. Nothing
+  else about the automation is hidden: `navigator.webdriver` is `true`.
 - **Branded browsers run as shipped**: Brave's Shields and Edge's tracking
   prevention act as they do for your users, from a profile prepared on first
   use. Differences they cause are explained by the requests they blocked.
@@ -412,7 +423,7 @@ permissions:
 
 jobs:
   omnisnap:
-    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.3.0
+    uses: GerMP21/Omnisnap/.github/workflows/report.yml@v0.3.1
     with:
       start: npm ci && npm run build && npx serve -l 3000 dist
       wait-on: http://localhost:3000
@@ -431,7 +442,7 @@ jobs:
 | `runs` | `2` | captures per engine and page |
 | `viewports` | `1280x800` | one viewport per line as `WIDTHxHEIGHT` (`390x844`); with more than one, every page is captured at each, under its own slug, and the job takes about that many times as long |
 | `macos` | `every` | `labelled` runs the macOS job only on PRs labelled `omnisnap:safari`; `never` drops it |
-| `version` | `v0.3.0` | the release the binary is downloaded from |
+| `version` | `v0.3.1` | the release the binary is downloaded from |
 | `setup-timeout` | `300` | Linux: seconds the engine package downloads may take |
 | `artifact-prefix` | `omnisnap` | artifact names `<prefix>-<runner label>` (`omnisnap-ubuntu-latest`) and `<prefix>-merged`; only for a run that calls `report.yml` more than once. With a custom prefix, pass `artifact: <prefix>-merged` to `report-comment.yml` in the fork follow-up |
 | `artifact-retention-days` | `7` | printed in the log only; retention is a repository setting |
@@ -531,6 +542,8 @@ Source: [SPEC-dom-audit.md](specs/SPEC-dom-audit.md).
   - K8: form-control default sizes.
 - **Deliberate hiding:** text moved a viewport out of sight on purpose (`text-indent: 100%`, `-9999px`) is not reported as clipped.
 - **Inline images:** line-box metrics around an inline image differ between Blink and Firefox, without anything visible changing. These causes go to Info.
+- **Vertical overflow alone:** engines count the overflow of text with a tight line height differently. When nothing else changes and nothing is clipped, the cause goes to Info.
+- **Content that is not layout:** when an element shows different text in each browser, is hidden in both, or its picture had only moved with the rest of the page, the cause goes to Info and its title says so. Missing, clipped or truncated content always stays in Report.
 - **Branded browsers:** a difference caused by a blocked request is linked to the block (`blockedBy`).
 
 **Consequences:**
@@ -575,24 +588,69 @@ Source: [SPEC-triage.md](specs/SPEC-triage.md).
 
 ## Measured results
 
-The planted suite is 31 pages: 24 with a known cross-engine bug, plus control,
-knowledge-base and native form-control pages that must stay quiet. CI runs it
-on every pull request.
+Rows that name a metric come from four committed reports of `v0.3.1`. Two are
+synthetic suites, [`planted`](bench/results/2027-01-01-v0.3.1-planted/report.md) and
+[`planted-engines`](bench/results/2027-01-01-v0.3.1-planted-engines/report.md), and two use real sites,
+[`mutation`](bench/results/2027-01-01-v0.3.1-mutation/report.md) and
+[`real-sites`](bench/results/2027-01-01-v0.3.1-real-sites/report.md). All were measured on one
+Linux machine with Chrome 158 as the baseline against Firefox 162 and WebKitGTK
+2.54, with two runs per page, except `real-sites`, which uses one. A test fails
+if this table and the reports disagree.
+
+In the synthetic suites, each bug page plants a CSS rule that only one
+engine applies, modelled on a documented cross-engine difference, so they
+measure whether Omnisnap finds bugs of known shape, not its precision on real
+sites. The original suite has 31 pages: 24 bugs plus control, knowledge-base
+and native form-control pages, and CI runs it on every pull request. The
+planted-engines suite has 196 pages: 46 bugs, each planted in Gecko, WebKit and
+Blink, plus a control page for each and 10 pages with acceptable engine
+differences. Its held-out half is a set of templates that were never used to
+fix the suite.
+
+The mutation set takes real sites that the triage model was never trained on
+and injects one CSS change at a time in Firefox or WebKitGTK. It measures how
+many of those changes Omnisnap finds, by the change's own effect on the page.
+The sites are live and their natural engine differences are not labelled, so
+the causes on their clean pages are neither false alarms nor a precision.
+
+The real-sites set measures that precision: how many of the causes reported on
+real sites are bugs a visitor could notice. **Most are not.** The others are
+differences that harm neither page, or content that changed between the two
+captures. A model proposed a label for each of 800 sampled causes, and the
+maintainer confirmed or changed every one, then decided again where a second
+look by a model differed. On the 80 causes the
+maintainer labelled without seeing the model's answer, the two agreed little
+(kappa 0.30, where 1 is full agreement), so read these figures with care.
+
+These are live sites, whose developers have probably already fixed most visible
+bugs, so few are left to find. Omnisnap is meant for use during development,
+where pages usually have more bugs, and a larger share of its reports may be
+real. We have not measured that.
 
 | Check | Result |
 |---|---|
-| Planted bugs found at the right element, Report tier | **24/24** |
-| Report causes on bug-free control pages | **0** |
-| Design-intent violations caught (planted) / false alarms on controls | **6/6** / **0** |
-| Same suite through the npm and PyPI packages, installed as published | Linux 24/24, Windows and macOS 23/24 (live captures on each runner's fonts); 0 on controls |
+| Original suite: planted bugs found at the right element, Report tier `sets.planted.metrics.recall.report` | **24/24** |
+| Original suite: Report causes that are not a planted bug `sets.planted.metrics.falseAlarms.count` | **1** over 31 pages (WebKitGTK, native form controls) |
+| Original suite: design-intent violations caught `sets.planted.metrics.intent` | **6/6** |
+| Planted-engines: bugs found at the right element, Report tier `sets.planted-engines.metrics.recall.report` | **88/138** (64%) |
+| Planted-engines: bugs found at the right element, Report or Info `sets.planted-engines.metrics.recall.reportOrInfo` | **118/138** (86%) |
+| Planted-engines, held-out half: bugs found, Report tier `sets.planted-engines.metrics.recall.bySplit.held-out.report` | **46/87** (53%) |
+| Planted-engines: Report causes that are not a planted bug `sets.planted-engines.metrics.falseAlarms.count` | **23** over 196 pages |
+| Planted-engines: pages with the same result in both runs `sets.planted-engines.stability.stable` | **196/196** |
+| Real sites, changes injected in Firefox: found, Report tier `sets.mutation.metrics.recall.byPair.firefox.report` | **1849/2486** (74%) |
+| Real sites, changes injected in WebKitGTK: found, Report tier `sets.mutation.metrics.recall.byPair.webkitgtk.report` | **1650/2247** (73%) |
+| Real sites: Report causes per clean page (unlabelled) `sets.mutation.metrics.cleanReport.perPage` | **8.54** over 267 pages |
+| Original suite through the npm and PyPI packages, installed as published | Linux 24/24, Windows and macOS 23/24 (live captures on each runner's fonts); 0 on controls |
 | Driver conformance: Chrome, Edge, Firefox, WebKitGTK, Safari | passes on all three OSes |
 | Diff + triage, largest golden page / 10,000 elements | 72 ms / 62 ms |
 | Elements matched between engines, real sites (prototype) | **≥ 99.9%** |
-| Precision on real sites | **not measured yet**: needs a crawl with injected bugs |
+| Real sites, Firefox, held-out half: sampled Report causes that are bugs `sets.real-sites.precision.groups.held-out.firefox.report.precision` | **16/215** (7%) |
+| Real sites, WebKitGTK, held-out half: sampled Report causes that are bugs `sets.real-sites.precision.groups.held-out.webkitgtk.report.precision` | **4/198** (2%) |
+| Real sites: agreement between the model and the maintainer on the blind sample, Cohen's kappa `sets.real-sites.precision.agreement.kappa` | **0.30** over 80 causes |
 
 ## Roadmap
 
-The current release is `v0.3.0`, the first stable release.
+The current release is `v0.3.1`. The first stable release was `v0.3.0`.
 
 | Milestone | Delivers | State |
 |---|---|---|

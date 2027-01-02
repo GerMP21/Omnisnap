@@ -42,6 +42,7 @@
     'ellipsis-clip': [(el, r, cs) => cs.textOverflow === 'ellipsis', () => 'text-overflow: clip !important;'],
   };
 
+  let injected = null; // the mutation's style sheet
   window.__omnisnapMutate = (ops, seed) => {
     const g = rng(seed);
     const all = [...document.body.querySelectorAll('*')].filter((el) => !/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|svg|path|BR|HTML|BODY)$/.test(el.tagName) && !el.closest('svg'));
@@ -71,10 +72,10 @@
         x.setAttribute('data-omnisnap-mut', op);
         if (x.parentElement) x.parentElement.setAttribute('data-omnisnap-mutp', op);
       }
-      const style = document.createElement('style');
-      style.id = '__omnisnap_mut';
-      style.textContent = `[data-omnisnap-mut] { ${rule} }`;
-      document.head.appendChild(style);
+      // Constructed: a strict Content Security Policy blocks a <style> element.
+      injected = new CSSStyleSheet();
+      injected.replaceSync(`[data-omnisnap-mut] { ${rule} }`);
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, injected];
       const raf = window.__omnisnapRAF || window.requestAnimationFrame.bind(window);
       const tag = el.tagName.toLowerCase() + (el.id ? `#${el.id}` : '');
       return new Promise((resolve) => raf(() => raf(() => resolve(JSON.stringify({ ok: true, op, rule, tag, scope: group.length, candidates: cands.length, box: [r.left + scrollX, r.top + scrollY, r.width, r.height].map((v) => Math.round(v)) })))));
@@ -83,7 +84,7 @@
   };
   // Undo the mutation (several mutants share one page load).
   window.__omnisnapMutateRevert = () => {
-    document.getElementById('__omnisnap_mut')?.remove();
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets].filter((s) => s !== injected);
     for (const x of document.querySelectorAll('[data-omnisnap-mut]')) x.removeAttribute('data-omnisnap-mut');
     for (const x of document.querySelectorAll('[data-omnisnap-mutp]')) x.removeAttribute('data-omnisnap-mutp');
     const raf = window.__omnisnapRAF || window.requestAnimationFrame.bind(window);

@@ -62,6 +62,25 @@ func TestSiteFilterBrandDedupe(t *testing.T) {
 	}
 }
 
+func TestSiteFilterExcludeTraining(t *testing.T) {
+	f := NewSiteFilter(nil)
+	f.Exclude([]string{"www.example.com", "", "  news.co.uk  "})
+	for _, d := range []string{"example.com", "www.example.com", "example.de", "example.co.uk", "news.co.uk", "news.com"} {
+		if _, ok := f.Accept(d); ok {
+			t.Errorf("%s accepted: a training domain or a training brand", d)
+		}
+	}
+	if got := f.Rejected[RejectTraining]; got != 6 {
+		t.Errorf("rejected as training: %d, want 6 (%v)", got, f.Rejected)
+	}
+	if f.Rejected["brand"] != 0 {
+		t.Errorf("a training site was counted as a brand duplicate: %v", f.Rejected)
+	}
+	if _, ok := f.Accept("unrelated.org"); !ok {
+		t.Error("an unrelated domain was rejected")
+	}
+}
+
 func TestSlug(t *testing.T) {
 	for in, want := range map[string]string{
 		"example.com": "t-example.com", "news.bbc.co.uk": "t-news.bbc.co.uk", "weird_host!.io": "t-weird-host-.io",

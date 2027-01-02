@@ -43,6 +43,8 @@ omnisnap.config.json in the working directory):
   --no-audit          skip the single-engine layout audit
   --no-warm           do not warm Brave or Edge first (no visits outside the job)
   --neutral           fresh profiles, branded blocking disabled where possible
+  --brave-screen=false  keep the made-up screen that Brave shows pages (default true:
+                      on Linux it reports 1920x1200, like the other engines)
   --json              NDJSON progress on stdout, nothing else
   --quiet             print only the report path and errors
   --verbose           more detail on errors

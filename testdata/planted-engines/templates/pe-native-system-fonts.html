@@ -1,0 +1,23 @@
+<!--
+id: pe-native-system-fonts
+kind: expected-difference
+category: typography
+models: System and generic font families (system-ui, ui-monospace, cursive) resolve to different fonts in different engines.
+-->
+<style>
+.sys { font-family: system-ui; }
+.mono { font-family: ui-monospace, monospace; }
+.fancy { font-family: cursive; }
+</style>
+<h1>Fonts</h1>
+<p class="sys">The system interface font of this engine.</p>
+<p class="mono">const answer = 42;</p>
+<p class="fancy">A cursive line.</p>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

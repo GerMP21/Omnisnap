@@ -1,0 +1,28 @@
+<!--
+id: pe-size-clamp
+category: sizing
+source: https://developer.mozilla.org/en-US/docs/Web/CSS/clamp
+models: Engines without clamp() (Safari before 13.1) drop the declaration, so the box fills its container.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.panel { width: clamp(240px, 40%, 520px); padding: 16px; border: 1px solid #ccc; border-radius: 8px; }
+/* planted */
+html.planted #target { width: auto; }
+/* /planted */
+</style>
+<h1>Account</h1>
+<section class="panel" id="target">
+<h2>Profile</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

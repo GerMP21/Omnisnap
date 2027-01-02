@@ -1,0 +1,31 @@
+<!--
+id: pe-wm-vertical
+category: writing-modes
+source: https://developer.mozilla.org/en-US/docs/Web/CSS/writing-mode
+models: Vertical writing modes inside flex and table layouts have rendered differently across engines; an engine that drops it lays the label out horizontally.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.chart { display: flex; gap: 12px; align-items: stretch; height: 200px; }
+.axis { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; color: #666; }
+.plot { flex: 1; background: #f4f4f4; border-radius: 8px; }
+/* planted */
+html.planted #target { writing-mode: horizontal-tb; }
+/* /planted */
+</style>
+<h1>Traffic</h1>
+<section class="chart">
+<span class="axis" id="target">Requests per second</span>
+<div class="plot">
+</div>
+</section>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

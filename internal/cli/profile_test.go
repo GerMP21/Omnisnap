@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/GerMP21/Omnisnap/internal/discovery"
@@ -139,6 +140,25 @@ func TestNeutralLaunchSkipsTheTemplate(t *testing.T) {
 			if len(m.neutralLaunches) != 0 {
 				t.Errorf("without --neutral: neutral launches %v; want none", m.neutralLaunches)
 			}
+		}
+	}
+}
+
+// align-browser-environment, design decision 4: Brave gets every engine's
+// screen unless --brave-screen=false, in a relaunch after a crash too.
+func TestBraveScreenFlag(t *testing.T) {
+	for flag, own := range map[string]bool{"": false, "--brave-screen": false, "--brave-screen=true": false, "--brave-screen=false": true} {
+		m := brandedMachine()
+		m.crash = map[string]bool{"brave": true}
+		args := []string{"https://example.com/", "--out", filepath.Join(t.TempDir(), "out"), "--runs", "1", "--no-warm"}
+		if flag != "" {
+			args = append(args, flag)
+		}
+		if code, _, stderr := run(t, m, args...); code != ExitOK {
+			t.Fatalf("%q: exit %d; stderr %s", flag, code, stderr)
+		}
+		if n := strings.Count(strings.Join(m.ownScreens, " "), "brave"); own && n != 2 || !own && n != 0 {
+			t.Errorf("%q: launches with Brave's own screen: %v", flag, m.ownScreens)
 		}
 	}
 }

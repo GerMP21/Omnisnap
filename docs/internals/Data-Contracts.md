@@ -52,7 +52,7 @@ Files are written atomically (to a temporary name, then renamed: [`internal/fsut
 
 `<engine>-<run>.json` has two keys, `meta` and `root`.
 
-- **`meta`**: the URL, title, user agent, viewport (`vw`, `vh`), client width, device pixel ratio, document size (`docW`, `docH`), node count and whether the node cap truncated the tree, fonts loaded and failed, `post` (did the page change during capture), the probes' metadata, the screenshot size, stabilization details, failed and blocked requests, the capture time, and the engine and version ([`Meta`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/capture.go)).
+- **`meta`**: the URL, title, user agent, viewport (`vw`, `vh`), client width, device pixel ratio, the color scheme the page saw (`colorScheme`), document size (`docW`, `docH`), node count and whether the node cap truncated the tree, fonts loaded and failed, `post` (did the page change during capture), the probes' metadata, the screenshot size, stabilization details, failed and blocked requests, the capture time, and the engine and version ([`Meta`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/capture.go)).
 - **`root`**: the element tree. Each [`Node`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/capture.go) has short keys to keep captures small:
 
 | Key | Meaning |
@@ -67,6 +67,7 @@ Files are written atomically (to a temporary name, then renamed: [`internal/fsut
 | `o`, `of` | pixels of content beyond the box, and the `overflow` values |
 | `tr` | text is truncated (ellipsis or line clamp) |
 | `ia` | interactive |
+| `mv` | changed by itself after the page settled: masked from the comparison |
 | `mut`, `mutp` | changed by a mutation (ground-truth captures only) |
 | `k` | children |
 | text fields | for an element with its own text ([`Text`](https://github.com/GerMP21/Omnisnap/blob/main/internal/schema/capture.go)): the first 60 characters, a hash of the full text, line count `ln`, text width `tw`, text inset `ti`, line tops `lt`, line height `lh`, font size, family and weight, `white-space` |

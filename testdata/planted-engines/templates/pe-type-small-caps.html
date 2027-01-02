@@ -1,0 +1,28 @@
+<!--
+id: pe-type-small-caps
+category: typography
+source: https://developer.mozilla.org/en-US/docs/Web/CSS/font-variant-caps
+models: Engines synthesise small capitals differently when the font has none, so a label set in small caps changes width.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.label { display: inline-block; font-variant-caps: all-small-caps; letter-spacing: 0.04em; padding: 2px 8px; border: 1px solid #999; border-radius: 4px; }
+/* planted */
+html.planted #target { font-variant-caps: normal; }
+/* /planted */
+</style>
+<h1>Status</h1>
+<p>
+<span class="label" id="target">Generally available</span> <span class="label">Beta</span>
+</p>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

@@ -3,6 +3,7 @@
 package e2e
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"image"
@@ -14,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/GerMP21/Omnisnap/internal/appearance"
+	"github.com/GerMP21/Omnisnap/internal/discovery"
 	"github.com/GerMP21/Omnisnap/internal/groundtruth"
 	"github.com/GerMP21/Omnisnap/internal/layoutdiff"
 	"github.com/GerMP21/Omnisnap/internal/pipeline"
@@ -183,8 +185,13 @@ func TestPlantedAppearanceBugs(t *testing.T) {
 				// (backlog B28).
 				pair := pipeline.Run(pipeline.Inputs{
 					SlugBase: page.Slug + "@" + other.golden, BaselineEngine: "chrome", Engine: other.golden,
-					A: ca, B: cb, ImagesA: imgA, ImagesB: imgB,
-					ProbesA: readProbes(t, out, page.Slug, chrome.id), ProbesB: readProbes(t, out, page.Slug, other.id),
+					A: ca, B: cb,
+					EvidenceA: func(string) pipeline.Evidence {
+						return pipeline.Evidence{Image: imgA, Probes: readProbes(t, out, page.Slug, chrome.id)}
+					},
+					EvidenceB: func(string) pipeline.Evidence {
+						return pipeline.Evidence{Image: imgB, Probes: readProbes(t, out, page.Slug, other.id)}
+					},
 				})
 				var got []string
 				for _, c := range pair.Causes {
@@ -215,6 +222,99 @@ func TestPlantedAppearanceBugs(t *testing.T) {
 			}
 		})
 	}
+}
+
+// WebKitGTK photographs no more than the window's width, so what lies past it
+// has no picture there: its geometry is compared, its drawing is not
+// (mark-uncaptured-picture-areas).
+func TestPlantedBeyondTheScreen(t *testing.T) {
+	if testing.Short() {
+		t.Skip("e2e capture suite")
+	}
+	const slug = "appearance-beyond-the-screen"
+	base, out := plantedBase(t), t.TempDir()
+	es := engines(t)
+	hasWebKit := slices.ContainsFunc(es, func(e engine) bool { return e.golden == "webkit" })
+	if !hasWebKit {
+		for _, b := range installed(t) {
+			if b.Family == schema.FamilyWebKit && b.ID != "wpe" {
+				if e, ok := webkitGoldenEngine(b.Driver, b.Executable); ok {
+					es = append(es, e)
+				}
+				break
+			}
+		}
+	}
+	caps, imgs := map[string]*schema.Capture{}, map[string]image.Image{}
+	for _, e := range es {
+		caps[e.golden] = capturePage(t, e, out, slug, base+"/"+slug, "a")
+		imgs[e.golden], _ = loadPNG(filepath.Join(out, slug, e.id+"-a.png"))
+	}
+	if caps["chrome"] == nil || len(caps) < 2 {
+		t.Skip("needs Chromium and another engine")
+	}
+	for _, e := range es {
+		if e.golden == "chrome" {
+			continue
+		}
+		pair := pipeline.Run(pipeline.Inputs{SlugBase: slug, BaselineEngine: "chrome", Engine: e.golden, A: caps["chrome"], B: caps[e.golden],
+			EvidenceA: func(string) pipeline.Evidence { return pipeline.Evidence{Image: imgs["chrome"]} },
+			EvidenceB: func(string) pipeline.Evidence { return pipeline.Evidence{Image: imgs[e.golden]} }})
+		moved := false
+		for _, c := range pair.Causes {
+			if slices.Contains(c.Kinds, "appearance") {
+				t.Errorf("%s: %s drawn differently; want geometry only", e.golden, c.Selector)
+			}
+			moved = moved || strings.Contains(c.Selector, "#moved")
+		}
+		if !moved {
+			t.Errorf("%s: no cause at #moved: %+v", e.golden, pair.Causes)
+		}
+		t.Logf("%s: %d causes", e.golden, len(pair.Causes))
+	}
+}
+
+// An element that holds other text in Firefox is taller there because of its
+// text, not of the layout: its cause is Info and its title says so (backlog
+// B57).
+func TestPlantedOtherText(t *testing.T) {
+	if testing.Short() {
+		t.Skip("e2e capture suite")
+	}
+	const slug = "content-other-text"
+	base, out := plantedBase(t), t.TempDir()
+	caps := map[string]*schema.Capture{}
+	for _, e := range engines(t) {
+		if e.golden == "chrome" || e.golden == "firefox" {
+			caps[e.golden] = capturePage(t, e, out, slug, base+"/"+slug, "a")
+		}
+	}
+	if len(caps) != 2 {
+		t.Skip("needs Chromium and Firefox")
+	}
+	pair := pipeline.Diff(slug, "chrome", "firefox", caps["chrome"], nil, caps["firefox"], nil)
+	found := false
+	for _, c := range pair.Causes {
+		if c.Tier == schema.TierReport {
+			t.Errorf("in Report: %s %v %s", c.Title, c.Kinds, c.Selector)
+		}
+		if strings.Contains(c.Selector, "#target") && strings.Contains(c.Title, "different text") {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("no cause at #target names the text: %+v", pair.Causes)
+	}
+}
+
+// installed is what discovery finds on this machine.
+func installed(t *testing.T) []discovery.Browser {
+	t.Helper()
+	found, err := discovery.Find(context.Background(), discovery.Options{})
+	if err != nil {
+		t.Logf("discovery: %v", err)
+	}
+	return found
 }
 
 // targetSSIM is the appearance check's similarity of the element with the

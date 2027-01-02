@@ -93,7 +93,8 @@ func TestProgressStreamWithinTheCap(t *testing.T) {
 var hostPort = regexp.MustCompile(`^http://[^/]+`)
 
 // normalizeProgress drops what varies between runs and machines (timestamps,
-// durations, browser versions, the output path, the server's port) and, within
+// durations, browser versions, the output path, the server's port, warnings
+// about installed fonts) and, within
 // a page, lists each protocol lane's events in their own order: the CDP/BiDi
 // lane and the Classic lane run in parallel, so how their events interleave
 // changes from run to run, while each lane's order does not.
@@ -112,6 +113,9 @@ func normalizeProgress(t *testing.T, raw []byte) []string {
 		var e map[string]any
 		if err := json.Unmarshal(sc.Bytes(), &e); err != nil {
 			t.Fatalf("%s: %v", sc.Text(), err)
+		}
+		if m, _ := e["message"].(string); strings.HasPrefix(m, "warning: missing font: ") || strings.HasPrefix(m, "warning: font parity: ") {
+			continue // the fonts installed on this machine
 		}
 		for _, k := range []string{"ts", "ms", "version"} {
 			delete(e, k)

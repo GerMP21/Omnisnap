@@ -50,6 +50,11 @@ func WarningsOf(p Pair) Warnings {
 			"layout viewport differs: %s %dpx vs %s %dpx (scrollbars?) - widths everywhere will differ",
 			a.Engine, a.Meta.CW, b.Engine, b.Meta.CW))
 	}
+	if sa, sb := a.Meta.ColorScheme, b.Meta.ColorScheme; sa != "" && sb != "" && sa != sb {
+		w.List = append(w.List, fmt.Sprintf(
+			"color schemes differ: %s was captured in %s and %s in %s - most differences in colour come from the theme",
+			a.Engine, sa, b.Engine, sb))
+	}
 	if a.Meta.Truncated || b.Meta.Truncated {
 		w.List = append(w.List, "node cap hit: tree truncated")
 	}

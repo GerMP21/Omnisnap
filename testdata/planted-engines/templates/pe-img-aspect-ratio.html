@@ -1,0 +1,26 @@
+<!--
+id: pe-img-aspect-ratio
+category: images
+source: https://developer.mozilla.org/en-US/docs/Web/CSS/aspect-ratio
+models: aspect-ratio arrived in Safari 15; without it the media box takes its content's height.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.media { aspect-ratio: 16 / 9; width: 480px; background: linear-gradient(135deg, #36c, #6c3); border-radius: 8px; color: #fff; padding: 12px; }
+/* planted */
+html.planted #target { aspect-ratio: auto; }
+/* /planted */
+</style>
+<h1>Gallery</h1>
+<div class="media" id="target">Preview</div>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

@@ -1,0 +1,480 @@
+{
+  "name": "planted",
+  "version": "1",
+  "source": "planted",
+  "description": "The planted suite: synthetic pages whose bugs are planted in Firefox by a .ff rule, with controls and knowledge-base fixtures. Generated from testdata/planted/expectations.json by `omnisnap-lab bench planted-set`.",
+  "pages": "testdata/planted",
+  "cases": [
+    {
+      "id": "01-card-width",
+      "page": "01-card-width.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "sizing",
+      "budget": 3,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "02-heading-wrap",
+      "page": "02-heading-wrap.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "wrapping",
+      "budget": 2,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "03-overflow",
+      "page": "03-overflow.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "overflow",
+      "budget": 3,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "04-missing",
+      "page": "04-missing.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "visibility",
+      "budget": 2,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "05-padding",
+      "page": "05-padding.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "spacing",
+      "budget": 3,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "06-order",
+      "page": "06-order.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#a",
+        "#b",
+        "#nav"
+      ],
+      "category": "order",
+      "budget": 2,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "07-font",
+      "page": "07-font.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "typography",
+      "budget": 2,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "08-forms",
+      "page": "08-forms.html",
+      "kind": "expected-difference",
+      "category": "native-controls",
+      "budget": 15,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "09-control-article",
+      "page": "09-control-article.html",
+      "kind": "control",
+      "budget": 0,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "10-control-layout",
+      "page": "10-control-layout.html",
+      "kind": "control",
+      "budget": 0,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "11-clip",
+      "page": "11-clip.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "overflow",
+      "budget": 2,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "12-gap",
+      "page": "12-gap.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "spacing",
+      "budget": 2,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "13-image",
+      "page": "13-image.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "images",
+      "budget": 2,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "14-kb-line-height",
+      "page": "14-kb-line-height.html",
+      "kind": "expected-difference",
+      "category": "knowledge-base",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json (K1)"
+      }
+    },
+    {
+      "id": "15-kb-line-height-normal",
+      "page": "15-kb-line-height-normal.html",
+      "kind": "expected-difference",
+      "category": "knowledge-base",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json (K2)"
+      }
+    },
+    {
+      "id": "16-card-cta-align",
+      "page": "16-card-cta-align.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target",
+        "#target-card"
+      ],
+      "category": "alignment",
+      "budget": 2,
+      "intent": true,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "17-grid-column",
+      "page": "17-grid-column.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target",
+        "#target-row"
+      ],
+      "category": "grid",
+      "budget": 2,
+      "intent": true,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "18-toolbar-align",
+      "page": "18-toolbar-align.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "alignment",
+      "budget": 2,
+      "intent": true,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "19-list-rhythm",
+      "page": "19-list-rhythm.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "spacing",
+      "budget": 2,
+      "intent": true,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "20-equal-height-tiles",
+      "page": "20-equal-height-tiles.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "sizing",
+      "budget": 2,
+      "intent": true,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "21-badge-overlap",
+      "page": "21-badge-overlap.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "positioning",
+      "budget": 2,
+      "intent": true,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "22-ellipsis",
+      "page": "22-ellipsis.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "typography",
+      "budget": 2,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "23-line-clamp",
+      "page": "23-line-clamp.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "typography",
+      "budget": 3,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "24-aspect-ratio",
+      "page": "24-aspect-ratio.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "images",
+      "budget": 3,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "25-nav-wrap",
+      "page": "25-nav-wrap.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target",
+        "#nav"
+      ],
+      "category": "wrapping",
+      "budget": 3,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "26-code-scroll",
+      "page": "26-code-scroll.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "overflow",
+      "budget": 2,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "27-hidden-notice",
+      "page": "27-hidden-notice.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "visibility",
+      "budget": 2,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "28-table-layout",
+      "page": "28-table-layout.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "table",
+      "budget": 3,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "29-flex-min-width",
+      "page": "29-flex-min-width.html",
+      "kind": "bug",
+      "engine": "gecko",
+      "expect": [
+        "#target"
+      ],
+      "category": "flex",
+      "budget": 3,
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "30-control-cards",
+      "page": "30-control-cards.html",
+      "kind": "control",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    },
+    {
+      "id": "31-control-dashboard",
+      "page": "31-control-dashboard.html",
+      "kind": "control",
+      "provenance": {
+        "source": "planted",
+        "origin": "project",
+        "ref": "testdata/planted/expectations.json"
+      }
+    }
+  ]
+}

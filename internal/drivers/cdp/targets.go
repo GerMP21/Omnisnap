@@ -3,6 +3,7 @@ package cdp
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"time"
 )
 
@@ -43,13 +44,16 @@ func (s *Session) watchTargets(session string) {
 	go func() {
 		for ev := range events {
 			var p struct {
-				SessionID string `json:"sessionId"`
+				SessionID  string `json:"sessionId"`
+				TargetInfo struct {
+					Type string `json:"type"`
+				} `json:"targetInfo"`
 			}
 			if json.Unmarshal(ev.Params, &p) != nil || p.SessionID == "" {
 				continue
 			}
 			if ev.Method == "Target.attachedToTarget" {
-				s.attachChild(p.SessionID)
+				s.attachChild(p.SessionID, p.TargetInfo.Type)
 			} else {
 				s.detachChild(p.SessionID)
 			}
@@ -58,18 +62,48 @@ func (s *Session) watchTargets(session string) {
 }
 
 // attachChild tracks a new child target's network and its own children, then
-// lets it run. Every child must be resumed, whatever its type: it waits.
-func (s *Session) attachChild(child string) {
+// lets it run. Every child must be resumed, whatever its type: it waits. The
+// calls run beside the event loop and end with the child: one that goes away
+// before it answers must not keep its siblings waiting. They are sent without
+// waiting in between: a paused service worker answers Network.enable only once
+// it has been resumed (backlog B58).
+//
+// A frame of another site gets the page's user agent before it runs: its
+// requests carry it already, its navigator.userAgent does not. Workers of their
+// own (shared, service) answer the call and ignore it.
+func (s *Session) attachChild(child, kind string) {
 	s.c.AddRoute(s.netSub, child)
 	s.addStop(child, func() { s.c.RemoveRoute(s.netSub, child) })
 	s.watchTargets(child)
-	ctx, cancel := context.WithTimeout(context.Background(), childSetup)
-	defer cancel()
-	// Errors are ignored: a target without a network domain still runs.
-	_, _ = s.c.Call(ctx, child, "Network.enable", nil, nil, nil)
-	_, _ = s.c.Call(ctx, child, "Target.setAutoAttach", autoAttach, nil, nil)
-	_, _ = s.c.Call(ctx, child, "Runtime.runIfWaitingForDebugger", nil, nil, nil)
+	gone := make(chan struct{})
+	s.addStop(child, func() { close(gone) })
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), childSetup)
+		defer cancel()
+		// Errors are ignored: a target without a network domain still runs.
+		type call struct {
+			method string
+			params any
+		}
+		calls := []call{{"Network.enable", nil}, {"Target.setAutoAttach", autoAttach}}
+		if kind == "iframe" && s.userAgent != nil {
+			calls = append(calls, call{"Emulation.setUserAgentOverride", s.userAgent})
+		}
+		calls = append(calls, call{"Runtime.runIfWaitingForDebugger", nil})
+		var waits []func() (json.RawMessage, error)
+		for _, c := range calls {
+			if wait, err := s.c.Send(ctx, child, c.method, c.params, gone, func() error { return errChildGone }); err == nil {
+				waits = append(waits, wait)
+			}
+		}
+		for _, wait := range waits {
+			_, _ = wait()
+		}
+	}()
 }
+
+// errChildGone ends the setup of a child target that was detached meanwhile.
+var errChildGone = errors.New("cdp: the child target is gone")
 
 // detachChild ends a child's subscriptions. Its requests in flight are
 // dropped by network tracking, which sees the detach in order.

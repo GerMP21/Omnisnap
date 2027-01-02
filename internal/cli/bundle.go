@@ -8,7 +8,6 @@ import (
 	_ "image/png" // the screenshots are PNG: register the decoder
 	"io"
 	"io/fs"
-	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -115,28 +114,6 @@ func writeBundle(p *plan) (schema.Summary, error) {
 				r.Status = schema.StatusFailed
 				r.Warnings = append(r.Warnings, b.ID+" capture missing: "+captureError(p.out, page.Slug, b.ID, engErr))
 			default:
-				r.Shots = &schema.Shots{
-					Baseline: schema.ShotRef{Src: path.Join(page.Slug, p.baseline.ID+"-a.png"), W: base.Meta.Shot.W, H: base.Meta.Shot.H},
-					Engine:   schema.ShotRef{Src: path.Join(page.Slug, b.ID+"-a.png"), W: eng.Meta.Shot.W, H: eng.Meta.Shot.H},
-				}
-				r.Stats.MS = eng.Meta.MS
-				r.Blocked = schema.Sides{Baseline: blockedHosts(base), Engine: blockedHosts(eng)}
-				for _, c := range []*schema.Capture{base, eng} {
-					if w := changedWarning(c); w != "" && !slices.Contains(r.Warnings, w) {
-						r.Warnings = append(r.Warnings, w)
-					}
-				}
-				// A small page the bot-wall rule let through (its title is not a
-				// challenge's): compared, and the results say how small.
-				if w := capture.SmallPageWarning(base.Meta.Nodes); w != "" && !p.allowSmall {
-					r.Warnings = append(r.Warnings, w)
-				}
-				if !p.noAudit {
-					r.Audit = &schema.ResultAudit{
-						Baseline: auditFindings(domaudit.Audit(base)),
-						Engine:   auditFindings(domaudit.Audit(eng)),
-					}
-				}
 				// The comparison itself (M1): causes, warnings, dynamic
 				// regions, blocked hosts, match rate.
 				baseB := captures[p.baseline.ID][1]
@@ -153,11 +130,34 @@ func writeBundle(p *plan) (schema.Summary, error) {
 					SlugBase: page.Slug + "@" + b.ID, BaselineEngine: p.baseline.ID, Engine: b.ID,
 					BaselineFamily: p.baseline.Family, EngineFamily: b.Family,
 					A: base, A2: baseB, B: eng, B2: engB, Thirds: thirds,
-					ProbesA: readProbes(p.out, page.Slug, p.baseline.ID, "a"),
-					ProbesB: readProbes(p.out, page.Slug, b.ID, "a"),
-					ImagesA: readImage(p.out, page.Slug, p.baseline.ID, "a"),
-					ImagesB: readImage(p.out, page.Slug, b.ID, "a"),
+					EvidenceA: runEvidence(p.out, page.Slug, p.baseline.ID),
+					EvidenceB: runEvidence(p.out, page.Slug, b.ID),
 				})
+				// Everything below describes the runs that were compared, not
+				// always run a (backlog B55).
+				cmpA, cmpB := comparedRun(pair.RunA, base, baseB), comparedRun(pair.RunB, eng, engB)
+				r.Shots = &schema.Shots{
+					Baseline: schema.ShotRef{Src: path.Join(page.Slug, p.baseline.ID+"-"+pair.RunA+".png"), W: cmpA.Meta.Shot.W, H: cmpA.Meta.Shot.H},
+					Engine:   schema.ShotRef{Src: path.Join(page.Slug, b.ID+"-"+pair.RunB+".png"), W: cmpB.Meta.Shot.W, H: cmpB.Meta.Shot.H},
+				}
+				for _, c := range []*schema.Capture{cmpA, cmpB} {
+					for _, w := range []string{changedWarning(c), headlessWarning(c)} {
+						if w != "" && !slices.Contains(r.Warnings, w) {
+							r.Warnings = append(r.Warnings, w)
+						}
+					}
+				}
+				// A small page the bot-wall rule let through (its title is not a
+				// challenge's): compared, and the results say how small.
+				if w := capture.SmallPageWarning(base.Meta.Nodes); w != "" && !p.allowSmall {
+					r.Warnings = append(r.Warnings, w)
+				}
+				if !p.noAudit {
+					r.Audit = &schema.ResultAudit{
+						Baseline: auditFindings(domaudit.Audit(cmpA)),
+						Engine:   auditFindings(domaudit.Audit(cmpB)),
+					}
+				}
 				r.Causes = pair.Causes
 				r.Intent = pair.Intent
 				r.Dynamic = pair.Dynamic
@@ -207,6 +207,21 @@ func writeBundle(p *plan) (schema.Summary, error) {
 		return s, err
 	}
 	return s, viewer.Write(p.out, s)
+}
+
+// comparedRun is the capture of the run the comparison chose.
+func comparedRun(run string, a, b *schema.Capture) *schema.Capture {
+	if run == "b" && b != nil {
+		return b
+	}
+	return a
+}
+
+// runEvidence reads the probes and the screenshot of one run of an engine.
+func runEvidence(out, slug, engine string) func(run string) pipeline.Evidence {
+	return func(run string) pipeline.Evidence {
+		return pipeline.Evidence{Probes: readProbes(out, slug, engine, run), Image: readImage(out, slug, engine, run)}
+	}
 }
 
 func machine() schema.Machine { return schema.Machine{OS: runtime.GOOS, Arch: runtime.GOARCH} }
@@ -287,19 +302,13 @@ func captureError(out, slug, engine string, readErr error) string {
 	return readErr.Error()
 }
 
-// blockedHosts lists the hosts of requests the browser itself blocked.
-func blockedHosts(c *schema.Capture) []string {
-	var hosts []string
-	for _, f := range c.Meta.Failed {
-		if !strings.Contains(strings.ToUpper(f.Err), "BLOCKED_BY_CLIENT") {
-			continue
-		}
-		if u, err := url.Parse(f.URL); err == nil && u.Host != "" && !slices.Contains(hosts, u.Host) {
-			hosts = append(hosts, u.Host)
-		}
+// headlessWarning: the driver could not give the browser its regular user
+// agent (send-regular-chrome-user-agent, design decision 4).
+func headlessWarning(c *schema.Capture) string {
+	if strings.Contains(c.Meta.UA, "HeadlessChrome/") {
+		return c.Meta.Engine + " told the site that it is HeadlessChrome: some sites answer that with another page"
 	}
-	slices.Sort(hosts)
-	return hosts
+	return ""
 }
 
 // changedWarning: the page moved between geometry and screenshot

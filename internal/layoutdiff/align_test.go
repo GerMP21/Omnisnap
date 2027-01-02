@@ -270,6 +270,43 @@ func TestDynamicMask(t *testing.T) {
 	}
 }
 
+// Moving parts can look the same in both runs, so the capture marks what it saw
+// changing (backlog B50): either run's mark masks the subtree.
+func TestDynamicMaskUsesWhatTheCaptureSawMoving(t *testing.T) {
+	run := func(moving bool) *Tree {
+		c := nid("div", "carousel", 0, 0, 200, 100, n("div", 0, 0, 100, 20))
+		c.MV = schema.Flag(moving)
+		return Prep(capTree(n("html", 0, 0, 800, 800, c, nid("div", "static", 0, 200, 200, 100)), 800, 800), "chrome")
+	}
+	for name, tc := range map[string]struct {
+		x, x2 *Tree
+		want  int
+	}{
+		"first run":    {run(true), run(false), 2},
+		"second run":   {run(false), run(true), 2},
+		"only one run": {run(true), nil, 2},
+		"neither":      {run(false), run(false), 0},
+	} {
+		mask := DynamicMask(tc.x, tc.x2)
+		if len(mask) != tc.want || mask[tc.x.All[1].UID] != (tc.want > 0) || mask[tc.x.All[3].UID] {
+			t.Errorf("%s: mask %v; want %d elements, the carousel's", name, mask, tc.want)
+		}
+	}
+}
+
+// A page whose body changed between runs used to be ignored whole, and gave a
+// clean result (grafana.com): only the body itself is masked.
+func TestDynamicMaskNeverHidesTheWholePage(t *testing.T) {
+	run := func(h float64) *Tree {
+		return Prep(capTree(n("html", 0, 0, 800, 800,
+			n("body", 0, 0, 800, h, nid("div", "static", 0, 200, 200, 100))), 800, 800), "chrome")
+	}
+	x := run(800)
+	if mask := DynamicMask(x, run(600)); mask[x.All[2].UID] {
+		t.Errorf("mask %v; want the content of the page compared", mask)
+	}
+}
+
 func TestPairRunsPicksMatchingStates(t *testing.T) {
 	tree := func(docH, nodes int) *Tree {
 		return Prep(&schema.Capture{Meta: schema.Meta{DocH: docH, Nodes: nodes}, Root: schema.Node{T: "html"}}, "e")
@@ -281,6 +318,32 @@ func TestPairRunsPicksMatchingStates(t *testing.T) {
 	}
 	if A.Meta.DocH != 1400 || A2.Meta.DocH != 1000 || B.Meta.DocH != 1400 {
 		t.Errorf("swapped trees wrong: A %d, A2 %d, B %d", A.Meta.DocH, A2.Meta.DocH, B.Meta.DocH)
+	}
+}
+
+func TestColorSchemeWarning(t *testing.T) {
+	mk := func(engine, scheme string) *Tree {
+		c := capTree(n("html", 0, 0, 1280, 800), 1280, 800)
+		c.Meta.ColorScheme = scheme
+		return Prep(c, engine)
+	}
+	for _, tc := range []struct{ a, b, want string }{
+		{"light", "dark", "color schemes differ: chrome was captured in light and safari in dark"},
+		{"light", "light", ""},
+		{"light", "", ""}, // a bundle written before the theme was recorded
+		{"", "", ""},
+	} {
+		A, B := mk("chrome", tc.a), mk("safari", tc.b)
+		w := WarningsOf(Pair{A: A, B: B, MaskA: map[int]bool{}, MaskB: map[int]bool{}})
+		got := ""
+		for _, l := range w.List {
+			if strings.Contains(l, "color schemes") {
+				got = l
+			}
+		}
+		if (tc.want == "") != (got == "") || !strings.HasPrefix(got, tc.want) {
+			t.Errorf("%q vs %q: warning %q; want %q", tc.a, tc.b, got, tc.want)
+		}
 	}
 }
 

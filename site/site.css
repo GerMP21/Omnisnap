@@ -794,6 +794,98 @@ a.card:hover h2, a.card:hover h3 { color: var(--primary); }
   font-size: 0.875rem;
 }
 
+/* Benchmarks: the docs layout without the guide list -------------------- */
+
+.bench-layout {
+  grid-template-columns: minmax(0, 1fr) 14rem;
+  grid-template-areas: "article toc";
+}
+.bench-main { max-width: 54rem; }
+.bench-main > h2, .bench-main section > h2 {
+  margin: 2.75rem 0 0.9rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  font-size: 1.5rem;
+}
+.bench-main h3 { margin: 1.9rem 0 0.5rem; font-size: 1.15rem; }
+.bench-main h4 { margin: 2.25rem 0 0.6rem; font-size: 1rem; }
+.bench-main p, .bench-main ul { max-width: var(--text); }
+.bench-main li + li { margin-top: 0.35rem; }
+.unmeasured { color: var(--ink-3); font-style: italic; }
+.unmeasured-note {
+  padding: 0.7rem 1rem;
+  border-left: 3px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+.figure-label { display: block; color: var(--ink-3); font-size: 0.85em; }
+
+.table-scroll {
+  overflow-x: auto;
+  margin: 1rem 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.table-scroll.tall { max-height: 30rem; overflow-y: auto; }
+.table-scroll table { border-collapse: collapse; min-width: 100%; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.table-scroll th, .table-scroll td {
+  min-width: 6.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  text-align: left;
+  vertical-align: top;
+}
+.table-scroll tbody th { font-weight: 400; }
+.table-scroll thead th { background: var(--surface-2); font-weight: 600; }
+.table-scroll tbody tr:last-child > * { border-bottom: 0; }
+
+.bench-details { margin: 1rem 0; font-size: 0.925rem; }
+.bench-details div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0.25rem 1rem; padding: 0.35rem 0; }
+.bench-details div + div { border-top: 1px solid var(--line); }
+.bench-details dt { color: var(--ink-3); }
+.bench-details dd { margin: 0; }
+
+/* Charts: tools/site/bench.py places every mark in percentages of the width,
+   so only the colours are here. */
+.bench-figure { margin: 1rem 0 0; }
+.bench-figure figcaption { color: var(--ink-3); font-size: 0.85rem; }
+.chart { display: block; overflow: visible; }
+.chart-label { fill: var(--ink); font: 13px var(--sans); }
+.chart-tick { fill: var(--ink-3); font: 11px var(--mono); }
+.chart-grid { stroke: var(--line); }
+.chart-bar-1 { fill: var(--primary); }
+.chart-bar-2 { fill: var(--line-strong); }
+.chart-ci { stroke: var(--diff); stroke-width: 1.5; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0 0 0.75rem; color: var(--ink-2); font-size: 0.85rem; }
+.key { display: inline-flex; align-items: center; gap: 0.45rem; }
+.key::before { content: ""; width: 0.9rem; height: 0.6rem; background: var(--primary); }
+.key-2::before { background: var(--line-strong); }
+.key-ci::before { height: 2px; background: var(--diff); }
+
+/* The landing page's list of headline figures. */
+.measured {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.measured li { padding: 1rem 1.1rem 1.1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+.measured h3 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+.measured p { margin: 0; color: var(--ink-2); font-size: 0.9rem; }
+.measured .measured-figure { margin-top: 0.15rem; color: var(--ink); font-weight: 600; font-size: 1rem; }
+.measured .measured-source { margin-top: 0.5rem; color: var(--ink-3); font-size: 0.85rem; }
+
+@media (max-width: 68.74rem) {
+  .bench-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "toc" "article"; }
+  .bench-main { max-width: none; }
+}
+@media (max-width: 36rem) {
+  .bench-details div { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Docs: GitHub's rendered Markdown -------------------------------------- */
 
 .markdown-body { font-size: 1rem; }

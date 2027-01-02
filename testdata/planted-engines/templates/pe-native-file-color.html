@@ -1,0 +1,24 @@
+<!--
+id: pe-native-file-color
+kind: expected-difference
+category: forms
+models: File and colour inputs are native widgets: their buttons, labels and swatches differ by engine.
+-->
+<style>
+label { display: block; margin: 12px 0 4px; }
+</style>
+<h1>Branding</h1>
+<form>
+<label for="f">Logo</label>
+<input id="f" type="file">
+<label for="c">Brand colour</label>
+<input id="c" type="color" value="#3366cc">
+</form>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

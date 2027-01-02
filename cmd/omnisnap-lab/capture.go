@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
+	"github.com/GerMP21/Omnisnap/internal/branded"
 	"github.com/GerMP21/Omnisnap/internal/capture"
 	"github.com/GerMP21/Omnisnap/internal/discovery"
 	"github.com/GerMP21/Omnisnap/internal/drivers"
@@ -27,18 +29,71 @@ type labEngine struct {
 }
 
 // engineSlot is one engine's browser for the crawl; dead marks a browser that
-// crashed, so the next page relaunches it instead of failing forever.
+// crashed or hung, so the next page relaunches it instead of failing forever.
 type engineSlot struct {
 	b    discovery.Browser
 	e    labEngine
 	dead bool
+	// launch starts the browser; nil is launchLabEngine (tests replace it).
+	launch func(context.Context, discovery.Browser) (labEngine, error)
 }
+
+// relaunch closes the slot's browser and starts it again; a browser that does
+// not start leaves the slot dead.
+func (s *engineSlot) relaunch(ctx context.Context) error {
+	if s.e.close != nil {
+		s.e.close()
+	}
+	launch := s.launch
+	if launch == nil {
+		launch = launchLabEngine
+	}
+	// The browser outlives the page that relaunched it.
+	e, err := launch(context.WithoutCancel(ctx), s.b)
+	if err != nil {
+		s.dead = true
+		return err
+	}
+	s.e, s.dead = e, false
+	return nil
+}
+
+// session opens a session in the slot's browser, relaunching it first when it
+// is dead and once more when it refuses the session. A hung browser can keep
+// its last session open, and WebKitWebDriver allows one session at a time:
+// without the relaunch every later page fails with "Maximum number of active
+// sessions" (the mutation run of 2026-12-16 lost WebKitGTK for 66 sites so).
+func (s *engineSlot) session(ctx context.Context) (drivers.Session, error) {
+	if s.dead {
+		if err := s.relaunch(ctx); err != nil {
+			return nil, err
+		}
+	}
+	sess, err := s.e.new(ctx)
+	if err == nil {
+		return sess, nil
+	}
+	if err := s.relaunch(ctx); err != nil {
+		return nil, err
+	}
+	sess, err = s.e.new(ctx)
+	if err != nil {
+		s.dead = true
+		return nil, err
+	}
+	return sess, nil
+}
+
+// labCapturer captures one page in every launched engine into out/<slug>/,
+// two runs each, and writes page.json with the given group.
+type labCapturer func(ctx context.Context, out, group string, s groundtruth.Site) error
 
 // newCapturer launches one browser per installed family (the product's
 // pipeline: discovery, process, drivers, capture). The caller closes it when
 // the crawl ends. A browser that crashes is relaunched and the page retried
-// once: over hundreds of sites a single crash must not end the run.
-func newCapturer(out, engines string) (groundtruth.CrawlSite, func(), error) {
+// once: over hundreds of sites a single crash must not end the run. The crawl
+// and `bench run` share it, so benchmark captures are crawl captures.
+func newCapturer(engines string) (labCapturer, func(), error) {
 	ctx := context.Background()
 	found, err := discovery.Find(ctx, discovery.Options{})
 	if err != nil {
@@ -81,7 +136,7 @@ func newCapturer(out, engines string) (groundtruth.CrawlSite, func(), error) {
 	}
 	// Two runs per engine: run b is the dynamic mask, and the mutant lab needs
 	// both before it can label a page.
-	captureWith := func(sess drivers.Session, e labEngine, s groundtruth.Site) error {
+	captureWith := func(sess drivers.Session, e labEngine, out string, s groundtruth.Site) error {
 		for _, run := range []string{"a", "b"} {
 			if _, err := capture.Page(ctx, sess, capture.Options{
 				Out: out, Slug: s.Slug, URL: s.URL, Engine: e.id, Version: e.version, Run: run,
@@ -91,29 +146,17 @@ func newCapturer(out, engines string) (groundtruth.CrawlSite, func(), error) {
 		}
 		return nil
 	}
-	relaunch := func(slot *engineSlot) error {
-		if slot.e.close != nil {
-			slot.e.close()
-		}
-		e, err := launchLabEngine(ctx, slot.b)
-		if err != nil {
-			slot.dead = true
-			return err
-		}
-		slot.e, slot.dead = e, false
-		return nil
-	}
-	captureSite := func(ctx context.Context, s groundtruth.Site) error {
+	captureSite := func(ctx context.Context, out, group string, s groundtruth.Site) error {
 		for _, slot := range slots {
 			if slot.dead {
-				if err := relaunch(slot); err != nil {
+				if err := slot.relaunch(ctx); err != nil {
 					return fmt.Errorf("%s: %w", slot.b.ID, err)
 				}
 			}
 			sess, err := slot.e.new(ctx)
 			var capErr error
 			if err == nil {
-				capErr = captureWith(sess, slot.e, s)
+				capErr = captureWith(sess, slot.e, out, s)
 				_ = sess.Close(context.WithoutCancel(ctx))
 			}
 			if err == nil && capErr == nil {
@@ -121,7 +164,7 @@ func newCapturer(out, engines string) (groundtruth.CrawlSite, func(), error) {
 			}
 			// The browser died between pages (a crash closes the connection):
 			// relaunch it and try this page once more.
-			if err := relaunch(slot); err != nil {
+			if err := slot.relaunch(ctx); err != nil {
 				return fmt.Errorf("%s: %w", slot.b.ID, err)
 			}
 			sess, err = slot.e.new(ctx)
@@ -129,7 +172,7 @@ func newCapturer(out, engines string) (groundtruth.CrawlSite, func(), error) {
 				slot.dead = true
 				return fmt.Errorf("%s: %w", slot.b.ID, err)
 			}
-			capErr = captureWith(sess, slot.e, s)
+			capErr = captureWith(sess, slot.e, out, s)
 			_ = sess.Close(context.WithoutCancel(ctx))
 			if capErr != nil {
 				slot.dead = true
@@ -138,7 +181,7 @@ func newCapturer(out, engines string) (groundtruth.CrawlSite, func(), error) {
 		}
 		// page.json is what diff, mutate and dataset key on; the CLI's bundle
 		// writer makes it, so the lab must too.
-		meta := map[string]string{"slug": s.Slug, "url": s.URL, "group": "crawl"}
+		meta := map[string]string{"slug": s.Slug, "url": s.URL, "group": group}
 		b, _ := json.Marshal(meta)
 		if err := os.WriteFile(filepath.Join(out, s.Slug, "page.json"), append(b, '\n'), 0o644); err != nil {
 			return fmt.Errorf("page.json: %w", err)
@@ -166,7 +209,7 @@ func launchLabEngine(ctx context.Context, b discovery.Browser) (labEngine, error
 	case schema.FamilyWebKit:
 		return launchLabWebKit(ctx, b)
 	default:
-		p, err := process.StartBlink(ctx, b.Executable, "")
+		p, err := process.StartBlinkWith(ctx, b.Executable, "", process.BlinkOptions{Switches: branded.ScreenSwitches(runtime.GOOS, b.ID)})
 		if err != nil {
 			return labEngine{}, err
 		}

@@ -1,0 +1,62 @@
+<!--
+id: pe-control-dashboard
+kind: control
+category: intent
+models: Nothing: a dense dashboard with no planted difference.
+-->
+<style>
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.kpi { padding: 16px; border: 1px solid #ccc; border-radius: 8px; }
+.kpi b { display: block; font-size: 28px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+</style>
+<h1>Overview</h1>
+<section class="kpis">
+<div class="kpi">Users<b>1,204</b>
+</div>
+<div class="kpi">Errors<b>3</b>
+</div>
+<div class="kpi">Latency<b>182 ms</b>
+</div>
+<div class="kpi">Uptime<b>99.9%</b>
+</div>
+</section>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Description</th>
+<th>Replicas</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>api</td>
+<td>Handles every request from the web and mobile clients</td>
+<td>3</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>worker</td>
+<td>Background jobs</td>
+<td>12</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>scheduler</td>
+<td>Cron-like triggers for reports and exports</td>
+<td>1</td>
+<td>degraded</td>
+</tr>
+</tbody>
+</table>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

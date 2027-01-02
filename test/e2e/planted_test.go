@@ -4,12 +4,12 @@ package e2e
 
 import (
 	"encoding/json"
-	"math"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/GerMP21/Omnisnap/internal/bench"
 	"github.com/GerMP21/Omnisnap/internal/groundtruth"
 	"github.com/GerMP21/Omnisnap/internal/pipeline"
 	"github.com/GerMP21/Omnisnap/internal/schema"
@@ -35,15 +35,9 @@ func loadGolden(t *testing.T, slug, file string) *schema.Capture {
 	return &c
 }
 
-// wilson is the 95% lower bound of a recall, as the spike reports it.
-func wilson(k, n int) float64 {
-	if n == 0 {
-		return 1
-	}
-	p := float64(k) / float64(n)
-	z := 1.96
-	return (p + z*z/(2*float64(n)) - z*math.Sqrt((p*(1-p)+z*z/(4*float64(n)))/float64(n))) / (1 + z*z/float64(n))
-}
+// wilson is the 95% lower bound of a recall, as the spike reports it. It
+// lives in internal/bench, which scores every benchmark set the same way.
+func wilson(k, n int) float64 { return bench.WilsonLower(k, n) }
 
 func TestPlantedGates(t *testing.T) {
 	if testing.Short() {
@@ -65,32 +59,7 @@ func TestPlantedGates(t *testing.T) {
 			continue
 		}
 		for _, eng := range pairs {
-			third := "webkit"
-			if eng == "webkit" {
-				third = "firefox"
-			}
-			// The probes and the screenshots are part of the evidence: the
-			// model's score is computed on that vector, so the gate runs the
-			// same path as a report.
-			in := pipeline.Inputs{
-				SlugBase: slug + "@" + eng, BaselineEngine: "chrome", Engine: eng,
-				A:  loadGolden(t, slug, "chrome-a.json"),
-				A2: loadGolden(t, slug, "chrome-b.json"),
-				B:  loadGolden(t, slug, eng+"-a.json"),
-				B2: loadGolden(t, slug, eng+"-b.json"),
-				Thirds: []pipeline.ThirdCapture{{Engine: third,
-					A: loadGolden(t, slug, third+"-a.json"),
-					B: loadGolden(t, slug, third+"-b.json")}},
-				ProbesA: goldenProbes(t, slug, "chrome", "a"),
-				ProbesB: goldenProbes(t, slug, eng, "a"),
-			}
-			if img, ok := loadPNG(filepath.Join(gateGoldenDir, slug, "chrome-a.png")); ok {
-				in.ImagesA = img
-			}
-			if img, ok := loadPNG(filepath.Join(gateGoldenDir, slug, eng+"-a.png")); ok {
-				in.ImagesB = img
-			}
-			pair := pipeline.Run(in)
+			pair := goldenPair(t, slug, eng)
 			reports := 0
 			for _, c := range pair.Causes {
 				if c.Tier == schema.TierReport {
@@ -149,6 +118,30 @@ func TestPlantedGates(t *testing.T) {
 	t.Logf("intent gates: %d/%d planted intent pages", intentHit, intentPages)
 	t.Logf("planted gates: recall %d/%d (%.0f%%, Wilson lower bound %.2f), %d control leaks, %d budget breaks",
 		found, total, recall*100, wilson(found, total), leaks, budgetBreaks)
+}
+
+// goldenPair runs the gate's comparison of one engine against Chrome on a
+// page's golden captures. The probes and the screenshots are part of the
+// evidence: the model's score is computed on that vector, so the gate runs
+// the same path as a report.
+func goldenPair(t *testing.T, slug, eng string) pipeline.Pair {
+	t.Helper()
+	third := "webkit"
+	if eng == "webkit" {
+		third = "firefox"
+	}
+	in := pipeline.Inputs{
+		SlugBase: slug + "@" + eng, BaselineEngine: "chrome", Engine: eng,
+		A:  loadGolden(t, slug, "chrome-a.json"),
+		A2: loadGolden(t, slug, "chrome-b.json"),
+		B:  loadGolden(t, slug, eng+"-a.json"),
+		B2: loadGolden(t, slug, eng+"-b.json"),
+		Thirds: []pipeline.ThirdCapture{{Engine: third,
+			A: loadGolden(t, slug, third+"-a.json"),
+			B: loadGolden(t, slug, third+"-b.json")}},
+		EvidenceA: goldenEvidence(t, slug, "chrome", true), EvidenceB: goldenEvidence(t, slug, eng, true),
+	}
+	return pipeline.Run(in)
 }
 
 // hitOne reports a selector at an element with one of the ids.

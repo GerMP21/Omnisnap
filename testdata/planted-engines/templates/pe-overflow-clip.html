@@ -1,0 +1,28 @@
+<!--
+id: pe-overflow-clip
+category: overflow
+source: https://developer.mozilla.org/en-US/docs/Web/CSS/overflow
+models: overflow: clip arrived in Safari 16; engines without it drop the declaration and the text spills out of the card.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.teaser { height: 96px; overflow: clip; padding: 12px; border: 1px solid #ccc; border-radius: 8px; }
+/* planted */
+html.planted #target { overflow: visible; }
+/* /planted */
+</style>
+<h1>Blog</h1>
+<section class="teaser" id="target">
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

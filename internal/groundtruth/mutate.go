@@ -90,12 +90,13 @@ func Eligible(a, b *schema.Capture) bool {
 type MutateOptions struct {
 	Out       string
 	BaseSlug  string
-	URL       string
 	Engine    string
 	PerEngine int
-	Viewport  schema.Viewport
-	Timeouts  schema.Timeouts
+	Timeouts  schema.Timeouts // of the scripts that inject and measure
 	Logf      func(format string, args ...any)
+
+	// Load is required; see BaselineOptions.
+	Load func(ctx context.Context, s drivers.Session) error
 
 	// RequireEffective retries the operator rotation until the label sees a
 	// change and fails a mutant that never moves the page
@@ -120,51 +121,26 @@ type MutantResult struct {
 
 // BaselineOptions configure a clean measurement of a settled page.
 type BaselineOptions struct {
-	URL      string
 	Engine   string
-	Viewport schema.Viewport
-	Timeouts schema.Timeouts
+	Timeouts schema.Timeouts // of the script that measures
+
+	// Load sizes the window, opens the page and settles it. It is required, and
+	// the lab gives capture.Load, so the page is in the same state as in a
+	// clean capture. This package cannot import capture, whose tests import it.
+	Load func(ctx context.Context, s drivers.Session) error
 }
 
 // CaptureBaseline settles and measures the page with no mutation. The lab uses
 // it as the clean reference the labels compare against; CaptureMutants uses it
 // as the oracle for "this operator moved nothing".
 func CaptureBaseline(ctx context.Context, s drivers.Session, o BaselineOptions) (*schema.Capture, error) {
-	vp := o.Viewport
-	if vp.Width == 0 || vp.Height == 0 {
-		vp = schema.DefaultViewport
+	if o.Load == nil {
+		return nil, fmt.Errorf("groundtruth: baseline: no loading step was given")
 	}
-	if vp.DeviceScaleFactor == 0 {
-		vp.DeviceScaleFactor = 1
+	if err := o.Load(ctx, s); err != nil {
+		return nil, fmt.Errorf("groundtruth: baseline: %w", err)
 	}
-	navTimeout, scriptTimeout := timeouts(o.Timeouts)
-	step := func(timeout time.Duration) (context.Context, context.CancelFunc) {
-		return context.WithTimeout(ctx, timeout)
-	}
-	c, cancel := step(scriptTimeout)
-	_, err := s.SetViewport(c, vp.Width, vp.Height, vp.DeviceScaleFactor)
-	cancel()
-	if err != nil {
-		return nil, fmt.Errorf("groundtruth: baseline: viewport: %w", err)
-	}
-	c, cancel = step(navTimeout)
-	err = s.Navigate(c, o.URL)
-	cancel()
-	if err != nil {
-		return nil, fmt.Errorf("groundtruth: baseline: navigate: %w", err)
-	}
-	if s.Capabilities().NetworkIdle {
-		c, cancel = step(8 * time.Second)
-		_ = s.WaitNetworkIdle(c, 500*time.Millisecond, 8*time.Second)
-		cancel()
-	}
-	c, cancel = step(scriptTimeout)
-	_, err = s.Evaluate(c, inject.Stabilize)
-	cancel()
-	if err != nil {
-		return nil, fmt.Errorf("groundtruth: baseline: stabilize: %w", err)
-	}
-	c, cancel = step(scriptTimeout)
+	c, cancel := context.WithTimeout(ctx, scriptTimeout(o.Timeouts))
 	raw, err := s.Evaluate(c, inject.Extract)
 	cancel()
 	if err != nil {
@@ -188,13 +164,13 @@ func CaptureMutants(ctx context.Context, s drivers.Session, o MutateOptions) ([]
 	// moves nothing in its neighbourhood would teach the model a false
 	// negative, so the next operator in the rotation is tried instead.
 	baseline, err := CaptureBaseline(ctx, s, BaselineOptions{
-		URL: o.URL, Engine: o.Engine, Viewport: o.Viewport, Timeouts: o.Timeouts,
+		Engine: o.Engine, Timeouts: o.Timeouts, Load: o.Load,
 	})
 	if err != nil {
 		return nil, err
 	}
-	_, scriptTimeout := timeouts(o.Timeouts)
-	c, cancel := context.WithTimeout(ctx, scriptTimeout)
+	timeout := scriptTimeout(o.Timeouts)
+	c, cancel := context.WithTimeout(ctx, timeout)
 	if _, err := s.Evaluate(c, gtinject.Mutate); err != nil {
 		cancel()
 		return nil, fmt.Errorf("groundtruth: mutate: install: %w", err)
@@ -212,7 +188,7 @@ func CaptureMutants(ctx context.Context, s drivers.Session, o MutateOptions) ([]
 		if err := os.MkdirAll(filepath.Join(o.Out, m.Slug), 0o755); err != nil {
 			return results, fmt.Errorf("groundtruth: %w", err)
 		}
-		capture, _, err := captureMutant(ctx, s, o, m, baseline, scriptTimeout)
+		capture, _, err := captureMutant(ctx, s, o, m, baseline, timeout)
 		if err != nil {
 			writeMutantError(o.Out, m, err)
 			results = append(results, MutantResult{Mutant: m, Err: err})
@@ -349,15 +325,11 @@ func writeMutantError(out string, m Mutant, err error) {
 	})
 }
 
-func timeouts(t schema.Timeouts) (nav, script time.Duration) {
-	nav, script = schema.DefaultNavigationMS*time.Millisecond, schema.DefaultScriptMS*time.Millisecond
-	if t.NavigationMS > 0 {
-		nav = time.Duration(t.NavigationMS) * time.Millisecond
-	}
+func scriptTimeout(t schema.Timeouts) time.Duration {
 	if t.ScriptMS > 0 {
-		script = time.Duration(t.ScriptMS) * time.Millisecond
+		return time.Duration(t.ScriptMS) * time.Millisecond
 	}
-	return nav, script
+	return schema.DefaultScriptMS * time.Millisecond
 }
 
 func absInt(n int) int {

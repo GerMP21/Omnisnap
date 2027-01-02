@@ -1,0 +1,27 @@
+<!--
+id: pe-wm-text-orientation
+category: writing-modes
+source: https://developer.mozilla.org/en-US/docs/Web/CSS/text-orientation
+models: text-orientation was prefixed in Safari until version 14; without it vertical Latin text is rotated instead of upright, which changes the box's height.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.tab { display: inline-block; writing-mode: vertical-rl; text-orientation: upright; padding: 8px 4px; background: #eef3fb; border-radius: 4px; }
+/* planted */
+html.planted #target { text-orientation: mixed; }
+/* /planted */
+</style>
+<h1>Sections</h1>
+<section>
+<span class="tab" id="target">NEWS</span> <span class="tab">DOCS</span>
+</section>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

@@ -1,0 +1,26 @@
+<!--
+id: pe-size-fit-content
+category: sizing
+source: https://developer.mozilla.org/en-US/docs/Web/CSS/fit-content
+models: Firefox needed -moz-fit-content until version 94; engines without width: fit-content let the box fill its container.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.callout { width: fit-content; padding: 12px 16px; border-left: 4px solid #36c; background: #eef3fb; }
+/* planted */
+html.planted #target { width: auto; }
+/* /planted */
+</style>
+<h1>Guide</h1>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<div class="callout" id="target">Tip: run it twice.</div>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

@@ -26,13 +26,27 @@ const usage = `usage: omnisnap-lab <command>
 
 Commands:
   version
-  serve  --dir testdata/planted --addr 127.0.0.1:8099
-  sites  --n 500 --out crawl-sites.json [--scan 6000]
+  serve  --dir testdata/planted [--engines testdata/planted-engines] --addr 127.0.0.1:8099
+  sites  --n 500 --out crawl-sites.json [--scan 6000] [--exclude assets/model/training-sites.txt]
   crawl  --list crawl-sites.json --out crawl-out [--limit N] [--shards N --shard I] [--engines chrome,firefox]
   fingerprints --bundles crawl-out --out assets/model/fingerprints.json
   mutate --bundles <dirs> [--engines chrome,firefox] [--per-engine 4] [--only slug] [--require-effective]
   diff --bundles <dirs> [--baseline id] [--only slug]
+  session --out <run dir> [--list bench/sets/mutation/sites.json] [--engines chrome,firefox,webkitgtk] [--mutate firefox,webkitgtk] [--per-engine 12] [--limit N]
   dataset --bundles <dirs> --group planted|crawl|mut --label -1|0|1 --out dataset.csv
+  planted gen [--root .]          (testdata/planted-engines pages and bench/sets/planted-engines)
+  bench planted-set [--out bench/sets/planted/set.json]
+  bench mutation-set --bundles <run-1 dir> [--out bench/sets/mutation/set.json]
+  bench score --set <dir> --bundles <dir> --out <dir> [--workers 1]
+  bench render --report <dir>     (report.md again from its report.json, no scoring)
+  bench run   --set <dir> --out <dir> [--engines chrome,firefox,webkitgtk] [--runs 2] [--workers 1]
+  bench check --report <report.json> [--min-recall 0.8] [--max-false-alarms 0.1]
+  bench reuse-check --bundles <dir> [--paths bench/capture-paths.txt]
+  bench stamp --bundles <run dir> --binary <lab binary> [--sites <file>]
+  bench real-sites-set --bundles <run-1 dir> [--out bench/sets/real-sites/set.json]
+  label export --bundles <run-1 dir> --out <dir> [--set bench/sets/real-sites] [--labels <labels.json>] [--new-round]
+  label import --labels <model labels.jsonl> [--into <labels.json>]
+  label review --packets <dir> [--blind] [--port N]   (a local page on 127.0.0.1)
 
 The lab is not shipped; the release tooling builds only ./cmd/omnisnap.
 `
@@ -63,6 +77,10 @@ func main() {
 		if err := mutate(ctx, os.Args[2:]); err != nil {
 			fail(err)
 		}
+	case "session":
+		if err := session(ctx, os.Args[2:]); err != nil {
+			fail(err)
+		}
 	case "diff":
 		if err := diffBundles(os.Args[2:]); err != nil {
 			fail(err)
@@ -73,6 +91,18 @@ func main() {
 		}
 	case "fingerprints":
 		if err := fingerprints(os.Args[2:]); err != nil {
+			fail(err)
+		}
+	case "bench":
+		if err := benchCmd(ctx, os.Args[2:]); err != nil {
+			fail(err)
+		}
+	case "label":
+		if err := labelCmd(ctx, os.Args[2:]); err != nil {
+			fail(err)
+		}
+	case "planted":
+		if err := plantedCmd(os.Args[2:]); err != nil {
 			fail(err)
 		}
 	default:
@@ -90,6 +120,7 @@ func fail(err error) {
 func serve(args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	dir := fs.String("dir", "testdata/planted", "planted pages directory")
+	engines := fs.String("engines", groundtruth.EnginesDir, "planted-engines directory, served under /planted-engines/ (empty: not served)")
 	addr := fs.String("addr", "127.0.0.1:8099", "listen address")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -98,7 +129,17 @@ func serve(args []string) error {
 	if err != nil {
 		return err
 	}
-	srv := &http.Server{Addr: *addr, Handler: h, ReadHeaderTimeout: 10 * time.Second}
+	mux := http.NewServeMux()
+	mux.Handle("/", h)
+	if *engines != "" {
+		e, err := groundtruth.NewEnginesHandler(*engines)
+		if err != nil {
+			return err
+		}
+		mux.Handle("/planted-engines/", http.StripPrefix("/planted-engines", e))
+		fmt.Println("serving", *engines, "on http://"+*addr+"/planted-engines/")
+	}
+	srv := &http.Server{Addr: *addr, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	fmt.Println("serving", *dir, "on http://"+*addr)
 	return srv.ListenAndServe()
 }
@@ -111,14 +152,31 @@ func sites(ctx context.Context, args []string) error {
 	scan := fs.Int("scan", 6000, "ranks to consider at most")
 	out := fs.String("out", "crawl-sites.json", "output list")
 	workers := fs.Int("workers", 16, "concurrent homepage probes")
+	exclude := fs.String("exclude", "", "file of domains, one per line, whose sites and brands are rejected as \"training\"")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	filter := groundtruth.NewSiteFilter(nil)
+	if *exclude != "" {
+		b, err := os.ReadFile(*exclude)
+		if err != nil {
+			return err
+		}
+		var domains []string
+		for _, l := range strings.Split(string(b), "\n") {
+			if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, "#") {
+				domains = append(domains, l)
+			}
+		}
+		if len(domains) == 0 {
+			return fmt.Errorf("sites: %s lists no domain", *exclude)
+		}
+		filter.Exclude(domains)
 	}
 	ranked, err := groundtruth.FetchTranco(ctx, *scan)
 	if err != nil {
 		return err
 	}
-	filter := groundtruth.NewSiteFilter(nil)
 	var candidates []groundtruth.Site
 	for _, r := range ranked {
 		if d, ok := filter.Accept(r.Domain); ok {
@@ -128,6 +186,9 @@ func sites(ctx context.Context, args []string) error {
 	list, err := groundtruth.ProbeSites(ctx, candidates, *n, *workers, filter.Rejected)
 	if err != nil {
 		return err
+	}
+	if *exclude != "" {
+		list.Criteria += "; no site or brand listed in " + filepath.ToSlash(*exclude)
 	}
 	b, err := json.MarshalIndent(list, "", "  ")
 	if err != nil {
@@ -164,11 +225,12 @@ func crawl(ctx context.Context, args []string) error {
 		Out: *out, Limit: *limit, Shards: *shards, Shard: *shard,
 	})
 	fmt.Printf("crawling %d site(s) of %d into %s\n", len(plan), len(doc.Sites), *out)
-	captureSite, closer, err := newCapturer(*out, *engines)
+	capturePage, closer, err := newCapturer(*engines)
 	if err != nil {
 		return err
 	}
 	defer closer()
+	captureSite := func(ctx context.Context, s groundtruth.Site) error { return capturePage(ctx, *out, "crawl", s) }
 	res, err := groundtruth.Crawl(ctx, plan, groundtruth.CrawlOptions{Out: *out, Limit: *limit, Shards: *shards, Shard: *shard},
 		captureSite, func(format string, a ...any) { fmt.Printf(format+"\n", a...) })
 	fmt.Printf("captured %d, skipped %d, failed %d\n", res.Captured, res.Skipped, res.Failed)

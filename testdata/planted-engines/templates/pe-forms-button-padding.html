@@ -1,0 +1,30 @@
+<!--
+id: pe-forms-button-padding
+category: forms
+source: https://html.spec.whatwg.org/multipage/rendering.html#button-layout
+models: Each engine's user-agent stylesheet pads buttons differently; a button left to the default padding changes size.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.actions { display: flex; gap: 8px; }
+.actions button { appearance: none; font: inherit; padding: 8px 20px; border: 1px solid #333; border-radius: 4px; background: #eee; }
+/* planted */
+html.planted #target { padding: 1px 6px; }
+/* /planted */
+</style>
+<h1>Confirm</h1>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<div class="actions">
+<button>Cancel</button>
+<button id="target">Delete</button>
+</div>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

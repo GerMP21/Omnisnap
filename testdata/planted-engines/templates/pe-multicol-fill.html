@@ -1,0 +1,30 @@
+<!--
+id: pe-multicol-fill
+category: multicol
+source: https://www.w3.org/TR/css-multicol-1/#cf
+models: Column balancing is left partly to engines (css-multicol), so the same content fills columns differently.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.cols { column-count: 3; column-gap: 24px; column-fill: auto; height: 260px; }
+.cols p { margin: 0 0 12px; }
+/* planted */
+html.planted #target { column-fill: balance; }
+/* /planted */
+</style>
+<h1>Notes</h1>
+<article class="cols" id="target">
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</article>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

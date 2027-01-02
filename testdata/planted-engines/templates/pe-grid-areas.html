@@ -1,0 +1,42 @@
+<!--
+id: pe-grid-areas
+category: grid
+source: https://wpt.fyi/compat2021
+models: Grid placement was a Compat 2021 focus area because engines placed and sized grid items differently; here the sidebar loses its two-row area.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.layout { display: grid; grid-template-columns: 220px 1fr; grid-template-areas: "side main" "side foot"; gap: 16px; }
+.side { grid-area: side; padding: 16px; background: #f4f4f4; border-radius: 8px; }
+.content { grid-area: main; }
+.meta { grid-area: foot; color: #666; }
+/* planted */
+html.planted #target { grid-area: auto; }
+/* /planted */
+</style>
+<h1>Article</h1>
+<section class="layout">
+<nav class="side" id="target">
+<a href="#a">Intro</a>
+<br>
+<a href="#b">Usage</a>
+<br>
+<a href="#c">FAQ</a>
+</nav>
+<div class="content">
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</div>
+<div class="meta">Updated today</div>
+</section>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

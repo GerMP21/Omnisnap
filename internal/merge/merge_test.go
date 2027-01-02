@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -91,6 +92,31 @@ func TestMergeThreeHosts(t *testing.T) {
 		if !strings.HasPrefix(c.Dst, out) {
 			t.Errorf("copy %s outside the output", c.Dst)
 		}
+	}
+}
+
+// Backlog B55: a result may show an engine's second run. Its picture comes
+// along and the merged report points at it.
+func TestMergeKeepsTheSecondRunsPicture(t *testing.T) {
+	u := makeBundle(t, t.TempDir(), "ubuntu", "linux", "firefox", 1, func(s *schema.Summary) {
+		s.Results[0].Shots.Engine.Src = "home/firefox-b.png"
+	})
+	if err := os.WriteFile(filepath.Join(u.Dir, "home", "firefox-b.png"), []byte("second"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	mac := makeBundle(t, t.TempDir(), "macos", "darwin", "safari", 1, nil)
+	out := t.TempDir()
+	m, err := Merge([]Bundle{u, mac}, Options{Out: out})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range m.Summary.Results {
+		if r.Engine.Engine == "firefox" && r.Shots.Engine.Src != "ubuntu/home/firefox-b.png" {
+			t.Errorf("engine shot %q", r.Shots.Engine.Src)
+		}
+	}
+	if !slices.ContainsFunc(m.Copies, func(c Copy) bool { return c.Dst == filepath.Join(out, "ubuntu", "home", "firefox-b.png") }) {
+		t.Errorf("the second run's picture is not copied: %v", m.Copies)
 	}
 }
 

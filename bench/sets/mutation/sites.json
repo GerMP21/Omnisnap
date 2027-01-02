@@ -1,0 +1,1836 @@
+{
+  "generated": "2026-12-16T12:54:27Z",
+  "source": "Tranco top-1M list (https://tranco-list.eu), downloaded for this crawl",
+  "criteria": "not infrastructure or adult content; one site per brand; homepage 200 HTML >= 5 KB with a title; no bot challenge or sign-in redirect; no site or brand listed in assets/model/training-sites.txt",
+  "probed": 1708,
+  "rejected": {
+    "adult": 270,
+    "bot challenge": 141,
+    "brand": 352,
+    "gambling": 24,
+    "http 202": 8,
+    "http 204": 3,
+    "http 400": 10,
+    "http 401": 5,
+    "http 402": 1,
+    "http 403": 195,
+    "http 404": 31,
+    "http 405": 1,
+    "http 418": 1,
+    "http 422": 1,
+    "http 429": 3,
+    "http 498": 2,
+    "http 503": 2,
+    "http 522": 3,
+    "infrastructure": 358,
+    "network": 547,
+    "no title": 21,
+    "not html": 6,
+    "redirects to another site": 191,
+    "sign-in redirect": 7,
+    "too small": 68,
+    "training": 590
+  },
+  "sites": [
+    {
+      "slug": "t-gandi.net",
+      "url": "https://www.gandi.net/en-US",
+      "rank": 67,
+      "title": "Gandi.net - Gandi.net: Domain Names, Web Hosting, SSL Certificates and Emails"
+    },
+    {
+      "slug": "t-vimeo.com",
+      "url": "https://vimeo.com/watch-home?lohp=1",
+      "rank": 84,
+      "title": "Vimeo"
+    },
+    {
+      "slug": "t-openai.com",
+      "url": "https://openai.com/",
+      "rank": 123,
+      "title": "OpenAI | Research &amp; Deployment"
+    },
+    {
+      "slug": "t-t-online.de",
+      "url": "https://www.t-online.de/",
+      "rank": 125,
+      "title": "News &amp; E-Mail bei t-online | Politik, Sport, Unterhaltung &amp; Ratgeber"
+    },
+    {
+      "slug": "t-archive.ph",
+      "url": "https://archive.ph/",
+      "rank": 141,
+      "title": "Webpage archive"
+    },
+    {
+      "slug": "t-substack.com",
+      "url": "https://substack.com/",
+      "rank": 430,
+      "title": "Substack"
+    },
+    {
+      "slug": "t-markmonitor.com",
+      "url": "https://www.markmonitor.com/",
+      "rank": 496,
+      "title": "Corporate Domain Management | Business Domain Services from Markmonitor"
+    },
+    {
+      "slug": "t-usatoday.com",
+      "url": "https://www.usatoday.com/",
+      "rank": 671,
+      "title": "USA TODAY - Breaking News and Latest News Today"
+    },
+    {
+      "slug": "t-agora.io",
+      "url": "https://www.agora.io/en/",
+      "rank": 747,
+      "title": "Agora — Real-time infrastructure for every live conversation"
+    },
+    {
+      "slug": "t-browserleaks.org",
+      "url": "https://browserleaks.com/",
+      "rank": 764,
+      "title": "Browserleaks - Check your browser for privacy leaks"
+    },
+    {
+      "slug": "t-people.com",
+      "url": "https://people.com/",
+      "rank": 834,
+      "title": "People.com | Celebrity News, Exclusives, Photos and Videos"
+    },
+    {
+      "slug": "t-auvik.com",
+      "url": "https://www.auvik.com/",
+      "rank": 865,
+      "title": "Auvik Networks: Best Network Management Software Solution"
+    },
+    {
+      "slug": "t-ndtv.com",
+      "url": "https://www.ndtv.com/",
+      "rank": 901,
+      "title": "Get Latest News, India News, Breaking News, Today's News - NDTV.com"
+    },
+    {
+      "slug": "t-patreon.com",
+      "url": "https://www.patreon.com/",
+      "rank": 944,
+      "title": "Where Creator Communities Thrive — Patreon"
+    },
+    {
+      "slug": "t-elmundo.es",
+      "url": "https://www.elmundo.es/",
+      "rank": 981,
+      "title": "EL MUNDO - Diario online l�der de informaci�n en espa�ol"
+    },
+    {
+      "slug": "t-kahoot.it",
+      "url": "https://kahoot.it/",
+      "rank": 998,
+      "title": "Kahoot!"
+    },
+    {
+      "slug": "t-bmw-motorrad.com.cn",
+      "url": "https://www.bmw-motorrad.com.cn/zh/home.html",
+      "rank": 1032,
+      "title": "主页 | BMW Motorrad"
+    },
+    {
+      "slug": "t-apkpure.com",
+      "url": "https://apkpure.com/",
+      "rank": 1088,
+      "title": "APKPure: Download APK on Android with Free APK Downloader"
+    },
+    {
+      "slug": "t-elespanol.com",
+      "url": "https://www.elespanol.com/",
+      "rank": 1104,
+      "title": "EL ESPAÑOL - Diario digital, plural, libre, indomable, tuyo"
+    },
+    {
+      "slug": "t-blackberry.com",
+      "url": "https://www.blackberry.com/en",
+      "rank": 1110,
+      "title": "BlackBerry | Secure Communications and QNX"
+    },
+    {
+      "slug": "t-investopedia.com",
+      "url": "https://www.investopedia.com/",
+      "rank": 1128,
+      "title": "Investopedia"
+    },
+    {
+      "slug": "t-parklogic.com",
+      "url": "https://parklogic.com/",
+      "rank": 1133,
+      "title": "ParkLogic"
+    },
+    {
+      "slug": "t-clarin.com",
+      "url": "https://www.clarin.com/",
+      "rank": 1154,
+      "title": "Noticias. Últimas noticias de Argentina y el Mundo | Clarín"
+    },
+    {
+      "slug": "t-elconfidencial.com",
+      "url": "https://www.elconfidencial.com/",
+      "rank": 1170,
+      "title": "El Confidencial - El diario de los lectores influyentes"
+    },
+    {
+      "slug": "t-clerk.com",
+      "url": "https://clerk.com/",
+      "rank": 1182,
+      "title": "Clerk | Auth and User Management for Humans and Agents"
+    },
+    {
+      "slug": "t-uchi.ru",
+      "url": "https://uchi.ru/",
+      "rank": 1187,
+      "title": "Дистанционное образование для школьников и детей в интерактивной форме | Учи.ру"
+    },
+    {
+      "slug": "t-richaudience.com",
+      "url": "https://richaudience.com/en/",
+      "rank": 1204,
+      "title": "Rich Audience Marketplace"
+    },
+    {
+      "slug": "t-zalando.de",
+      "url": "https://en.zalando.de/?_rfl=de",
+      "rank": 1228,
+      "title": "Shop Shoes, Fashion & Accessories Online | Zalando"
+    },
+    {
+      "slug": "t-theconversation.com",
+      "url": "https://theconversation.com/global",
+      "rank": 1237,
+      "title": "The Conversation: In-depth analysis, research, news and ideas from leading academics and researchers."
+    },
+    {
+      "slug": "t-eleconomista.es",
+      "url": "https://www.eleconomista.es/",
+      "rank": 1240,
+      "title": "elEconomista.es - Líder en noticias de economía, bolsa, mercados y finanzas"
+    },
+    {
+      "slug": "t-namu.wiki",
+      "url": "https://namu.wiki/w/%EB%82%98%EB%AC%B4%EC%9C%84%ED%82%A4:%EB%8C%80%EB%AC%B8",
+      "rank": 1245,
+      "title": "나무위키:대문 - 나무위키"
+    },
+    {
+      "slug": "t-nlnetlabs.nl",
+      "url": "https://nlnetlabs.nl/",
+      "rank": 1255,
+      "title": "NLnet Labs - Home"
+    },
+    {
+      "slug": "t-larazon.es",
+      "url": "https://www.larazon.es/",
+      "rank": 1277,
+      "title": "LA RAZÓN: diario de noticias, actualidad de España y el mundo hoy"
+    },
+    {
+      "slug": "t-starlink.com",
+      "url": "https://starlink.com/",
+      "rank": 1278,
+      "title": "Starlink"
+    },
+    {
+      "slug": "t-ilfattoquotidiano.it",
+      "url": "https://www.ilfattoquotidiano.it:443/",
+      "rank": 1302,
+      "title": "News e ultime notizie su politica, cronaca, giustizia, economia | Il Fatto Quotidiano"
+    },
+    {
+      "slug": "t-cdiscount.com",
+      "url": "https://www.cdiscount.com/",
+      "rank": 1308,
+      "title": "Cdiscount : des prix bas qui ont de la voix !"
+    },
+    {
+      "slug": "t-fapello.com",
+      "url": "https://fapello.com/",
+      "rank": 1319,
+      "title": "Fapello"
+    },
+    {
+      "slug": "t-ilmessaggero.it",
+      "url": "https://www.ilmessaggero.it/",
+      "rank": 1332,
+      "title": "Il Messaggero"
+    },
+    {
+      "slug": "t-sensic.net",
+      "url": "https://sensic.net/",
+      "rank": 1362,
+      "title": "Help Center - SENSIC"
+    },
+    {
+      "slug": "t-protothema.gr",
+      "url": "https://www.protothema.gr/",
+      "rank": 1395,
+      "title": "Πρώτο Θέμα - ειδήσεις από την Ελλάδα και όλο τον κόσμο - Έκτακτη επικαιρότητα"
+    },
+    {
+      "slug": "t-2osb.com",
+      "url": "https://2osb.com/",
+      "rank": 1470,
+      "title": "Remoby - Machine Learning Ads"
+    },
+    {
+      "slug": "t-tabletki.ua",
+      "url": "https://tabletki.ua/",
+      "rank": 1486,
+      "title": "Tabletki.ua - пошук та бронювання ліків в аптеках поруч, інструкції із застосування"
+    },
+    {
+      "slug": "t-liteapks.com",
+      "url": "https://liteapks.com/",
+      "rank": 1497,
+      "title": "LITEAPKS - #1 MOD APK for Android"
+    },
+    {
+      "slug": "t-medallia.com",
+      "url": "https://www.medallia.com/",
+      "rank": 1499,
+      "title": "Experience Management Software Platform &#8211; Medallia &#8211; Experience Management Software"
+    },
+    {
+      "slug": "t-crossthegame.com",
+      "url": "https://crossthegame.com/",
+      "rank": 1511,
+      "title": "Cossthegame"
+    },
+    {
+      "slug": "t-surfshark.com",
+      "url": "https://surfshark.com/",
+      "rank": 1536,
+      "title": "Surfshark: identity &amp; scam protection, antivirus, VPN"
+    },
+    {
+      "slug": "t-trellix.com",
+      "url": "https://www.trellix.com/",
+      "rank": 1541,
+      "title": "Trellix | Intelligence-led Cyber Resilience"
+    },
+    {
+      "slug": "t-tappx.com",
+      "url": "https://www.tappx.com/",
+      "rank": 1546,
+      "title": "Cross-Platform Monetization and Programmatic Advertising | Tappx"
+    },
+    {
+      "slug": "t-elastic.co",
+      "url": "https://www.elastic.co/",
+      "rank": 1555,
+      "title": "Elastic: The search database for AI | Search, AI agents, Observability, and Security | Elastic"
+    },
+    {
+      "slug": "t-xfinity.com",
+      "url": "https://www.xfinity.com/national/",
+      "rank": 1587,
+      "title": "Xfinity - Internet, WiFi, Mobile, TV and Streaming"
+    },
+    {
+      "slug": "t-sport24.gr",
+      "url": "https://www.sport24.gr/",
+      "rank": 1594,
+      "title": "SPORT24 | Μόνο Αθλητικά"
+    },
+    {
+      "slug": "t-1nto.com",
+      "url": "https://1nto.com/",
+      "rank": 1597,
+      "title": "Domain Information"
+    },
+    {
+      "slug": "t-apkvision.org",
+      "url": "https://apkvision.org/",
+      "rank": 1608,
+      "title": "ApkVision - Free MOD APK Games &amp; Apps for Android"
+    },
+    {
+      "slug": "t-allstate.com",
+      "url": "https://www.allstate.com/",
+      "rank": 1614,
+      "title": "Allstate Insurance Company"
+    },
+    {
+      "slug": "t-tiktokio.com",
+      "url": "https://tiktokio.com/",
+      "rank": 1619,
+      "title": "TikTok Downloader: TikTok Video Download Without Watermark in 5s - TikTokio"
+    },
+    {
+      "slug": "t-nikomu.com",
+      "url": "https://nikomu.com/",
+      "rank": 1683,
+      "title": "Compare, Choose, Thrive: Expert Guide to Better Decisions | NIKOMU Value Insight"
+    },
+    {
+      "slug": "t-conectate.com.do",
+      "url": "https://www.conectate.com.do/",
+      "rank": 1709,
+      "title": "Conectate.com.do | Loterías, Turismo y Noticias Dominicanas"
+    },
+    {
+      "slug": "t-loteriadehoy.com",
+      "url": "https://loteriadehoy.com/",
+      "rank": 1757,
+      "title": "resultados de loteria, triple chance, trio activo, trioactivo, la ruca, resultados de la ruca, laruca,\r\n                truco activo, sorteos de loteria actual, loteria de hoy, loterias de hoy, result"
+    },
+    {
+      "slug": "t-dpbossss.com",
+      "url": "https://dpbossss.com/",
+      "rank": 1760,
+      "title": "DPBOSS | SATTA MATKA | KALYAN MATKA | MATKA RESULT | MATKA | SATTA"
+    },
+    {
+      "slug": "t-sattamatkajodi.com",
+      "url": "https://sattamatkajodi.com/",
+      "rank": 1761,
+      "title": "SATTA MATKA | MATKA RESULT | KALYAN MATKA | DPBOSS | MADHUR MATKA"
+    },
+    {
+      "slug": "t-dpbosssattamatka.com",
+      "url": "https://dpbosssattamatka.com/",
+      "rank": 1799,
+      "title": "DPBOSS | SATTA MATKA | KALYAN MATKA | MATKA RESULT | MATKA | SATTA"
+    },
+    {
+      "slug": "t-allnewyonoapps.com",
+      "url": "https://allnewyonoapps.com/",
+      "rank": 1800,
+      "title": "All New Yono Apps – All Yono Games, Rummy Apps &amp; Slots Games"
+    },
+    {
+      "slug": "t-kolkataff.tv",
+      "url": "https://kolkataff.tv/",
+      "rank": 1801,
+      "title": "Kolkata Fatafat FF Result Today 16 Dec FREE TIPS Super Fast কলকাতা ফটাফট"
+    },
+    {
+      "slug": "t-pusher.com",
+      "url": "https://pusher.com/",
+      "rank": 1802,
+      "title": "Pusher | Leader In Realtime Technologies"
+    },
+    {
+      "slug": "t-overwolf.com",
+      "url": "https://www.overwolf.com/",
+      "rank": 1812,
+      "title": "Overwolf | The guild of in-game creators"
+    },
+    {
+      "slug": "t-deezer.com",
+      "url": "https://www.deezer.com/us/",
+      "rank": 1823,
+      "title": "Deezer | 1 Month Free | Music Streaming app online"
+    },
+    {
+      "slug": "t-akismet.com",
+      "url": "https://akismet.com/",
+      "rank": 1824,
+      "title": "Akismet: Spam Protection for Websites"
+    },
+    {
+      "slug": "t-moengage.com",
+      "url": "https://www.moengage.com/",
+      "rank": 1834,
+      "title": "MoEngage - Agentic Customer Engagement Platform"
+    },
+    {
+      "slug": "t-kochava.com",
+      "url": "https://www.kochava.com/",
+      "rank": 1838,
+      "title": "Kochava | Omnichannel measurement for advertisers and publishers"
+    },
+    {
+      "slug": "t-sendbird.com",
+      "url": "https://sendbird.com/",
+      "rank": 1839,
+      "title": "The AI customer experience platform for enterprise | Sendbird"
+    },
+    {
+      "slug": "t-vmware.com",
+      "url": "https://www.vmware.com/",
+      "rank": 1840,
+      "title": "VMware by Broadcom - Cloud Computing for the Enterprise"
+    },
+    {
+      "slug": "t-trustarc.com",
+      "url": "https://trustarc.com/",
+      "rank": 1841,
+      "title": "Data Privacy Management Software &amp; Solutions | TrustArc"
+    },
+    {
+      "slug": "t-utorrent.com",
+      "url": "https://www.utorrent.com/",
+      "rank": 1842,
+      "title": "µTorrent — Free Torrent Client for Windows, Mac &amp; Android | Official Site"
+    },
+    {
+      "slug": "t-hostinger.com",
+      "url": "https://www.hostinger.com/",
+      "rank": 1843,
+      "title": "Hostinger: AI-Powered Platform for Your Business Growth"
+    },
+    {
+      "slug": "t-blog.google",
+      "url": "https://blog.google/",
+      "rank": 1844,
+      "title": "News from Google | Google Product and Technology News and Stories"
+    },
+    {
+      "slug": "t-rapid7.com",
+      "url": "https://www.rapid7.com/",
+      "rank": 1850,
+      "title": "Rapid7 Managed Cybersecurity: Outpace Attackers"
+    },
+    {
+      "slug": "t-ticketmaster.com",
+      "url": "https://www.ticketmaster.com/",
+      "rank": 1852,
+      "title": "Ticketmaster: Buy Verified Tickets for Concerts, Sports, Theater and Events"
+    },
+    {
+      "slug": "t-enable-javascript.com",
+      "url": "https://www.enable-javascript.com/",
+      "rank": 1854,
+      "title": "How to enable JavaScript in your browser and why"
+    },
+    {
+      "slug": "t-railway.app",
+      "url": "https://railway.com/",
+      "rank": 1859,
+      "title": "Railway | The all-in-one intelligent cloud provider"
+    },
+    {
+      "slug": "t-xbox.com",
+      "url": "https://www.xbox.com/es-UY/",
+      "rank": 1860,
+      "title": "Sitio oficial de XBOX: PC Game Pass, Juegos, Apps | XBOX"
+    },
+    {
+      "slug": "t-sciencedaily.com",
+      "url": "https://sciencedaily.com/",
+      "rank": 1861,
+      "title": "ScienceDaily: Your source for the latest research news"
+    },
+    {
+      "slug": "t-arstechnica.com",
+      "url": "https://arstechnica.com/",
+      "rank": 1863,
+      "title": "Ars Technica - Serving the Technologist since 1998. News, reviews, and analysis."
+    },
+    {
+      "slug": "t-kraken.com",
+      "url": "https://www.kraken.com/",
+      "rank": 1876,
+      "title": "Kraken | Own the Power of Your Money — Crypto, Stocks &amp; more"
+    },
+    {
+      "slug": "t-ucsd.edu",
+      "url": "https://ucsd.edu/",
+      "rank": 1884,
+      "title": "University of California San Diego"
+    },
+    {
+      "slug": "t-orcid.org",
+      "url": "https://orcid.org/",
+      "rank": 1886,
+      "title": "ORCID"
+    },
+    {
+      "slug": "t-euronews.com",
+      "url": "https://www.euronews.com:443/",
+      "rank": 1892,
+      "title": "Latest breaking news available as free video on demand | Euronews"
+    },
+    {
+      "slug": "t-kasserver.com",
+      "url": "https://kasserver.com/",
+      "rank": 1895,
+      "title": "Kundenadministrationssystem (KAS), technische Verwaltung"
+    },
+    {
+      "slug": "t-w3schools.com",
+      "url": "https://www.w3schools.com:443/",
+      "rank": 1896,
+      "title": "W3Schools Online Web Tutorials"
+    },
+    {
+      "slug": "t-nps.gov",
+      "url": "https://nps.gov/index.htm",
+      "rank": 1902,
+      "title": "NPS.gov Homepage (U.S. National Park Service)"
+    },
+    {
+      "slug": "t-us.com",
+      "url": "https://us.com/",
+      "rank": 1904,
+      "title": "US.COM | The Premium Global Domain for the U.S. Market"
+    },
+    {
+      "slug": "t-mapbox.com",
+      "url": "https://www.mapbox.com/",
+      "rank": 1905,
+      "title": "Mapbox | Maps, Navigation, Search, and Data"
+    },
+    {
+      "slug": "t-hetzner.com",
+      "url": "https://www.hetzner.com/",
+      "rank": 1908,
+      "title": "Dedicated Servers, Cloud &amp; Hosting from Germany | Hetzner"
+    },
+    {
+      "slug": "t-uchicago.edu",
+      "url": "https://www.uchicago.edu/",
+      "rank": 1909,
+      "title": "The University of Chicago"
+    },
+    {
+      "slug": "t-waze.com",
+      "url": "https://www.waze.com/",
+      "rank": 1912,
+      "title": "Driving Directions &amp; Traffic Reports by Waze"
+    },
+    {
+      "slug": "t-newyorker.com",
+      "url": "https://www.newyorker.com/",
+      "rank": 1913,
+      "title": "The New Yorker"
+    },
+    {
+      "slug": "t-yotpo.com",
+      "url": "https://www.yotpo.com:443/",
+      "rank": 1923,
+      "title": "Yotpo: Loyalty, Reviews &amp; AI Visibility For Ecommerce"
+    },
+    {
+      "slug": "t-utexas.edu",
+      "url": "https://www.utexas.edu/",
+      "rank": 1924,
+      "title": "The University of Texas at Austin"
+    },
+    {
+      "slug": "t-bigcommerce.com",
+      "url": "https://www.bigcommerce.com/",
+      "rank": 1928,
+      "title": "Commerce built for momentum. | BigCommerce"
+    },
+    {
+      "slug": "t-aditude.io",
+      "url": "https://www.aditude.com/",
+      "rank": 1929,
+      "title": "Publisher Ad Tech Platform — Control Your Programmatic Stack | Aditude"
+    },
+    {
+      "slug": "t-git-scm.com",
+      "url": "https://git-scm.com/",
+      "rank": 1931,
+      "title": "Git"
+    },
+    {
+      "slug": "t-crowdstrike.com",
+      "url": "https://www.crowdstrike.com/en-us/",
+      "rank": 1932,
+      "title": "CrowdStrike: We Stop Breaches with AI-native Cybersecurity"
+    },
+    {
+      "slug": "t-peacocktv.com",
+      "url": "https://www.peacocktv.com/unavailable",
+      "rank": 1934,
+      "title": "Unavailable In Your Region"
+    },
+    {
+      "slug": "t-excite.co.jp",
+      "url": "https://www.excite.co.jp:443/",
+      "rank": 1935,
+      "title": "Excite エキサイト"
+    },
+    {
+      "slug": "t-ex.co",
+      "url": "https://ex.co/",
+      "rank": 1944,
+      "title": "EX.CO – smarter video technology for media growth"
+    },
+    {
+      "slug": "t-kaspi.kz",
+      "url": "https://kaspi.kz/kz",
+      "rank": 1948,
+      "title": "Kaspi.kz &#x2013; &#x41C;&#x430;&#x433;&#x430;&#x437;&#x438;&#x43D;, &#x41F;&#x43B;&#x430;&#x442;&#x435;&#x436;&#x438;, &#x41C;&#x43E;&#x439; &#x411;&#x430;&#x43D;&#x43A;, &#x41F;&#x435;&#x440;&#x435;"
+    },
+    {
+      "slug": "t-iubenda.com",
+      "url": "https://www.iubenda.com/en/",
+      "rank": 1949,
+      "title": "Compliance Solutions for Websites, Apps and Organizations | iubenda"
+    },
+    {
+      "slug": "t-ladepeche.fr",
+      "url": "https://www.ladepeche.fr/",
+      "rank": 1950,
+      "title": "La Dépêche : Actualités en temps réel et l'info en continu - ladepeche.fr"
+    },
+    {
+      "slug": "t-superhosting.bg",
+      "url": "https://www.superhosting.bg/",
+      "rank": 1954,
+      "title": "Хостинг и домейни от СуперХостинг.БГ"
+    },
+    {
+      "slug": "t-norton.com",
+      "url": "https://us.norton.com/",
+      "rank": 1956,
+      "title": "Norton AntiVirus, Privacy, Identity, &amp; Advanced Scam Protection"
+    },
+    {
+      "slug": "t-vice.com",
+      "url": "https://www.vice.com/",
+      "rank": 1961,
+      "title": "VICE - VICE is the definitive guide to enlightening information."
+    },
+    {
+      "slug": "t-xinhuanet.com",
+      "url": "https://www.xinhuanet.com/",
+      "rank": 1962,
+      "title": "新华网_让新闻离你更近"
+    },
+    {
+      "slug": "t-semanticscholar.org",
+      "url": "https://www.semanticscholar.org/",
+      "rank": 1963,
+      "title": "Semantic Scholar | AI-Powered Research Tool"
+    },
+    {
+      "slug": "t-hover.com",
+      "url": "https://www.hover.com/",
+      "rank": 1966,
+      "title": "Domain Names | Buy Domains &amp; Email At Hover.com"
+    },
+    {
+      "slug": "t-deepintent.com",
+      "url": "https://deepintent.com/",
+      "rank": 1967,
+      "title": "DeepIntent | Healthcare Marketing Demand Side Platform"
+    },
+    {
+      "slug": "t-dyz9.top",
+      "url": "https://pxbco.dyz9.top/vpn/en/",
+      "rank": 1972,
+      "title": "GreatFireVPN - Bypass Censorship in China, Russia, Iran, India"
+    },
+    {
+      "slug": "t-meetup.com",
+      "url": "https://www.meetup.com/",
+      "rank": 1976,
+      "title": "Meetup | Find Local Groups, Events, and Activities Near You"
+    },
+    {
+      "slug": "t-scientificamerican.com",
+      "url": "https://www.scientificamerican.com/",
+      "rank": 1978,
+      "title": "Scientific American"
+    },
+    {
+      "slug": "t-iqiyi.com",
+      "url": "https://www.iqiyi.com/",
+      "rank": 1979,
+      "title": "爱奇艺 iQIYI-热门独播剧集在线观看"
+    },
+    {
+      "slug": "t-oreilly.com",
+      "url": "https://www.oreilly.com/",
+      "rank": 1985,
+      "title": "O'Reilly Learning Platform | Books, Live Events, Courses, and MCP Integration"
+    },
+    {
+      "slug": "t-freebsd.org",
+      "url": "https://www.freebsd.org/",
+      "rank": 1986,
+      "title": "The FreeBSD Project"
+    },
+    {
+      "slug": "t-mongodb.com",
+      "url": "https://www.mongodb.com/",
+      "rank": 1991,
+      "title": "MongoDB | The Intelligent Data Platform for the AI Era | MongoDB"
+    },
+    {
+      "slug": "t-sony.com",
+      "url": "https://www.sony.com/en/",
+      "rank": 1992,
+      "title": "Home - Sony Group Portal"
+    },
+    {
+      "slug": "t-hostpoint.ch",
+      "url": "https://www.hostpoint.ch/",
+      "rank": 1997,
+      "title": "Hostpoint | Domains, Webhosting, Managed Server, E-Mail und mehr!"
+    },
+    {
+      "slug": "t-trip.com",
+      "url": "https://www.trip.com/",
+      "rank": 2000,
+      "title": "Trip.com Official Site‎‎ | Travel Deals and Promotions"
+    },
+    {
+      "slug": "t-adswizz.com",
+      "url": "https://www.adswizz.com/",
+      "rank": 2001,
+      "title": "Home - AdsWizz"
+    },
+    {
+      "slug": "t-wechat.com",
+      "url": "https://www.wechat.com/en",
+      "rank": 2002,
+      "title": "WeChat - Connects with over 1 billion users | Chats · Calls · Life Services"
+    },
+    {
+      "slug": "t-mitre.org",
+      "url": "https://www.mitre.org/",
+      "rank": 2004,
+      "title": "MITRE"
+    },
+    {
+      "slug": "t-logitech.com",
+      "url": "https://www.logitech.com/en-us/change-location",
+      "rank": 2006,
+      "title": "Change Location"
+    },
+    {
+      "slug": "t-medal.tv",
+      "url": "https://medal.tv/",
+      "rank": 2009,
+      "title": "Record, Edit, and Share Your Game Clips &amp; Gameplay - Medal"
+    },
+    {
+      "slug": "t-datto.com",
+      "url": "https://www.datto.com/",
+      "rank": 2026,
+      "title": "Datto | IT Solutions Built for You"
+    },
+    {
+      "slug": "t-mindbox.ru",
+      "url": "https://mindbox.ru/",
+      "rank": 2027,
+      "title": "Mindbox — платформа автоматизации маркетинга и персонализации цен"
+    },
+    {
+      "slug": "t-coinmarketcap.com",
+      "url": "https://coinmarketcap.com/",
+      "rank": 2041,
+      "title": "Cryptocurrency Prices, Charts And Market Capitalizations | CoinMarketCap"
+    },
+    {
+      "slug": "t-thousandeyes.com",
+      "url": "https://www.thousandeyes.com/",
+      "rank": 2044,
+      "title": "Cisco ThousandEyes | Assurance for Every Digital Experience"
+    },
+    {
+      "slug": "t-jino.ru",
+      "url": "https://jino.ru/",
+      "rank": 2045,
+      "title": "Джино — облачный хостинг сайтов, VPS, облачные сервисы и домены"
+    },
+    {
+      "slug": "t-bitbucket.org",
+      "url": "https://bitbucket.org/",
+      "rank": 2047,
+      "title": "Bitbucket Home Page"
+    },
+    {
+      "slug": "t-globenewswire.com",
+      "url": "https://www.globenewswire.com:443/",
+      "rank": 2048,
+      "title": "Press Release &amp; News Distribution  | GlobeNewswire"
+    },
+    {
+      "slug": "t-1password.com",
+      "url": "https://1password.com/",
+      "rank": 2051,
+      "title": "Password Manager, Secrets, and Access Management | 1Password"
+    },
+    {
+      "slug": "t-ay.delivery",
+      "url": "https://ay.delivery/",
+      "rank": 2059,
+      "title": "Assertive Yield"
+    },
+    {
+      "slug": "t-acronis.com",
+      "url": "https://www.acronis.com/en/",
+      "rank": 2065,
+      "title": "AI-Powered Cybersecurity, Data Protection &amp; IT Automation | Acronis"
+    },
+    {
+      "slug": "t-proofpoint.com",
+      "url": "https://www.proofpoint.com/us",
+      "rank": 2079,
+      "title": "Agentic Security for People, Data, and AI | Proofpoint US"
+    },
+    {
+      "slug": "t-bootstrapcdn.com",
+      "url": "https://www.bootstrapcdn.com/",
+      "rank": 2085,
+      "title": "Official CDN of Bootstrap and Font Awesome · BootstrapCDN"
+    },
+    {
+      "slug": "t-pypi.org",
+      "url": "https://pypi.org/",
+      "rank": 2091,
+      "title": "PyPI · The Python Package Index"
+    },
+    {
+      "slug": "t-elegantthemes.com",
+      "url": "https://www.elegantthemes.com/",
+      "rank": 2092,
+      "title": "The Best WordPress Themes In The World"
+    },
+    {
+      "slug": "t-ionos.de",
+      "url": "https://www.ionos.de/",
+      "rank": 2094,
+      "title": "IONOS | Von Website bis Cloud » Digital an Ihrer Seite"
+    },
+    {
+      "slug": "t-ayhal.com",
+      "url": "https://ayhal.com/",
+      "rank": 2096,
+      "title": "Dervalio - Ad Tracking Solution"
+    },
+    {
+      "slug": "t-tawk.to",
+      "url": "https://www.tawk.to/",
+      "rank": 2098,
+      "title": "tawk.to - Free Live Chat Software for Your Website"
+    },
+    {
+      "slug": "t-timeanddate.com",
+      "url": "https://www.timeanddate.com/",
+      "rank": 2100,
+      "title": "timeanddate.com"
+    },
+    {
+      "slug": "t-justice.gov",
+      "url": "https://www.justice.gov/",
+      "rank": 2101,
+      "title": "Department of Justice |  Homepage | United States Department of Justice"
+    },
+    {
+      "slug": "t-osym.gov.tr",
+      "url": "https://osym.gov.tr/",
+      "rank": 2102,
+      "title": "Ana Sayfa | T.C. Ölçme, Seçme ve Yerleştirme Merkezi Başkanlığı"
+    },
+    {
+      "slug": "t-bazaarvoice.com",
+      "url": "https://www.bazaarvoice.com/",
+      "rank": 2104,
+      "title": "Bazaarvoice | UGC Platform for Brands &amp; Retailers"
+    },
+    {
+      "slug": "t-nodejs.org",
+      "url": "https://nodejs.org/en",
+      "rank": 2108,
+      "title": "Node.js — Run JavaScript Everywhere"
+    },
+    {
+      "slug": "t-island.io",
+      "url": "https://www.island.io/",
+      "rank": 2110,
+      "title": "Island Platform | The Frontier Control Plane"
+    },
+    {
+      "slug": "t-bazos.sk",
+      "url": "https://www.bazos.sk",
+      "rank": 2117,
+      "title": "Bazos.sk - Inzercia, bazár"
+    },
+    {
+      "slug": "t-shaalaa.com",
+      "url": "https://www.shaalaa.com/",
+      "rank": 2118,
+      "title": "Fastest Growing site for Free Online Study Material, Notes, Question Answers & Mock Tests | Shaalaa.com"
+    },
+    {
+      "slug": "t-house.gov",
+      "url": "https://www.house.gov:443/",
+      "rank": 2119,
+      "title": "Homepage | house.gov"
+    },
+    {
+      "slug": "t-quantummetric.com",
+      "url": "https://www.quantummetric.com/",
+      "rank": 2120,
+      "title": "Experience Context for AI | Quantum Metric"
+    },
+    {
+      "slug": "t-unicef.org",
+      "url": "https://www.unicef.org/",
+      "rank": 2121,
+      "title": "UNICEF, for every child"
+    },
+    {
+      "slug": "t-techtarget.com",
+      "url": "https://www.techtarget.com/",
+      "rank": 2131,
+      "title": "TechTarget: Enterprise IT News, Expert Advice &amp; Research"
+    },
+    {
+      "slug": "t-ahrefs.com",
+      "url": "https://ahrefs.com/",
+      "rank": 2135,
+      "title": "Ahrefs—AI Marketing Platform Powered by Big Data"
+    },
+    {
+      "slug": "t-meteored.com.ar",
+      "url": "https://www.meteored.com.ar/",
+      "rank": 2138,
+      "title": "Pronóstico del tiempo 14 días - Meteored Argentina"
+    },
+    {
+      "slug": "t-semrush.com",
+      "url": "https://www.semrush.com/",
+      "rank": 2140,
+      "title": "Semrush: Your Unfair Advantage for Growing Brand Visibility"
+    },
+    {
+      "slug": "t-lector-mangas.lat",
+      "url": "https://lector-mangas.lat/",
+      "rank": 2146,
+      "title": "Lectormanga — Leer Comics y Manhwas gratis en español"
+    },
+    {
+      "slug": "t-web.dev",
+      "url": "https://web.dev/",
+      "rank": 2150,
+      "title": "web.dev"
+    },
+    {
+      "slug": "t-engadget.com",
+      "url": "https://www.engadget.com/",
+      "rank": 2153,
+      "title": "Engadget | Technology News & Expert Reviews"
+    },
+    {
+      "slug": "t-test-uz.ru",
+      "url": "https://www.test-uz.ru/",
+      "rank": 2157,
+      "title": "��������������� ������ Test-uz.ru"
+    },
+    {
+      "slug": "t-ycombinator.com",
+      "url": "https://www.ycombinator.com/",
+      "rank": 2159,
+      "title": "Y Combinator"
+    },
+    {
+      "slug": "t-grindr.com",
+      "url": "https://www.grindr.com/",
+      "rank": 2166,
+      "title": "Grindr: The World’s Largest Social Networking App for LGBTQ People."
+    },
+    {
+      "slug": "t-truecaller.com",
+      "url": "https://www.truecaller.com/",
+      "rank": 2171,
+      "title": "Truecaller – Identify Unknown Callers &amp; Block Spam Calls"
+    },
+    {
+      "slug": "t-dpbossx.net",
+      "url": "https://dpbossx.net/",
+      "rank": 2176,
+      "title": "DPBOSS | SATTA MATKA | KALYAN MATKA | MATKA RESULT | MATKA | SATTA"
+    },
+    {
+      "slug": "t-sattamatka.email",
+      "url": "https://sattamatka.email/",
+      "rank": 2177,
+      "title": "SATTA MATKA | FIX MATKA | SATTAMATKA | INDIAN SATTA | MATKA RESULT"
+    },
+    {
+      "slug": "t-rentalcars.com",
+      "url": "https://www.rentalcars.com/",
+      "rank": 2180,
+      "title": "Cheap Car Rental, Price Match Guarantee - Rentalcars.com"
+    },
+    {
+      "slug": "t-didiglobal.com",
+      "url": "https://didiglobal.com/",
+      "rank": 2182,
+      "title": "首页-滴滴官网"
+    },
+    {
+      "slug": "t-roche.com",
+      "url": "https://www.roche.com/",
+      "rank": 2184,
+      "title": "Roche - Doing now what patients need next"
+    },
+    {
+      "slug": "t-wpengine.com",
+      "url": "https://wpengine.com/",
+      "rank": 2186,
+      "title": "Trusted Website Hosting Platform | WP Engine®"
+    },
+    {
+      "slug": "t-matterport.com",
+      "url": "https://matterport.com/",
+      "rank": 2202,
+      "title": "Capture, share, and collaborate in immersive 3D. | Matterport"
+    },
+    {
+      "slug": "t-unity.com",
+      "url": "https://unity.com/",
+      "rank": 2206,
+      "title": "Unity: Develop, Deploy, and Grow | The World&#x27;s Leading Game Engine"
+    },
+    {
+      "slug": "t-getbootstrap.com",
+      "url": "https://getbootstrap.com/",
+      "rank": 2209,
+      "title": "Bootstrap · The most popular HTML, CSS, and JS library in the world."
+    },
+    {
+      "slug": "t-check24.de",
+      "url": "https://www.check24.de/",
+      "rank": 2212,
+      "title": "CHECK24 | Das Vergleichsportal"
+    },
+    {
+      "slug": "t-themeisle.com",
+      "url": "https://themeisle.com/",
+      "rank": 2213,
+      "title": "Themeisle - Built to Last WordPress Themes &amp; Plugins"
+    },
+    {
+      "slug": "t-idealo.de",
+      "url": "https://www.idealo.de:443/",
+      "rank": 2219,
+      "title": "idealo – Die Nr. 1 im Preisvergleich"
+    },
+    {
+      "slug": "t-eskimi.com",
+      "url": "https://www.eskimi.com/",
+      "rank": 2220,
+      "title": "Eskimi: The Agency Operating System"
+    },
+    {
+      "slug": "t-photobucket.com",
+      "url": "https://photobucket.com/",
+      "rank": 2224,
+      "title": "Private Group Photo & Video Sharing"
+    },
+    {
+      "slug": "t-abcnews.com",
+      "url": "https://abcnews.com/",
+      "rank": 2229,
+      "title": "ABC News - Breaking News, Latest News and Videos"
+    },
+    {
+      "slug": "t-ringcentral.com",
+      "url": "https://www.ringcentral.com/",
+      "rank": 2231,
+      "title": "RingCentral: The Voice of Your Business"
+    },
+    {
+      "slug": "t-strato.de",
+      "url": "https://www.strato.de/",
+      "rank": 2233,
+      "title": "STRATO | Gedacht. Gemacht."
+    },
+    {
+      "slug": "t-americanexpress.com",
+      "url": "https://www.americanexpress.com/",
+      "rank": 2237,
+      "title": "American Express Credit Cards, Rewards &amp; Banking"
+    },
+    {
+      "slug": "t-hbomax.com",
+      "url": "https://www.hbomax.com/",
+      "rank": 2241,
+      "title": "HBO Max | Stream Series and Movies"
+    },
+    {
+      "slug": "t-innovid.com",
+      "url": "https://www.innovid.com/",
+      "rank": 2242,
+      "title": "The premier global independent, omnichannel advertising platform  | Innovid"
+    },
+    {
+      "slug": "t-barnesandnoble.com",
+      "url": "https://www.barnesandnoble.com/",
+      "rank": 2253,
+      "title": "Online Bookstore: Books, NOOK ebooks, Music, Movies &amp; Toys | Barnes &amp; Noble®"
+    },
+    {
+      "slug": "t-mintegral.net",
+      "url": "https://www.mintegral.com/en",
+      "rank": 2254,
+      "title": "Mintegral | Turn Engagement Into Growth With AI"
+    },
+    {
+      "slug": "t-mgid.com",
+      "url": "https://www.mgid.com/",
+      "rank": 2256,
+      "title": "MGID: Native Performance &amp; Programmatic Advertising Platform"
+    },
+    {
+      "slug": "t-nielsen.com",
+      "url": "https://nielsen.com/",
+      "rank": 2258,
+      "title": "Nielsen | Audience Is Everything®"
+    },
+    {
+      "slug": "t-collegeboard.org",
+      "url": "https://www.collegeboard.org/",
+      "rank": 2260,
+      "title": "College Board - SAT, AP, College Search and Admission Tools"
+    },
+    {
+      "slug": "t-openssl.org",
+      "url": "https://openssl.org/",
+      "rank": 2263,
+      "title": "OpenSSL"
+    },
+    {
+      "slug": "t-samba.tv",
+      "url": "https://samba.tv/",
+      "rank": 2264,
+      "title": "Samba TV"
+    },
+    {
+      "slug": "t-polymarket.com",
+      "url": "https://polymarket.com/",
+      "rank": 2265,
+      "title": "Polymarket | The World’s Largest Prediction Market™"
+    },
+    {
+      "slug": "t-youtest.me",
+      "url": "https://youtest.me/",
+      "rank": 2266,
+      "title": "YouTest.me — Which friendship test will you try?"
+    },
+    {
+      "slug": "t-rustdesk.com",
+      "url": "https://rustdesk.com/",
+      "rank": 2269,
+      "title": "RustDesk: Open-Source Remote Desktop with Self-Hosted Server Solutions"
+    },
+    {
+      "slug": "t-shodan.io",
+      "url": "https://www.shodan.io/",
+      "rank": 2272,
+      "title": "Shodan Search Engine"
+    },
+    {
+      "slug": "t-locaweb.com.br",
+      "url": "https://www.locaweb.com.br/",
+      "rank": 2274,
+      "title": "Locaweb: Hospedagem de Site, Domínio, E-mail e VPS"
+    },
+    {
+      "slug": "t-badoo.com",
+      "url": "https://badoo.com/",
+      "rank": 2275,
+      "title": "La mejor web/app de citas gratis - amigos, chat, ligues | Badoo"
+    },
+    {
+      "slug": "t-altervista.org",
+      "url": "https://en.altervista.org/",
+      "rank": 2279,
+      "title": "Create a blog or website for free and make money online - Altervista"
+    },
+    {
+      "slug": "t-signal.org",
+      "url": "https://signal.org/",
+      "rank": 2280,
+      "title": "Signal >> Home"
+    },
+    {
+      "slug": "t-icann.org",
+      "url": "https://www.icann.org/",
+      "rank": 2281,
+      "title": "Internet Corporation for Assigned Names and Numbers (ICANN)"
+    },
+    {
+      "slug": "t-egnyte.com",
+      "url": "https://www.egnyte.com/",
+      "rank": 2284,
+      "title": "Egnyte: AI Context Layer &amp; Content Cloud for Enterprises"
+    },
+    {
+      "slug": "t-5movierulz.delivery",
+      "url": "https://www.5movierulz.organic/",
+      "rank": 2289,
+      "title": "MovieRulz | Latest Telugu, Tamil, Malayalam &amp; Hindi Movies"
+    },
+    {
+      "slug": "t-filmyfly.church",
+      "url": "https://filmyfly.immo/",
+      "rank": 2290,
+      "title": "FilmyFly"
+    },
+    {
+      "slug": "t-nip.io",
+      "url": "https://nip.io/",
+      "rank": 2292,
+      "title": "Welcome to nip.io / sslip.io"
+    },
+    {
+      "slug": "t-purdue.edu",
+      "url": "https://purdue.edu/",
+      "rank": 2294,
+      "title": "Purdue University"
+    },
+    {
+      "slug": "t-cnil.fr",
+      "url": "https://cnil.fr/fr",
+      "rank": 2297,
+      "title": "Particulier | CNIL"
+    },
+    {
+      "slug": "t-case-battle.moe",
+      "url": "https://case-battle.cl/",
+      "rank": 2299,
+      "title": "Case-Battle :: У нас выигрывают крутые скины CS:GO"
+    },
+    {
+      "slug": "t-moviezwap.codes",
+      "url": "https://www.moviezwap.tours/",
+      "rank": 2313,
+      "title": "MoviezWap - Free Download Tamil New Full Movies, Telugu Mobile Movies Download Free HD Mp4 3gp Avi."
+    },
+    {
+      "slug": "t-mp4moviez.art",
+      "url": "https://www.mp4moviez.energy/",
+      "rank": 2324,
+      "title": "Mp4Moviez | Mp4movies 2026 Latest Bollywood South Hindi Dubbed Hollywood Hindi Movies Punjabi Marathi Bengali Web series Download"
+    },
+    {
+      "slug": "t-mastercard.com",
+      "url": "https://www.mastercard.com/lac/es.html",
+      "rank": 2327,
+      "title": "Mastercard - Una compañía global de tecnología en la industria de pagos | Mastercard LAC"
+    },
+    {
+      "slug": "t-gallup.com",
+      "url": "https://www.gallup.com/home.aspx",
+      "rank": 2335,
+      "title": "Gallup - Workplace Advisory Services & Global Analytics"
+    },
+    {
+      "slug": "t-bunny.net",
+      "url": "https://bunny.net/",
+      "rank": 2339,
+      "title": "bunny.net - The Global Edge Platform that truly Hops"
+    },
+    {
+      "slug": "t-bytedance.com",
+      "url": "https://www.bytedance.com/",
+      "rank": 2342,
+      "title": "ByteDance - Inspire Creativity, Enrich Life"
+    },
+    {
+      "slug": "t-sharethis.com",
+      "url": "https://sharethis.com/",
+      "rank": 2347,
+      "title": "ShareThis | Share Buttons | Website Tools | Behavioral Intelligence"
+    },
+    {
+      "slug": "t-sonobi.com",
+      "url": "https://sonobi.com/",
+      "rank": 2348,
+      "title": "Sonobi &#8226; Leading the Way in Audience-First Innovations"
+    },
+    {
+      "slug": "t-duke.edu",
+      "url": "https://www.duke.edu/",
+      "rank": 2351,
+      "title": "Duke University - Fueled by creativity, informed by scholarship"
+    },
+    {
+      "slug": "t-ucdavis.edu",
+      "url": "https://www.ucdavis.edu/",
+      "rank": 2353,
+      "title": "University of California, Davis | UC Davis | UC Davis"
+    },
+    {
+      "slug": "t-grafana.com",
+      "url": "https://grafana.com/",
+      "rank": 2354,
+      "title": "Full-stack observability for the agentic era | Grafana Labs"
+    },
+    {
+      "slug": "t-lefigaro.fr",
+      "url": "https://www.lefigaro.fr/",
+      "rank": 2356,
+      "title": "Le Figaro - Actualité en direct et informations en continu"
+    },
+    {
+      "slug": "t-metamask.io",
+      "url": "https://metamask.com/",
+      "rank": 2362,
+      "title": "MetaMask Crypto Wallet. Buy and Sell Bitcoin, Ethereum, Solana"
+    },
+    {
+      "slug": "t-goguardian.com",
+      "url": "https://www.goguardian.com:443/",
+      "rank": 2363,
+      "title": "GoGuardian | Engaging Digital Learning for Schools"
+    },
+    {
+      "slug": "t-cloudx.io",
+      "url": "https://www.cloudx.ai/",
+      "rank": 2368,
+      "title": "Ad Infrastructure for the Intelligence Era | CloudX"
+    },
+    {
+      "slug": "t-hh.ru",
+      "url": "https://hh.ru/",
+      "rank": 2378,
+      "title": "Работа в Москве, поиск персонала и публикация вакансий - hh.ru"
+    },
+    {
+      "slug": "t-windy.com",
+      "url": "https://www.windy.com/",
+      "rank": 2379,
+      "title": "Windy: Wind map &amp; weather forecast"
+    },
+    {
+      "slug": "t-mediago.io",
+      "url": "https://www.mediago.com:443/",
+      "rank": 2382,
+      "title": "MediaGo DSP: A Deep Learning-based Intelligent Advertising Platform"
+    },
+    {
+      "slug": "t-kde.org",
+      "url": "https://kde.org/",
+      "rank": 2383,
+      "title": "Home - KDE Community"
+    },
+    {
+      "slug": "t-nexx360.io",
+      "url": "https://nexx360.io/",
+      "rank": 2396,
+      "title": "Seamless programmatic server-side connections | Nexx360"
+    },
+    {
+      "slug": "t-aboutcookies.org",
+      "url": "https://www.aboutcookies.org/",
+      "rank": 2401,
+      "title": "About Cookies"
+    },
+    {
+      "slug": "t-gdemoideti.ru",
+      "url": "https://gdemoideti.ru/",
+      "rank": 2402,
+      "title": "Где мои дети | Скачать приложение для Android и iOS"
+    },
+    {
+      "slug": "t-earthlink.net",
+      "url": "https://www.earthlink.net/",
+      "rank": 2407,
+      "title": "EarthLink | High-Speed Internet Plans &amp; Reliable Coverage"
+    },
+    {
+      "slug": "t-cookiebot.com",
+      "url": "https://www.cookiebot.com/",
+      "rank": 2413,
+      "title": "Cookiebot™ CMP by Usercentrics - GDPR Compliance for SMBs"
+    },
+    {
+      "slug": "t-sardine.ai",
+      "url": "https://www.sardine.ai/",
+      "rank": 2418,
+      "title": "Agentic Financial Crime Platform for Fraud Prevention &amp; AML"
+    },
+    {
+      "slug": "t-cctv.com",
+      "url": "https://www.cctv.com/",
+      "rank": 2427,
+      "title": "央视网_世界就在眼前"
+    },
+    {
+      "slug": "t-khanacademy.org",
+      "url": "https://www.khanacademy.org/",
+      "rank": 2429,
+      "title": "Khan Academy"
+    },
+    {
+      "slug": "t-lastpass.com",
+      "url": "https://www.lastpass.com/",
+      "rank": 2430,
+      "title": "#1 Password Manager with Shadow IT &amp; AI Governance - LastPass"
+    },
+    {
+      "slug": "t-geotrust.com",
+      "url": "https://www.geotrust.com/",
+      "rank": 2438,
+      "title": "GeoTrust | SSL Digital Certificate Authority | Encryption &amp;amp; Authentication"
+    },
+    {
+      "slug": "t-verisoul.ai",
+      "url": "https://www.verisoul.ai/",
+      "rank": 2442,
+      "title": "Fake Account &amp; Fraud Detection Platform | Verisoul"
+    },
+    {
+      "slug": "t-trustindex.io",
+      "url": "https://www.trustindex.io/",
+      "rank": 2444,
+      "title": "Trustindex.io - Skyrocket Your Sales with Customer Reviews"
+    },
+    {
+      "slug": "t-home-assistant.io",
+      "url": "https://www.home-assistant.io/",
+      "rank": 2453,
+      "title": "Home Assistant"
+    },
+    {
+      "slug": "t-garena.com",
+      "url": "https://intl.garena.com/",
+      "rank": 2454,
+      "title": "Garena"
+    },
+    {
+      "slug": "t-techradar.com",
+      "url": "https://www.techradar.com/",
+      "rank": 2463,
+      "title": "TechRadar | the technology experts"
+    },
+    {
+      "slug": "t-umd.edu",
+      "url": "https://umd.edu/",
+      "rank": 2464,
+      "title": "Our Research Changes Lives | University of Maryland"
+    },
+    {
+      "slug": "t-gutenberg.org",
+      "url": "https://www.gutenberg.org/",
+      "rank": 2468,
+      "title": "Free eBooks | Project Gutenberg"
+    },
+    {
+      "slug": "t-customer.io",
+      "url": "https://customer.io/",
+      "rank": 2471,
+      "title": "Customer.io: Customer Engagement Platform For Better Outcomes"
+    },
+    {
+      "slug": "t-lavanguardia.com",
+      "url": "https://www.lavanguardia.com/",
+      "rank": 2480,
+      "title": "Últimas noticias, actualidad y última hora en Catalunya, España y el mundo"
+    },
+    {
+      "slug": "t-java.com",
+      "url": "https://www.java.com/en/",
+      "rank": 2485,
+      "title": "Java | Oracle"
+    },
+    {
+      "slug": "t-ethz.ch",
+      "url": "https://ethz.ch/de.html",
+      "rank": 2486,
+      "title": "ETH Zürich - Homepage | ETH Zürich"
+    },
+    {
+      "slug": "t-sweb.ru",
+      "url": "https://sweb.ru/",
+      "rank": 2487,
+      "title": "Купить хостинг для сайта | Услуги хостинга SpaceWeb"
+    },
+    {
+      "slug": "t-laravel.com",
+      "url": "https://laravel.com/",
+      "rank": 2492,
+      "title": "Laravel: Build and scale ambitious applications"
+    },
+    {
+      "slug": "t-arizona.edu",
+      "url": "https://www.arizona.edu/",
+      "rank": 2494,
+      "title": "University of Arizona in Tucson, AZ"
+    },
+    {
+      "slug": "t-threatlocker.com",
+      "url": "https://www.threatlocker.com/",
+      "rank": 2495,
+      "title": "ThreatLocker | Zero Trust for Endpoints, Cloud &amp; AI Agents"
+    },
+    {
+      "slug": "t-opensource.org",
+      "url": "https://opensource.org/",
+      "rank": 2496,
+      "title": "Open Source Initiative &#8211; The steward of the Open Source Definition, setting the foundation for the Open Source Software ecosystem."
+    },
+    {
+      "slug": "t-miro.com",
+      "url": "https://miro.com/",
+      "rank": 2507,
+      "title": "AI Innovation Workspace | Miro"
+    },
+    {
+      "slug": "t-wurl.com",
+      "url": "https://www.wurl.com/",
+      "rank": 2516,
+      "title": "Powering CTV distribution, monetization and advertising - Wurl"
+    },
+    {
+      "slug": "t-last.fm",
+      "url": "https://www.last.fm/",
+      "rank": 2518,
+      "title": "Last.fm | Play music, find songs, and discover artists"
+    },
+    {
+      "slug": "t-html-load.com",
+      "url": "https://html-load.com/",
+      "rank": 2519,
+      "title": "What is this domain?"
+    },
+    {
+      "slug": "t-sonos.com",
+      "url": "https://www.sonos.com/en/home",
+      "rank": 2528,
+      "title": "Sonos: Save on Last Minute Gifts"
+    },
+    {
+      "slug": "t-samsungknox.com",
+      "url": "https://www.samsungknox.com/en",
+      "rank": 2530,
+      "title": "Samsung Knox | Find the Right Solution for Your Business"
+    },
+    {
+      "slug": "t-istockphoto.com",
+      "url": "https://www.istockphoto.com/",
+      "rank": 2535,
+      "title": "Stock Images, Royalty-Free Images, Illustrations, Vectors and Videos - iStock"
+    },
+    {
+      "slug": "t-clickagy.com",
+      "url": "https://www.clickagy.com/",
+      "rank": 2537,
+      "title": "Clickagy"
+    },
+    {
+      "slug": "t-schwab.com",
+      "url": "https://www.schwab.com/",
+      "rank": 2539,
+      "title": "Charles Schwab | Investing, Trading &amp; Retirement Planning"
+    },
+    {
+      "slug": "t-douban.com",
+      "url": "https://www.douban.com/",
+      "rank": 2540,
+      "title": "豆瓣"
+    },
+    {
+      "slug": "t-fotmob.com",
+      "url": "https://www.fotmob.com/",
+      "rank": 2544,
+      "title": "FotMob - Football Live Scores"
+    },
+    {
+      "slug": "t-doubao.com",
+      "url": "https://www.doubao.com/chat/",
+      "rank": 2547,
+      "title": "豆包 - 字节跳动旗下 AI 智能助手"
+    },
+    {
+      "slug": "t-zalo.me",
+      "url": "https://zalo.me/vi/",
+      "rank": 2549,
+      "title": "Zalo: Phát triển Internet thay đổi cuộc sống người Việt Nam"
+    },
+    {
+      "slug": "t-generatepress.com",
+      "url": "https://generatepress.com/",
+      "rank": 2552,
+      "title": "GeneratePress: lightweight WordPress theme and site builder"
+    },
+    {
+      "slug": "t-heise.de",
+      "url": "https://www.heise.de/",
+      "rank": 2553,
+      "title": "heise online - IT-News, Nachrichten und Hintergründe | heise online"
+    },
+    {
+      "slug": "t-ifeng.com",
+      "url": "https://www.ifeng.com/",
+      "rank": 2557,
+      "title": "凤凰网"
+    },
+    {
+      "slug": "t-siriusxm.com",
+      "url": "https://www.siriusxm.com/",
+      "rank": 2558,
+      "title": "SiriusXM: Music, Sports, Talk &amp; Podcasts, Live &amp; On Demand"
+    },
+    {
+      "slug": "t-inmotionhosting.com",
+      "url": "https://www.inmotionhosting.com/",
+      "rank": 2564,
+      "title": "Best Web Hosting, VPS, Dedicated Servers for Business 2026 | InMotion Hosting"
+    },
+    {
+      "slug": "t-eurodns.com",
+      "url": "https://www.eurodns.com/",
+      "rank": 2573,
+      "title": "EuroDNS: Domains, Hosting &amp; Web Essentials All In One Place"
+    },
+    {
+      "slug": "t-hatena.ne.jp",
+      "url": "https://www.hatena.ne.jp:443/",
+      "rank": 2579,
+      "title": "はてな"
+    },
+    {
+      "slug": "t-lokalise.com",
+      "url": "https://lokalise.com/",
+      "rank": 2580,
+      "title": "World-class AI localization platform | Lokalise"
+    },
+    {
+      "slug": "t-bigcartel.com",
+      "url": "https://www.bigcartel.com/",
+      "rank": 2581,
+      "title": "Affordable, Easy Online Stores for Creators, Artists, Makers, &amp; Small Businesses"
+    },
+    {
+      "slug": "t-canonical.com",
+      "url": "https://canonical.com/",
+      "rank": 2583,
+      "title": "Trusted open source for enterprises | Canonical"
+    },
+    {
+      "slug": "t-audible.com",
+      "url": "https://www.audible.com/",
+      "rank": 2586,
+      "title": "Audible | Escucha audiolibros, podcasts y originales"
+    },
+    {
+      "slug": "t-tenable.com",
+      "url": "https://www.tenable.com/",
+      "rank": 2588,
+      "title": "Vulnerability and exposure management | Cloud and AI security | Tenable®"
+    },
+    {
+      "slug": "t-ford.com",
+      "url": "https://www.ford.com/",
+      "rank": 2592,
+      "title": "Ford® - New Hybrid &amp; Electric Vehicles, SUVs, Crossovers, Trucks, Vans &amp; Cars"
+    },
+    {
+      "slug": "t-schneevonmorgen.com",
+      "url": "https://schneevonmorgen.com/",
+      "rank": 2594,
+      "title": "webTV solutions for professional broadcasters"
+    },
+    {
+      "slug": "t-dondominio.com",
+      "url": "https://www.dondominio.com/en/?ddOrigRef=https%3A%2F%2Fdondominio.com%2F",
+      "rank": 2595,
+      "title": "DonDominio | Domain registration, hosting, email and SSL"
+    },
+    {
+      "slug": "t-ucl.ac.uk",
+      "url": "https://www.ucl.ac.uk/",
+      "rank": 2596,
+      "title": "Welcome to UCL | University College London"
+    },
+    {
+      "slug": "t-zscaler.com",
+      "url": "https://www.zscaler.com:443/",
+      "rank": 2598,
+      "title": "Leading Cloud Enterprise Security Provider for Zero Trust"
+    },
+    {
+      "slug": "t-chinadaily.com.cn",
+      "url": "https://www.chinadaily.com.cn",
+      "rank": 2601,
+      "title": "China Daily Website - Bridging China and the world"
+    },
+    {
+      "slug": "t-colorado.edu",
+      "url": "https://www.colorado.edu/",
+      "rank": 2611,
+      "title": "Home | University of Colorado Boulder"
+    },
+    {
+      "slug": "t-instacart.com",
+      "url": "https://www.instacart.com/",
+      "rank": 2620,
+      "title": "Instacart | Grocery Delivery or Pickup from Local Stores Near You"
+    },
+    {
+      "slug": "t-geocomply.com",
+      "url": "https://www.geocomply.com//",
+      "rank": 2624,
+      "title": "GeoComply | Compliance, KYC, growth and anti-fraud under one roof"
+    },
+    {
+      "slug": "t-technologyreview.com",
+      "url": "https://www.technologyreview.com/",
+      "rank": 2628,
+      "title": "MIT Technology Review"
+    },
+    {
+      "slug": "t-proton.me",
+      "url": "https://proton.me/",
+      "rank": 2629,
+      "title": "Proton: Privacy by default"
+    },
+    {
+      "slug": "t-accenture.com",
+      "url": "https://www.accenture.com/br-pt",
+      "rank": 2632,
+      "title": "Brasil | Let There Be Change | Accenture"
+    },
+    {
+      "slug": "t-judge.me",
+      "url": "https://judge.me/",
+      "rank": 2633,
+      "title": "Judge.me | #1 Product Reviews App for Shopify"
+    },
+    {
+      "slug": "t-rainberrytv.com",
+      "url": "https://rainberrytv.com/",
+      "rank": 2634,
+      "title": "RainberryTV"
+    },
+    {
+      "slug": "t-digg.com",
+      "url": "https://digg.com/",
+      "rank": 2637,
+      "title": "Digg - News, before it trends"
+    },
+    {
+      "slug": "t-thomsonreuters.com",
+      "url": "https://www.thomsonreuters.com/en",
+      "rank": 2638,
+      "title": "Purpose-built technology | Thomson Reuters"
+    },
+    {
+      "slug": "t-perl.org",
+      "url": "https://www.perl.org/",
+      "rank": 2645,
+      "title": "The Perl Programming Language - www.perl.org"
+    },
+    {
+      "slug": "t-texas.gov",
+      "url": "https://www.texas.gov:443/",
+      "rank": 2648,
+      "title": "The Official Website of the State of Texas | Texas.gov"
+    },
+    {
+      "slug": "t-huntress.io",
+      "url": "https://huntress.io/",
+      "rank": 2652,
+      "title": "Huntress Management Console"
+    }
+  ]
+}

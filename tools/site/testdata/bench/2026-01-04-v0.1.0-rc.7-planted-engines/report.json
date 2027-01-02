@@ -1,0 +1,543 @@
+{
+ "schema": "bench-report/1",
+ "date": "2026-01-04T10:00:00Z",
+ "omnisnap": {
+  "version": "v0.1.0-rc.7",
+  "commit": "cccccccccccccccccccccccccccccccccccccccc",
+  "dirty": false
+ },
+ "command": "omnisnap-lab bench score --set bench/sets/planted-engines",
+ "machine": {
+  "os": "linux",
+  "arch": "amd64",
+  "cpu": "Example CPU",
+  "cpus": 8,
+  "memoryMB": 16000,
+  "ci": false
+ },
+ "engines": [
+  {
+   "id": "chrome",
+   "family": "blink",
+   "version": "158.0.8127.36"
+  },
+  {
+   "id": "firefox",
+   "family": "gecko",
+   "version": "161.0.1"
+  },
+  {
+   "id": "webkitgtk",
+   "family": "webkit",
+   "version": "2.54.4"
+  }
+ ],
+ "runs": 2,
+ "sets": [
+  {
+   "name": "planted-engines",
+   "version": "1",
+   "source": "planted",
+   "manifestSha256": "167a5ce584206f14b37c934f248e4ba47663d7110f129a8d0bc76f1eaa84da8e",
+   "cases": 196,
+   "missing": [],
+   "metrics": {
+    "recall": {
+     "report": {
+      "k": 88,
+      "n": 138,
+      "rate": 0.6377,
+      "low": 0.5548,
+      "high": 0.7131
+     },
+     "reportOrInfo": {
+      "k": 118,
+      "n": 138,
+      "rate": 0.8551,
+      "low": 0.7867,
+      "high": 0.9042
+     },
+     "byPair": {
+      "firefox": {
+       "report": {
+        "k": 60,
+        "n": 92,
+        "rate": 0.6522,
+        "low": 0.5505,
+        "high": 0.7416
+       },
+       "reportOrInfo": {
+        "k": 80,
+        "n": 92,
+        "rate": 0.8696,
+        "low": 0.7857,
+        "high": 0.9238
+       }
+      },
+      "webkitgtk": {
+       "report": {
+        "k": 58,
+        "n": 92,
+        "rate": 0.6304,
+        "low": 0.5284,
+        "high": 0.722
+       },
+       "reportOrInfo": {
+        "k": 78,
+        "n": 92,
+        "rate": 0.8478,
+        "low": 0.7606,
+        "high": 0.9071
+       }
+      }
+     },
+     "byCategory": {
+      "appearance": {
+       "report": {
+        "k": 3,
+        "n": 9,
+        "rate": 0.3333,
+        "low": 0.1206,
+        "high": 0.6458
+       },
+       "reportOrInfo": {
+        "k": 6,
+        "n": 9,
+        "rate": 0.6667,
+        "low": 0.3542,
+        "high": 0.8794
+       }
+      },
+      "forms": {
+       "report": {
+        "k": 0,
+        "n": 9,
+        "rate": 0,
+        "low": 0,
+        "high": 0.2992
+       },
+       "reportOrInfo": {
+        "k": 9,
+        "n": 9,
+        "rate": 1,
+        "low": 0.7008,
+        "high": 1
+       }
+      },
+      "grid": {
+       "report": {
+        "k": 6,
+        "n": 9,
+        "rate": 0.6667,
+        "low": 0.3542,
+        "high": 0.8794
+       },
+       "reportOrInfo": {
+        "k": 6,
+        "n": 9,
+        "rate": 0.6667,
+        "low": 0.3542,
+        "high": 0.8794
+       }
+      }
+     },
+     "bySource": {
+      "planted": {
+       "report": {
+        "k": 88,
+        "n": 138,
+        "rate": 0.6377,
+        "low": 0.5548,
+        "high": 0.7131
+       },
+       "reportOrInfo": {
+        "k": 118,
+        "n": 138,
+        "rate": 0.8551,
+        "low": 0.7867,
+        "high": 0.9042
+       }
+      }
+     },
+     "byEngine": {
+      "blink": {
+       "report": {
+        "k": 29,
+        "n": 46,
+        "rate": 0.6304,
+        "low": 0.486,
+        "high": 0.7548
+       },
+       "reportOrInfo": {
+        "k": 39,
+        "n": 46,
+        "rate": 0.8478,
+        "low": 0.7178,
+        "high": 0.9243
+       }
+      },
+      "gecko": {
+       "report": {
+        "k": 30,
+        "n": 46,
+        "rate": 0.6522,
+        "low": 0.5077,
+        "high": 0.7732
+       },
+       "reportOrInfo": {
+        "k": 40,
+        "n": 46,
+        "rate": 0.8696,
+        "low": 0.7433,
+        "high": 0.9388
+       }
+      },
+      "webkit": {
+       "report": {
+        "k": 29,
+        "n": 46,
+        "rate": 0.6304,
+        "low": 0.486,
+        "high": 0.7548
+       },
+       "reportOrInfo": {
+        "k": 39,
+        "n": 46,
+        "rate": 0.8478,
+        "low": 0.7178,
+        "high": 0.9243
+       }
+      }
+     },
+     "bySplit": {
+      "development": {
+       "report": {
+        "k": 42,
+        "n": 51,
+        "rate": 0.8235,
+        "low": 0.6975,
+        "high": 0.9043
+       },
+       "reportOrInfo": {
+        "k": 48,
+        "n": 51,
+        "rate": 0.9412,
+        "low": 0.8408,
+        "high": 0.9798
+       }
+      },
+      "held-out": {
+       "report": {
+        "k": 46,
+        "n": 87,
+        "rate": 0.5287,
+        "low": 0.4249,
+        "high": 0.6302
+       },
+       "reportOrInfo": {
+        "k": 70,
+        "n": 87,
+        "rate": 0.8046,
+        "low": 0.7092,
+        "high": 0.8743
+       }
+      }
+     }
+    },
+    "falseAlarms": {
+     "count": 23,
+     "cases": 196,
+     "perPage": 0.1173,
+     "byPair": {
+      "firefox": {
+       "count": 8,
+       "cases": 196,
+       "perPage": 0.0408
+      },
+      "webkitgtk": {
+       "count": 15,
+       "cases": 196,
+       "perPage": 0.0765
+      }
+     },
+     "bySplit": {
+      "development": {
+       "count": 19,
+       "cases": 74,
+       "perPage": 0.2568
+      },
+      "held-out": {
+       "count": 4,
+       "cases": 122,
+       "perPage": 0.0328
+      }
+     }
+    },
+    "budgetBreaks": 10,
+    "intent": {
+     "k": 12,
+     "n": 15,
+     "rate": 0.8,
+     "low": 0.5481,
+     "high": 0.9295
+    }
+   },
+   "worst": {
+    "recallRun": 1,
+    "recall": {
+     "k": 88,
+     "n": 138,
+     "rate": 0.6377,
+     "low": 0.5548,
+     "high": 0.7131
+    },
+    "falseAlarmsRun": 1,
+    "falseAlarms": {
+     "count": 23,
+     "cases": 196,
+     "perPage": 0.1173
+    }
+   },
+   "stability": {
+    "measured": true,
+    "stable": {
+     "k": 196,
+     "n": 196,
+     "rate": 1,
+     "low": 0.9808,
+     "high": 1
+    }
+   },
+   "timing": {
+    "capture": {
+     "chrome": {
+      "n": 392,
+      "medianMs": 1173,
+      "p95Ms": 1410
+     },
+     "firefox": {
+      "n": 392,
+      "medianMs": 1378,
+      "p95Ms": 1562
+     },
+     "webkitgtk": {
+      "n": 392,
+      "medianMs": 4996,
+      "p95Ms": 5443
+     }
+    },
+    "captureAll": {
+     "n": 1176,
+     "medianMs": 1384,
+     "p95Ms": 5284
+    },
+    "diff": {
+     "firefox": {
+      "n": 392,
+      "medianMs": 146,
+      "p95Ms": 392
+     },
+     "webkitgtk": {
+      "n": 392,
+      "medianMs": 145,
+      "p95Ms": 385
+     }
+    },
+    "diffAll": {
+     "n": 784,
+     "medianMs": 146,
+     "p95Ms": 385
+    }
+   },
+   "results": [
+    {
+     "id": "pe-appearance-gradient-gk",
+     "kind": "bug",
+     "category": "appearance",
+     "runs": [
+      {
+       "found": true,
+       "foundAny": true,
+       "pairs": [
+        {
+         "engine": "firefox",
+         "family": "gecko",
+         "report": 1,
+         "info": 0,
+         "relevant": true,
+         "hitReport": true,
+         "hitAny": true,
+         "falseAlarms": 0
+        },
+        {
+         "engine": "webkitgtk",
+         "family": "webkit",
+         "report": 0,
+         "info": 0,
+         "falseAlarms": 0
+        }
+       ],
+       "falseAlarms": 0
+      },
+      {
+       "found": true,
+       "foundAny": true,
+       "pairs": [
+        {
+         "engine": "firefox",
+         "family": "gecko",
+         "report": 1,
+         "info": 0,
+         "relevant": true,
+         "hitReport": true,
+         "hitAny": true,
+         "falseAlarms": 0
+        },
+        {
+         "engine": "webkitgtk",
+         "family": "webkit",
+         "report": 0,
+         "info": 0,
+         "falseAlarms": 0
+        }
+       ],
+       "falseAlarms": 0
+      }
+     ],
+     "stable": true,
+     "engine": "gecko",
+     "expect": [
+      "#target"
+     ],
+     "budget": 3,
+     "split": "held-out",
+     "source": "planted",
+     "origin": "project",
+     "ref": "testdata/planted-engines/templates/pe-appearance-gradient.html"
+    },
+    {
+     "id": "pe-appearance-pixelated-gk",
+     "kind": "bug",
+     "category": "appearance",
+     "runs": [
+      {
+       "foundAny": true,
+       "pairs": [
+        {
+         "engine": "firefox",
+         "family": "gecko",
+         "report": 0,
+         "info": 1,
+         "relevant": true,
+         "hitAny": true,
+         "falseAlarms": 0
+        },
+        {
+         "engine": "webkitgtk",
+         "family": "webkit",
+         "report": 0,
+         "info": 0,
+         "falseAlarms": 0
+        }
+       ],
+       "falseAlarms": 0
+      },
+      {
+       "foundAny": true,
+       "pairs": [
+        {
+         "engine": "firefox",
+         "family": "gecko",
+         "report": 0,
+         "info": 1,
+         "relevant": true,
+         "hitAny": true,
+         "falseAlarms": 0
+        },
+        {
+         "engine": "webkitgtk",
+         "family": "webkit",
+         "report": 0,
+         "info": 0,
+         "falseAlarms": 0
+        }
+       ],
+       "falseAlarms": 0
+      }
+     ],
+     "stable": true,
+     "engine": "gecko",
+     "expect": [
+      "#target"
+     ],
+     "budget": 3,
+     "split": "held-out",
+     "source": "planted",
+     "origin": "project",
+     "ref": "testdata/planted-engines/templates/pe-appearance-pixelated.html"
+    },
+    {
+     "id": "pe-appearance-pixelated-wk",
+     "kind": "bug",
+     "category": "appearance",
+     "runs": [
+      {
+       "foundAny": true,
+       "pairs": [
+        {
+         "engine": "firefox",
+         "family": "gecko",
+         "report": 0,
+         "info": 0,
+         "falseAlarms": 0
+        },
+        {
+         "engine": "webkitgtk",
+         "family": "webkit",
+         "report": 0,
+         "info": 1,
+         "relevant": true,
+         "hitAny": true,
+         "falseAlarms": 0
+        }
+       ],
+       "falseAlarms": 0
+      },
+      {
+       "foundAny": true,
+       "pairs": [
+        {
+         "engine": "firefox",
+         "family": "gecko",
+         "report": 0,
+         "info": 0,
+         "falseAlarms": 0
+        },
+        {
+         "engine": "webkitgtk",
+         "family": "webkit",
+         "report": 0,
+         "info": 1,
+         "relevant": true,
+         "hitAny": true,
+         "falseAlarms": 0
+        }
+       ],
+       "falseAlarms": 0
+      }
+     ],
+     "stable": true,
+     "engine": "webkit",
+     "expect": [
+      "#target"
+     ],
+     "budget": 3,
+     "split": "held-out",
+     "source": "planted",
+     "origin": "project",
+     "ref": "testdata/planted-engines/templates/pe-appearance-pixelated.html"
+    }
+   ]
+  }
+ ]
+}

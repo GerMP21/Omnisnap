@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"path/filepath"
+	"runtime"
 	"time"
 
 	"github.com/GerMP21/Omnisnap/internal/branded"
@@ -29,6 +30,9 @@ type env struct {
 	// none; warm builds one (SPEC-branded.md). nil hooks mean no warming.
 	template func(discovery.Browser) *branded.Template
 	warm     func(context.Context, discovery.Browser, func(string, ...any)) (branded.Template, error)
+	// pointer is why WebKitGTK cannot have a mouse on this machine, "" when it
+	// can; nil means it can.
+	pointer func() string
 	// installBase replaces Mozilla's release host for `omnisnap install`
 	// (tests only; "" is Mozilla's).
 	installBase string
@@ -42,6 +46,9 @@ type launchOptions struct {
 	// branded.NeutralLaunch's settings, never from a warmed template. Gecko
 	// and WebKit start as without it.
 	Neutral bool
+	// BraveOwnScreen (--brave-screen=false) leaves on Brave's protection that
+	// shows pages a made-up screen (branded.ScreenSwitches).
+	BraveOwnScreen bool
 }
 
 // engine is one running browser: one per engine for its group of the job.
@@ -71,9 +78,10 @@ func defaultEnv() env {
 		find: func(ctx context.Context) ([]discovery.Browser, error) {
 			return discovery.Find(ctx, discovery.Options{})
 		},
-		launch: launch,
-		cache:  func() (string, error) { return install.CacheDir(nil) },
-		oom:    process.ApplyOOMScore,
+		launch:  launch,
+		cache:   func() (string, error) { return install.CacheDir(nil) },
+		oom:     process.ApplyOOMScore,
+		pointer: process.PointerWarning,
 		template: func(b discovery.Browser) *branded.Template {
 			cache, err := install.CacheDir(nil)
 			if err != nil {
@@ -143,19 +151,24 @@ func launchBlink(ctx context.Context, b discovery.Browser, lo launchOptions) (en
 // --neutral no template is looked up: a new profile gets the browser's
 // neutral settings (branded.NeutralLaunch; none for most browsers).
 func startBlink(ctx context.Context, b discovery.Browser, lo launchOptions) (*process.Blink, *branded.Template, error) {
+	var screen []string
+	if !lo.BraveOwnScreen {
+		screen = branded.ScreenSwitches(runtime.GOOS, b.ID)
+	}
 	if lo.Neutral {
 		switches, prefs := branded.NeutralLaunch(b.ID)
+		switches = append(switches, screen...)
 		p, err := process.StartBlinkWith(ctx, b.Executable, "", process.BlinkOptions{Switches: switches, Prefs: prefs})
 		return p, nil, err
 	}
 	cache, err := install.CacheDir(nil)
 	if err == nil {
 		if t, ferr := branded.Find(filepath.Dir(cache), b.ID, b.Version, time.Now()); ferr == nil && t != nil {
-			p, err := process.StartBlinkTemplate(ctx, b.Executable, "", t.Dir)
+			p, err := process.StartBlinkTemplate(ctx, b.Executable, "", t.Dir, screen...)
 			return p, t, err
 		}
 	}
-	p, err := process.StartBlink(ctx, b.Executable, "")
+	p, err := process.StartBlinkWith(ctx, b.Executable, "", process.BlinkOptions{Switches: screen})
 	return p, nil, err
 }
 

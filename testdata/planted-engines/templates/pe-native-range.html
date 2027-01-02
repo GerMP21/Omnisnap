@@ -1,0 +1,28 @@
+<!--
+id: pe-native-range
+kind: expected-difference
+category: forms
+models: Range inputs, progress bars and meters are native widgets with engine-specific sizes.
+-->
+<style>
+label { display: block; margin: 12px 0 4px; }
+</style>
+<h1>Upload</h1>
+<form>
+<label for="v">Volume</label>
+<input id="v" type="range" value="30">
+<label for="p">Progress</label>
+<progress id="p" max="100" value="60">
+</progress>
+<label for="q">Quota</label>
+<meter id="q" min="0" max="10" value="7">
+</meter>
+</form>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

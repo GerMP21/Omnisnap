@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 
+	"github.com/GerMP21/Omnisnap/internal/bench"
 	"github.com/GerMP21/Omnisnap/internal/capture"
 	"github.com/GerMP21/Omnisnap/internal/discovery"
 	"github.com/GerMP21/Omnisnap/internal/drivers"
@@ -74,13 +74,14 @@ func mutate(ctx context.Context, args []string) error {
 			if *only != "" && !strings.Contains(base.Slug, *only) {
 				continue
 			}
-			for _, e := range running {
+			for _, slot := range running {
+				e := slot.e
 				if have := existingMutants(dir, base.Slug, e.id); have >= *perEngine {
 					fmt.Printf("  %s/%s: %d mutant(s) already there, skipped\n", base.Slug, e.id, have)
 					skipped++
 					continue
 				}
-				st, err := mutateOne(ctx, dir, base, e, *perEngine, *requireEffective)
+				st, err := mutateOne(ctx, dir, base, slot, *perEngine, *requireEffective)
 				total.pages += st.pages
 				total.mutants += st.mutants
 				total.effective += st.effective
@@ -116,9 +117,12 @@ type mutStats struct {
 	pages, mutants, effective, labeled int
 }
 
-// mutateOne injects and labels one page's mutants in one engine.
-func mutateOne(ctx context.Context, dir string, base pageMeta, e labEngine, perEngine int, requireEffective bool) (mutStats, error) {
+// mutateOne injects and labels one page's mutants in one engine. A browser that
+// refuses the session is relaunched, and one that cannot close it is marked
+// dead, so a page that hangs the browser costs that page only.
+func mutateOne(ctx context.Context, dir string, base pageMeta, slot *engineSlot, perEngine int, requireEffective bool) (mutStats, error) {
 	var st mutStats
+	e := slot.e
 	clean, clean2, ok, err := cleanPair(dir, e.id)
 	if err != nil {
 		return st, err
@@ -130,12 +134,17 @@ func mutateOne(ctx context.Context, dir string, base pageMeta, e labEngine, perE
 		return st, fmt.Errorf("the two runs disagree (%d vs %d nodes)", clean.Meta.Nodes, clean2.Meta.Nodes)
 	}
 	mask := layoutdiff.DynamicMask(layoutdiff.Prep(clean, ""), layoutdiff.Prep(clean2, ""))
-	sess, err := e.new(ctx)
+	sess, err := slot.session(ctx)
 	if err != nil {
 		return st, err
 	}
+	e = slot.e
 	results, err := groundtruth.CaptureMutants(ctx, sess, groundtruth.MutateOptions{
-		Out: dir, BaseSlug: base.Slug, URL: base.URL, Engine: e.id,
+		Out: dir, BaseSlug: base.Slug, Engine: e.id,
+		Load: func(ctx context.Context, s drivers.Session) error {
+			_, err := capture.Load(ctx, s, capture.Options{Slug: base.Slug, URL: base.URL, Engine: e.id, Version: e.version})
+			return err
+		},
 		PerEngine: perEngine, RequireEffective: requireEffective,
 		// Same evidence as a clean capture: screenshot and probes are
 		// taken while the bug is applied, so the mutant's causes
@@ -147,11 +156,17 @@ func mutateOne(ctx context.Context, dir string, base pageMeta, e labEngine, perE
 		},
 		Logf: func(f string, a ...any) { fmt.Printf("  "+f+"\n", a...) },
 	})
-	_ = sess.Close(context.WithoutCancel(ctx))
+	if cerr := sess.Close(context.WithoutCancel(ctx)); cerr != nil {
+		fmt.Printf("  %s/%s: the session did not close, the browser is relaunched for the next page: %v\n", base.Slug, e.id, cerr)
+		slot.dead = true
+	}
 	if err != nil {
 		return st, err
 	}
 	st.pages++
+	// The page's clean captures are read once for all its mutants; a page
+	// without them still gets labels (mutantFindings notes it).
+	scorer, _ := bench.NewMutantScorer(dir, base.Slug)
 	for _, r := range results {
 		st.mutants++
 		if r.Err != nil {
@@ -169,7 +184,7 @@ func mutateOne(ctx context.Context, dir string, base pageMeta, e labEngine, perE
 		if len(label.Positives) > 0 {
 			st.labeled++
 		}
-		causes, note := mutantFindings(dir, base, e.id, r, clean, clean2, label)
+		causes, note := mutantFindings(scorer, dir, base, e.id, r, label)
 		if note != "" {
 			fmt.Printf("  %s: %s\n", r.Mutant.Slug, note)
 		}
@@ -275,7 +290,7 @@ func cleanPair(dir, engine string) (a, b *schema.Capture, ok bool, err error) {
 }
 
 // mutantEngines launches one browser per wanted family, in discovery order.
-func mutantEngines(ctx context.Context, wanted string) ([]labEngine, error) {
+func mutantEngines(ctx context.Context, wanted string) ([]*engineSlot, error) {
 	found, err := discovery.Find(ctx, discovery.Options{})
 	if err != nil {
 		return nil, err
@@ -286,7 +301,7 @@ func mutantEngines(ctx context.Context, wanted string) ([]labEngine, error) {
 			want[e] = true
 		}
 	}
-	var out []labEngine
+	var out []*engineSlot
 	seen := map[schema.Family]bool{}
 	for _, b := range found {
 		if seen[b.Family] {
@@ -301,87 +316,33 @@ func mutantEngines(ctx context.Context, wanted string) ([]labEngine, error) {
 			continue
 		}
 		seen[b.Family] = true
-		out = append(out, e)
+		out = append(out, &engineSlot{b: b, e: e})
 	}
 	return out, nil
 }
 
-func closeEngines(es []labEngine) {
+func closeEngines(es []*engineSlot) {
 	for i := len(es) - 1; i >= 0; i-- {
-		es[i].close()
+		if es[i].e.close != nil {
+			es[i].e.close()
+		}
 	}
 }
 
 // mutantFindings diffs a mutant against a baseline engine's clean run, writes
-// the mutant's findings.json and returns the positive cause ids. A note
-// explains why it was skipped (a mutant without a baseline still gets labels).
-func mutantFindings(pageDir string, base pageMeta, engine string, r groundtruth.MutantResult, clean, clean2 *schema.Capture, label groundtruth.MutantLabel) ([]string, string) {
-	caps, err := pageCaptures(pageDir)
-	if err != nil {
+// the mutant's findings.json and returns the positive cause ids, scored by
+// bench.MutantScorer as `bench score` scores them. A note explains why it was
+// skipped (a mutant without a baseline still gets labels).
+func mutantFindings(scorer *bench.MutantScorer, pageDir string, base pageMeta, engine string, r groundtruth.MutantResult, label groundtruth.MutantLabel) ([]string, string) {
+	if scorer == nil {
 		return nil, "findings skipped: no captures"
 	}
-	baselineID := pickBaselineExcept(caps, engine)
-	if baselineID == "" {
-		return nil, "findings skipped: no baseline engine"
-	}
-	bA, bA2 := caps[baselineID][0], caps[baselineID][1]
-	if bA == nil {
-		return nil, "findings skipped: baseline has no run a"
-	}
-	mutantDir := filepath.Join(pageDir, r.Mutant.Slug)
-	pair, err := compare(pageDir, mutantDir, base.Slug, baselineID, engine, bA, bA2, r.Capture, nil, caps)
+	v, err := scorer.Score(engine, filepath.Join(pageDir, r.Mutant.Slug), r.Capture, label)
 	if err != nil {
+		return nil, "findings skipped: " + err.Error()
+	}
+	if _, err := pipeline.WriteFindings(pageDir, r.Mutant.Slug, base.URL, []pipeline.FindingsPair{v.Pair}); err != nil {
 		return nil, "findings: " + err.Error()
 	}
-	if _, err := pipeline.WriteFindings(pageDir, r.Mutant.Slug, base.URL, []pipeline.FindingsPair{pair}); err != nil {
-		return nil, "findings: " + err.Error()
-	}
-	// A cause the clean cross-engine diff already had existed before the
-	// injection: never positive. Its refs carry the clean capture's node ids,
-	// so the exclusion compares elements, not selectors.
-	var cleanRefs []groundtruth.CauseRef
-	if cp, err := compare(pageDir, pageDir, base.Slug, baselineID, engine, bA, bA2, clean, clean2, caps); err == nil {
-		cleanRefs = causeRefs(cp.Causes)
-	}
-	pos := groundtruth.PositiveCauses(groundtruth.CauseJoin{
-		Causes: causeRefs(pair.Causes), Label: label, Mutant: r.Capture, Clean: clean,
-		Baseline: bA, CleanCauses: cleanRefs,
-	})
-	ids := make([]string, 0, len(pos))
-	for id := range pos {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	return ids, ""
-}
-
-// causeRefs turns a diff's causes into the refs the label joins on.
-func causeRefs(causes []pipeline.FindingsCause) []groundtruth.CauseRef {
-	refs := make([]groundtruth.CauseRef, 0, len(causes))
-	for _, c := range causes {
-		ref := groundtruth.CauseRef{Cause: c.Cause, Side: c.Side}
-		if c.Node != nil {
-			ref.Node, ref.HasNode = *c.Node, true
-		}
-		refs = append(refs, ref)
-	}
-	return refs
-}
-
-// pickBaselineExcept prefers a Blink engine other than the mutated one.
-func pickBaselineExcept(caps map[string][2]*schema.Capture, engine string) string {
-	for _, id := range []string{"chrome", "chromium", "brave", "edge"} {
-		if id == engine {
-			continue
-		}
-		if c, ok := caps[id]; ok && c[0] != nil {
-			return id
-		}
-	}
-	for _, id := range sortedEngines(caps) {
-		if id != engine && caps[id][0] != nil {
-			return id
-		}
-	}
-	return ""
+	return v.Positives, ""
 }

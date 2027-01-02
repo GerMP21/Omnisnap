@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 // hostRelease builds "Firefox 999.0.dmg" the way Mozilla ships it: a disk
@@ -31,8 +32,17 @@ func hostRelease(t *testing.T) hostFixture {
 		t.Fatal(err)
 	}
 	dmg := filepath.Join(t.TempDir(), "Firefox 999.0.dmg")
-	if out, err := exec.Command(hdiutil, "create", "-volname", "Firefox", "-srcfolder", src, "-format", "UDZO", "-ov", dmg).CombinedOutput(); err != nil {
-		t.Fatalf("hdiutil create: %v: %s", err, out)
+	// hdiutil sometimes fails on a busy runner (backlog B46): building the
+	// fixture is not what these tests check, so it gets three tries.
+	for try := 1; ; try++ {
+		out, err := exec.Command(hdiutil, "create", "-volname", "Firefox", "-srcfolder", src, "-format", "UDZO", "-ov", dmg).CombinedOutput()
+		if err == nil {
+			break
+		}
+		if try == 3 {
+			t.Fatalf("hdiutil create: %v: %s", err, out)
+		}
+		time.Sleep(2 * time.Second)
 	}
 	archive, err := os.ReadFile(dmg)
 	if err != nil {

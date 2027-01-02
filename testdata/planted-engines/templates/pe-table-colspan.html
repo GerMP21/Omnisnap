@@ -1,0 +1,52 @@
+<!--
+id: pe-table-colspan
+category: table
+source: https://www.w3.org/TR/CSS21/tables.html#auto-table-layout
+models: How a spanning cell's width is shared among the columns it spans is left to engines (CSS 2.1, automatic table layout), so the columns under it move.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+table { width: 100%; border-collapse: collapse; }
+th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+/* planted */
+html.planted #target { width: 30%; }
+/* /planted */
+</style>
+<h1>Quarterly</h1>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<table>
+<thead>
+<tr>
+<th colspan="2" id="target" style="width: 60%">Revenue</th>
+<th>Notes</th>
+</tr>
+<tr>
+<th>Q1</th>
+<th>Q2</th>
+<th>
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>120</td>
+<td>140</td>
+<td>Growth from the new plan</td>
+</tr>
+<tr>
+<td>80</td>
+<td>95</td>
+<td>Stable</td>
+</tr>
+</tbody>
+</table>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

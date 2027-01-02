@@ -1,0 +1,26 @@
+<!--
+id: pe-appearance-pixelated
+category: appearance
+source: https://developer.mozilla.org/en-US/docs/Web/CSS/image-rendering
+models: image-rendering values are supported and drawn differently across engines (pixelated, crisp-edges), so a scaled-up icon is sharp in one and smoothed in another.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.sprite { display: block; width: 160px; height: 160px; image-rendering: pixelated; }
+/* planted */
+html.planted #target { image-rendering: auto; }
+/* /planted */
+</style>
+<h1>Sprites</h1>
+<img class="sprite" id="target" alt="checker" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAGElEQVR42mMwTjvz9agEhGSAs4AkA04ZAJ8iGbkNxHJEAAAAAElFTkSuQmCC">
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

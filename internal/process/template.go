@@ -12,8 +12,9 @@ import (
 
 // StartBlinkTemplate launches a Blink browser from a copy of a warmed template
 // profile (SPEC-branded.md, Task 65): every capture gets its own copy, so the
-// template never accumulates cookies, cache or engagement scores.
-func StartBlinkTemplate(ctx context.Context, exe, root, template string) (*Blink, error) {
+// template never accumulates cookies, cache or engagement scores. switches go
+// after the fixed ones, as BlinkOptions.Switches do.
+func StartBlinkTemplate(ctx context.Context, exe, root, template string, switches ...string) (*Blink, error) {
 	if _, err := os.Stat(template); err != nil {
 		return nil, fmt.Errorf("process: template %s: %w", template, err)
 	}
@@ -23,7 +24,7 @@ func StartBlinkTemplate(ctx context.Context, exe, root, template string) (*Blink
 		if err := CopyProfile(template, d.profile()); err != nil {
 			_ = os.WriteFile(filepath.Join(d.dir, "template.error"), []byte(err.Error()), 0o600)
 		}
-		return blinkArgs(d.profile())
+		return append(blinkArgs(d.profile()), switches...)
 	})
 	if err != nil {
 		return nil, err

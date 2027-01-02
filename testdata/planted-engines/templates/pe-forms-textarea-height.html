@@ -1,0 +1,31 @@
+<!--
+id: pe-forms-textarea-height
+category: forms
+source: https://developer.mozilla.org/en-US/docs/Web/HTML/Element/textarea
+models: A textarea's default height comes from rows and the engine's line height and padding, which differ across engines.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+label { display: block; margin: 12px 0 4px; }
+input, textarea { appearance: none; font: inherit; padding: 6px 8px; border: 1px solid #999; border-radius: 4px; }
+textarea { width: 100%; height: 120px; }
+/* planted */
+html.planted #target { height: auto; }
+/* /planted */
+</style>
+<h1>Feedback</h1>
+<form>
+<label for="target">Message</label>
+<textarea id="target" rows="3">
+</textarea>
+</form>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

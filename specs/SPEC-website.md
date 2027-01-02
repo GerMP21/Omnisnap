@@ -4,7 +4,7 @@ Module id: `website` · Code: `tools/site/`, `site/`, `src/worker.js`, `wrangler
 
 ## Objective
 
-`omnisnap.org` tells a visitor what Omnisnap is, how to install it, and what a report looks like, and it keeps serving the JSON Schemas at their `$id`s. Everything on it describes a version people can install: it is built from a release tag and deployed with that release. Planned in `openspec/changes/archive/2026-11-25-add-omnisnap-website/` and redesigned in `openspec/changes/redesign-website/` (main spec: `openspec/specs/website/spec.md`).
+`omnisnap.org` tells a visitor what Omnisnap is, how to install it, and what a report looks like, and it keeps serving the JSON Schemas at their `$id`s. Everything on it describes a version people can install: it is built from a release tag and deployed with that release. Planned in `openspec/changes/archive/2026-11-25-add-omnisnap-website/` and redesigned in `openspec/changes/archive/2026-12-22-redesign-website/` (main spec: `openspec/specs/website/spec.md`).
 
 ## Behaviour
 
@@ -12,7 +12,8 @@ Module id: `website` · Code: `tools/site/`, `site/`, `src/worker.js`, `wrangler
 
 | Path | Content | Source |
 |---|---|---|
-| `/` | What Omnisnap does. The first screen shows a picture of one element measured in two engines (a real finding from a release run), with its selector and how it differs. Then: the engines, the features, how it works, a screenshot of the report viewer linking to `/demo/`, install commands (release binary, npm, PyPI), the Action snippet, and links to `/demo/`, `/docs/`, `/schema/` and GitHub | `site/index.html`, with the release's version substituted |
+| `/` | What Omnisnap does. The first screen shows a picture of one element measured in two engines (a real finding from a release run), with its selector and how it differs. Then: the engines, the features, how it works, a screenshot of the report viewer linking to `/demo/`, how Omnisnap is measured with one headline figure per benchmark set, install commands (release binary, npm, PyPI), the Action snippet, and links to `/demo/`, `/docs/`, `/schema/` and GitHub | `site/index.html`, with the release's version substituted |
+| `/benchmarks/` | A summary table, then each benchmark set: how it is made, how its answers are known, what it does not measure, and everything its report holds | `site/benchmarks.html`, with every figure read from `bench/results/*/report.json` at the release tag |
 | `/docs/` | The three guides as cards, each with one line on what it covers | generated |
 | `/docs/quickstart/` | The quick start | `docs/quickstart.md` |
 | `/docs/github-action/` | The GitHub Action setup guide | `docs/github-action-setup.md` |
@@ -26,13 +27,25 @@ Module id: `website` · Code: `tools/site/`, `site/`, `src/worker.js`, `wrangler
 | `/schema/<name>/<major>.json` | Each schema at the path its `$id` names, with `Access-Control-Allow-Origin: *` and `X-Content-Type-Options: nosniff` | `schema/*.schema.json` |
 | anything else | 404, with links to `/`, `/docs/` and `/demo/` | generated |
 
-Every generated page shares one header (the logo, the nav to Demo, Docs, Schemas and GitHub, and the theme switch) and one footer, which names the deployed release.
+Every generated page shares one header (the logo, the nav to Demo, Docs, Benchmarks, Schemas and GitHub, and the theme switch) and one footer, which names the deployed release.
 
 `www.omnisnap.org` redirects (301) to the same path on `omnisnap.org`.
 
 ### Versions
 
 Every Omnisnap version string on `/` and in the docs names the release the site was deployed with: `v<x>` for the binary and the Action, `<x>` without the `v` for npm, and the PEP 440 form for PyPI (`0.1.0rc7`). The landing page substitutes them at build time; the docs carry them because the release process bumps them before the tag.
+
+The one exception is the release a benchmark result was measured with ("Benchmarks"). It is always a release, and it is named as an earlier one when it is not the deployed one.
+
+### Benchmarks
+
+- Every measured figure on `/benchmarks/` and in the landing page's summary is read, when the site is built, from a report committed under `bench/results/` at the deployed tag. None is typed by hand, and nothing is computed from the reports beyond choosing one and formatting it.
+- For each set, the newest report measured with a release tag is shown. A report measured with a development build is skipped.
+- These stop the build, naming the file: a report that cannot be read or has an unknown format or field, one measured or captured from a modified tree, and one from a later release than the deployed one.
+- Everything in a shown report is on the page, weak rows included. Each proportion has its count and its 95% interval, and each chart has the table it is drawn from.
+- A result scored from kept captures names the builds that captured them by commit, never as a release.
+- A set or metric without a result reads "not measured", with the reason. It is never 0 and never left out.
+- The charts are inline SVG drawn by the build. The page shows no screenshot or crop of a third-party page; it links the list of real sites.
 
 ### Themes and script
 
@@ -72,9 +85,10 @@ gh workflow run deploy.yml [-f tag=<tag>]                   # manual redeploy
 
 ## Project structure
 
-- `site/`: the hand-written landing page (`index.html`), the stylesheet (`site.css`), the script (`site.js`), the tab icons, the fonts with their licence (`fonts/`) and the report screenshot (`img/report.webp`);
+- `site/`: the hand-written landing page (`index.html`), the text of the benchmarks page (`benchmarks.html`), the stylesheet (`site.css`), the script (`site.js`), the tab icons, the fonts with their licence (`fonts/`) and the report screenshot (`img/report.webp`);
 - `tools/site/build.py`: writes `_site/`;
-- `tools/site/test_build.py` and `tools/site/testdata/`: its tests and fixtures;
+- `tools/site/bench.py`: reads the benchmark reports and renders the measured results;
+- `tools/site/test_build.py`, `tools/site/test_bench.py` and `tools/site/testdata/`: its tests and fixtures;
 - `src/worker.js` and `wrangler.json`: the Worker;
 - `.github/workflows/deploy.yml`, called by `release.yml`.
 
@@ -100,7 +114,9 @@ gh workflow run deploy.yml [-f tag=<tag>]                   # manual redeploy
   - each guide linking the other two and marking itself;
   - each schema card holding its `description`'s first sentence;
   - demo trimming, including a path that escapes the bundle;
-  - the "compared nothing" check.
+  - the "compared nothing" check;
+  - the benchmarks page, on fixture reports: the report chosen, each case that stops the build, every figure and breakdown row, "not measured", the charts' geometry, and the landing page's figures;
+  - every report committed under `bench/results/` rendering without an error.
 - **Routing:** `wrangler dev` on a built site, checked with `curl` before the first deploy.
 - **Before a redesign ships:** headless Chrome screenshots of `/`, one guide, `/schema/` and the 404 page at 1280 and 390 px in both themes, with no sideways scroll at 390 px; the same pages with JavaScript off; the copy, tab and theme behaviour in Chrome, Firefox and WebKitGTK; and axe-core (through `npx`, local only) with no WCAG 2.2 AA violations.
 - **Live:** after each release, the deploy job is green and the pages in the table above answer as specified.

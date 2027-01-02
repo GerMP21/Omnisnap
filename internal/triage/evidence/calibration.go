@@ -81,11 +81,11 @@ func Calibrate(A *layoutdiff.Tree, M *layoutdiff.Match) *Calibration {
 		r := layoutdiff.Median(ratios)
 		model.Advance = &Advance{Ratio: r, Mad: madOf(ratios, r), N: len(ratios)}
 	}
-	for k, xs := range pitchSamples {
+	for k, xs := range pitchSamples { // order-free: fills a map
 		m := layoutdiff.Median(xs)
 		model.Pitch[k] = Pitch{DPitch: m, Mad: madOf(xs, m), N: len(xs)}
 	}
-	for k, s := range controlSamples {
+	for k, s := range controlSamples { // order-free: fills a map
 		model.Controls[k] = Control{DW: layoutdiff.Median(s[0]), DH: layoutdiff.Median(s[1]), N: len(s[0])}
 	}
 	if model.Advance == nil && len(model.Pitch) == 0 && len(model.Controls) == 0 {
@@ -164,13 +164,18 @@ func ExplainsModel(c layoutdiff.Cause, model *Calibration) Explained {
 	return Explained{Explained: len(out) > 0, By: out}
 }
 
-// dominantLineHeightKey is the typography most of the element's text uses.
+// dominantLineHeightKey is the typography most of the element's text uses;
+// on a tie, the one met first in document order (make-findings-deterministic).
 func dominantLineHeightKey(n *layoutdiff.Node) string {
 	counts := map[string]int{}
+	var order []string // first appearance in the walk
 	var visit func(x *layoutdiff.Node)
 	visit = func(x *layoutdiff.Node) {
 		if x.N.Text != nil {
 			key := fmtLineHeight(x.N.LH) + "|" + fmtFloat(x.N.FS) + "|" + x.N.FF
+			if counts[key] == 0 {
+				order = append(order, key)
+			}
 			counts[key]++
 		}
 		for _, k := range x.Kids {
@@ -179,8 +184,8 @@ func dominantLineHeightKey(n *layoutdiff.Node) string {
 	}
 	visit(n)
 	best, bestN := "", 0
-	for k, c := range counts {
-		if c > bestN {
+	for _, k := range order {
+		if c := counts[k]; c > bestN {
 			best, bestN = k, c
 		}
 	}

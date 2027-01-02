@@ -1,0 +1,310 @@
+{
+ "schema": "bench-report/1",
+ "date": "2026-01-03T10:00:00Z",
+ "omnisnap": {
+  "version": "v0.1.0-rc.6-4-gccccccc",
+  "commit": "cccccccccccccccccccccccccccccccccccccccc",
+  "dirty": false
+ },
+ "command": "omnisnap-lab bench score --set bench/sets/planted",
+ "machine": {
+  "os": "linux",
+  "arch": "amd64",
+  "cpu": "Example CPU",
+  "cpus": 8,
+  "memoryMB": 16000,
+  "ci": false
+ },
+ "engines": [
+  {
+   "id": "chrome",
+   "family": "blink",
+   "version": "158.0.8127.36"
+  },
+  {
+   "id": "firefox",
+   "family": "gecko",
+   "version": "161.0.1"
+  },
+  {
+   "id": "webkitgtk",
+   "family": "webkit",
+   "version": "2.54.4"
+  }
+ ],
+ "runs": 2,
+ "sets": [
+  {
+   "name": "planted",
+   "version": "1",
+   "source": "planted",
+   "manifestSha256": "51dfb5c137007eb88a17d6e83fafcd369b079a71f8ecaf85961fb1e29cafdad0",
+   "cases": 31,
+   "missing": [],
+   "metrics": {
+    "recall": {
+     "report": {
+      "k": 7,
+      "n": 24,
+      "rate": 0.2917,
+      "low": 0.1491,
+      "high": 0.4917
+     },
+     "reportOrInfo": {
+      "k": 24,
+      "n": 24,
+      "rate": 1,
+      "low": 0.862,
+      "high": 1
+     },
+     "byPair": {
+      "firefox": {
+       "report": {
+        "k": 24,
+        "n": 24,
+        "rate": 1,
+        "low": 0.862,
+        "high": 1
+       },
+       "reportOrInfo": {
+        "k": 24,
+        "n": 24,
+        "rate": 1,
+        "low": 0.862,
+        "high": 1
+       }
+      }
+     },
+     "byCategory": {
+      "flex": {
+       "report": {
+        "k": 1,
+        "n": 1,
+        "rate": 1,
+        "low": 0.2065,
+        "high": 1
+       },
+       "reportOrInfo": {
+        "k": 1,
+        "n": 1,
+        "rate": 1,
+        "low": 0.2065,
+        "high": 1
+       }
+      },
+      "sizing": {
+       "report": {
+        "k": 2,
+        "n": 2,
+        "rate": 1,
+        "low": 0.3424,
+        "high": 1
+       },
+       "reportOrInfo": {
+        "k": 2,
+        "n": 2,
+        "rate": 1,
+        "low": 0.3424,
+        "high": 1
+       }
+      }
+     },
+     "bySource": {
+      "planted": {
+       "report": {
+        "k": 24,
+        "n": 24,
+        "rate": 1,
+        "low": 0.862,
+        "high": 1
+       },
+       "reportOrInfo": {
+        "k": 24,
+        "n": 24,
+        "rate": 1,
+        "low": 0.862,
+        "high": 1
+       }
+      }
+     },
+     "byEngine": {
+      "gecko": {
+       "report": {
+        "k": 24,
+        "n": 24,
+        "rate": 1,
+        "low": 0.862,
+        "high": 1
+       },
+       "reportOrInfo": {
+        "k": 24,
+        "n": 24,
+        "rate": 1,
+        "low": 0.862,
+        "high": 1
+       }
+      }
+     }
+    },
+    "falseAlarms": {
+     "count": 1,
+     "cases": 31,
+     "perPage": 0.0323,
+     "byPair": {
+      "firefox": {
+       "count": 0,
+       "cases": 31,
+       "perPage": 0
+      },
+      "webkitgtk": {
+       "count": 1,
+       "cases": 31,
+       "perPage": 0.0323
+      }
+     }
+    },
+    "budgetBreaks": 0,
+    "intent": {
+     "k": 6,
+     "n": 6,
+     "rate": 1,
+     "low": 0.6097,
+     "high": 1
+    }
+   },
+   "worst": {
+    "recallRun": 1,
+    "recall": {
+     "k": 24,
+     "n": 24,
+     "rate": 1,
+     "low": 0.862,
+     "high": 1
+    },
+    "falseAlarmsRun": 1,
+    "falseAlarms": {
+     "count": 1,
+     "cases": 31,
+     "perPage": 0.0323
+    }
+   },
+   "stability": {
+    "measured": true,
+    "stable": {
+     "k": 31,
+     "n": 31,
+     "rate": 1,
+     "low": 0.8897,
+     "high": 1
+    }
+   },
+   "timing": {
+    "capture": {
+     "chrome": {
+      "n": 62,
+      "medianMs": 1224,
+      "p95Ms": 1548
+     },
+     "firefox": {
+      "n": 62,
+      "medianMs": 1414,
+      "p95Ms": 1882
+     },
+     "webkitgtk": {
+      "n": 62,
+      "medianMs": 5184,
+      "p95Ms": 5813
+     }
+    },
+    "captureAll": {
+     "n": 186,
+     "medianMs": 1449,
+     "p95Ms": 5528
+    },
+    "diff": {
+     "firefox": {
+      "n": 62,
+      "medianMs": 240,
+      "p95Ms": 411
+     },
+     "webkitgtk": {
+      "n": 62,
+      "medianMs": 243,
+      "p95Ms": 510
+     }
+    },
+    "diffAll": {
+     "n": 124,
+     "medianMs": 242,
+     "p95Ms": 419
+    }
+   },
+   "results": [
+    {
+     "id": "01-card-width",
+     "kind": "bug",
+     "category": "sizing",
+     "runs": [
+      {
+       "found": true,
+       "foundAny": true,
+       "pairs": [
+        {
+         "engine": "firefox",
+         "family": "gecko",
+         "report": 2,
+         "info": 0,
+         "relevant": true,
+         "hitReport": true,
+         "hitAny": true,
+         "falseAlarms": 0
+        },
+        {
+         "engine": "webkitgtk",
+         "family": "webkit",
+         "report": 0,
+         "info": 0,
+         "falseAlarms": 0
+        }
+       ],
+       "falseAlarms": 0
+      },
+      {
+       "found": true,
+       "foundAny": true,
+       "pairs": [
+        {
+         "engine": "firefox",
+         "family": "gecko",
+         "report": 2,
+         "info": 0,
+         "relevant": true,
+         "hitReport": true,
+         "hitAny": true,
+         "falseAlarms": 0
+        },
+        {
+         "engine": "webkitgtk",
+         "family": "webkit",
+         "report": 0,
+         "info": 0,
+         "falseAlarms": 0
+        }
+       ],
+       "falseAlarms": 0
+      }
+     ],
+     "stable": true,
+     "engine": "gecko",
+     "expect": [
+      "#target"
+     ],
+     "budget": 3,
+     "source": "planted",
+     "origin": "project",
+     "ref": "testdata/planted/expectations.json"
+    }
+   ]
+  }
+ ]
+}

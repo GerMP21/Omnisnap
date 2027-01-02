@@ -1,6 +1,7 @@
 package groundtruth
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"testing"
@@ -118,5 +119,15 @@ func TestRotateOps(t *testing.T) {
 	}
 	if ops[0] != "a" {
 		t.Error("rotateOps reordered its input")
+	}
+}
+
+// A caller that gives no loading step gets an error, not a second way to load.
+func TestMutantsNeedALoadingStep(t *testing.T) {
+	if _, err := CaptureBaseline(context.Background(), nil, BaselineOptions{}); err == nil || !strings.Contains(err.Error(), "no loading step") {
+		t.Errorf("CaptureBaseline = %v", err)
+	}
+	if _, err := CaptureMutants(context.Background(), nil, MutateOptions{Out: t.TempDir()}); err == nil || !strings.Contains(err.Error(), "no loading step") {
+		t.Errorf("CaptureMutants = %v", err)
 	}
 }

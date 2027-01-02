@@ -1,0 +1,655 @@
+{
+ "schema": "bench-report/1",
+ "date": "2026-01-05T10:00:00Z",
+ "omnisnap": {
+  "version": "v0.1.0-rc.7",
+  "commit": "cccccccccccccccccccccccccccccccccccccccc",
+  "dirty": false
+ },
+ "capture": [
+  {
+   "version": "",
+   "commit": "",
+   "dirty": false,
+   "caseRuns": 12
+  },
+  {
+   "version": "v0.1.0-rc.6-2-gddddddd",
+   "commit": "dddddddddddddddddddddddddddddddddddddddd",
+   "dirty": false,
+   "stamped": true,
+   "caseRuns": 34
+  }
+ ],
+ "command": "omnisnap-lab bench score --set bench/sets/mutation",
+ "machine": {
+  "os": "linux",
+  "arch": "amd64",
+  "cpu": "Example CPU",
+  "cpus": 8,
+  "memoryMB": 16000,
+  "ci": false
+ },
+ "engines": [
+  {
+   "id": "chrome",
+   "family": "blink",
+   "version": "158.0.8127.36"
+  },
+  {
+   "id": "firefox",
+   "family": "gecko",
+   "version": "161.0.1"
+  },
+  {
+   "id": "webkitgtk",
+   "family": "webkit",
+   "version": "2.54.4"
+  }
+ ],
+ "runs": 2,
+ "workers": 4,
+ "sets": [
+  {
+   "name": "mutation",
+   "version": "1",
+   "source": "mutation",
+   "manifestSha256": "67fea7ce8401bc72e89fcff0c330a609d150c514f523a1fb1743bdf8f5d3fa11",
+   "cases": 4399,
+   "missing": [
+    "t-accenture.com~webkitgtk~1",
+    "t-accenture.com~webkitgtk~10",
+    "t-accenture.com~webkitgtk~11",
+    "t-accenture.com~webkitgtk~3",
+    "t-accenture.com~webkitgtk~4",
+    "t-accenture.com~webkitgtk~5",
+    "t-accenture.com~webkitgtk~6",
+    "t-accenture.com~webkitgtk~7",
+    "t-accenture.com~webkitgtk~8",
+    "t-accenture.com~webkitgtk~9",
+    "t-adswizz.com~firefox~0",
+    "t-adswizz.com~firefox~1"
+   ],
+   "metrics": {
+    "recall": {
+     "report": {
+      "k": 2602,
+      "n": 3849,
+      "rate": 0.676,
+      "low": 0.6611,
+      "high": 0.6906
+     },
+     "reportOrInfo": {
+      "k": 3185,
+      "n": 3849,
+      "rate": 0.8275,
+      "low": 0.8152,
+      "high": 0.8391
+     },
+     "byPair": {
+      "firefox": {
+       "report": {
+        "k": 1309,
+        "n": 1913,
+        "rate": 0.6843,
+        "low": 0.6631,
+        "high": 0.7047
+       },
+       "reportOrInfo": {
+        "k": 1604,
+        "n": 1913,
+        "rate": 0.8385,
+        "low": 0.8213,
+        "high": 0.8543
+       }
+      },
+      "webkitgtk": {
+       "report": {
+        "k": 1293,
+        "n": 1936,
+        "rate": 0.6679,
+        "low": 0.6466,
+        "high": 0.6885
+       },
+       "reportOrInfo": {
+        "k": 1581,
+        "n": 1936,
+        "rate": 0.8166,
+        "low": 0.7988,
+        "high": 0.8332
+       }
+      }
+     },
+     "byCategory": {
+      "border": {
+       "report": {
+        "k": 89,
+        "n": 227,
+        "rate": 0.3921,
+        "low": 0.3309,
+        "high": 0.4569
+       },
+       "reportOrInfo": {
+        "k": 177,
+        "n": 227,
+        "rate": 0.7797,
+        "low": 0.7214,
+        "high": 0.8287
+       }
+      },
+      "hide": {
+       "report": {
+        "k": 216,
+        "n": 229,
+        "rate": 0.9432,
+        "low": 0.9053,
+        "high": 0.9665
+       },
+       "reportOrInfo": {
+        "k": 217,
+        "n": 229,
+        "rate": 0.9476,
+        "low": 0.9107,
+        "high": 0.9698
+       }
+      }
+     },
+     "bySource": {
+      "mutation": {
+       "report": {
+        "k": 2602,
+        "n": 3849,
+        "rate": 0.676,
+        "low": 0.6611,
+        "high": 0.6906
+       },
+       "reportOrInfo": {
+        "k": 3185,
+        "n": 3849,
+        "rate": 0.8275,
+        "low": 0.8152,
+        "high": 0.8391
+       }
+      }
+     },
+     "byEngine": {
+      "gecko": {
+       "report": {
+        "k": 1309,
+        "n": 1913,
+        "rate": 0.6843,
+        "low": 0.6631,
+        "high": 0.7047
+       },
+       "reportOrInfo": {
+        "k": 1604,
+        "n": 1913,
+        "rate": 0.8385,
+        "low": 0.8213,
+        "high": 0.8543
+       }
+      },
+      "webkit": {
+       "report": {
+        "k": 1293,
+        "n": 1936,
+        "rate": 0.6679,
+        "low": 0.6466,
+        "high": 0.6885
+       },
+       "reportOrInfo": {
+        "k": 1581,
+        "n": 1936,
+        "rate": 0.8166,
+        "low": 0.7988,
+        "high": 0.8332
+       }
+      }
+     },
+     "byCategoryEngine": {
+      "border": {
+       "gecko": {
+        "report": {
+         "k": 47,
+         "n": 131,
+         "rate": 0.3588,
+         "low": 0.2817,
+         "high": 0.4439
+        },
+        "reportOrInfo": {
+         "k": 104,
+         "n": 131,
+         "rate": 0.7939,
+         "low": 0.7167,
+         "high": 0.8543
+        }
+       },
+       "webkit": {
+        "report": {
+         "k": 42,
+         "n": 96,
+         "rate": 0.4375,
+         "low": 0.3426,
+         "high": 0.5372
+        },
+        "reportOrInfo": {
+         "k": 73,
+         "n": 96,
+         "rate": 0.7604,
+         "low": 0.6661,
+         "high": 0.8347
+        }
+       }
+      },
+      "hide": {
+       "gecko": {
+        "report": {
+         "k": 109,
+         "n": 113,
+         "rate": 0.9646,
+         "low": 0.9125,
+         "high": 0.9862
+        },
+        "reportOrInfo": {
+         "k": 110,
+         "n": 113,
+         "rate": 0.9735,
+         "low": 0.9248,
+         "high": 0.9909
+        }
+       },
+       "webkit": {
+        "report": {
+         "k": 107,
+         "n": 116,
+         "rate": 0.9224,
+         "low": 0.8591,
+         "high": 0.9586
+        },
+        "reportOrInfo": {
+         "k": 107,
+         "n": 116,
+         "rate": 0.9224,
+         "low": 0.8591,
+         "high": 0.9586
+        }
+       }
+      }
+     },
+     "byViewport": {
+      "narrow": {
+       "report": {
+        "k": 1309,
+        "n": 1913,
+        "rate": 0.6843,
+        "low": 0.6631,
+        "high": 0.7047
+       },
+       "reportOrInfo": {
+        "k": 1604,
+        "n": 1913,
+        "rate": 0.8385,
+        "low": 0.8213,
+        "high": 0.8543
+       }
+      },
+      "wide": {
+       "report": {
+        "k": 1293,
+        "n": 1936,
+        "rate": 0.6679,
+        "low": 0.6466,
+        "high": 0.6885
+       },
+       "reportOrInfo": {
+        "k": 1581,
+        "n": 1936,
+        "rate": 0.8166,
+        "low": 0.7988,
+        "high": 0.8332
+       }
+      }
+     }
+    },
+    "falseAlarms": {
+     "count": 0,
+     "cases": 0,
+     "perPage": 0,
+     "byPair": {}
+    },
+    "cleanReport": {
+     "count": 4713,
+     "cases": 227,
+     "perPage": 20.7621,
+     "byPair": {
+      "firefox": {
+       "count": 1361,
+       "cases": 227,
+       "perPage": 5.9956
+      },
+      "webkitgtk": {
+       "count": 3352,
+       "cases": 227,
+       "perPage": 14.7665
+      }
+     }
+    },
+    "budgetBreaks": 0
+   },
+   "worst": {
+    "recallRun": 2,
+    "recall": {
+     "k": 2558,
+     "n": 3849,
+     "rate": 0.6646,
+     "low": 0.6495,
+     "high": 0.6793
+    },
+    "falseAlarmsRun": 1,
+    "falseAlarms": {
+     "count": 0,
+     "cases": 0,
+     "perPage": 0
+    }
+   },
+   "stability": {
+    "measured": true,
+    "stable": {
+     "k": 2004,
+     "n": 4076,
+     "rate": 0.4917,
+     "low": 0.4763,
+     "high": 0.507
+    },
+    "unstable": [
+     {
+      "case": "t-5movierulz.delivery~firefox~7",
+      "changes": [
+       {
+        "run": 2,
+        "engine": "firefox",
+        "cause": "position+width@ul#sidebar > li.widget.widget_movie_recent_post_widget:nth-of-type(1) > ul > li:nth-of-type(14) > a (side A)",
+        "change": "appeared"
+       },
+       {
+        "run": 2,
+        "engine": "firefox",
+        "cause": "position+width@ul#sidebar > li.widget.widget_movie_recent_post_widget:nth-of-type(1) > ul > li:nth-of-type(15) > a (side A)",
+        "change": "disappeared"
+       }
+      ]
+     },
+     {
+      "case": "t-abcnews.com",
+      "changes": [
+       {
+        "run": 2,
+        "engine": "firefox",
+        "cause": "overflow-y@div.ENRZV.RneNA > div.lZur.bmjsw:nth-of-type(1) > div.NqeUA.UCjeP > figure.Image.aspect-ratio--parent > div.Image__Wrapper.aspect-ratio--child:nth-of-type(2) (side A)",
+        "change": "appeared"
+       },
+       {
+        "run": 2,
+        "engine": "firefox",
+        "cause": "truncated-in-firefox@h2#Majorlastmileshipperheadline (side A)",
+        "change": "appeared"
+       },
+       {
+        "run": 2,
+        "engine": "firefox",
+        "cause": "truncated-in-firefox@h2#Multiplesystemsoffliheadline (side A)",
+        "change": "appeared"
+       },
+       {
+        "run": 2,
+        "engine": "firefox",
+        "cause": "truncated-in-firefox@h3#Magnitude72quakeshakheadline (side A)",
+        "change": "appeared"
+       },
+       {
+        "run": 2,
+        "engine": "firefox",
+        "cause": "wrap@h2#USBorderPatrolAgentfheadline (side A)",
+        "change": "appeared"
+       }
+      ],
+      "total": 23
+     }
+    ],
+    "detection": {
+     "k": 3555,
+     "n": 3849,
+     "rate": 0.9236,
+     "low": 0.9148,
+     "high": 0.9316
+    },
+    "detectionReportOrInfo": {
+     "k": 3552,
+     "n": 3849,
+     "rate": 0.9228,
+     "low": 0.914,
+     "high": 0.9309
+    },
+    "changesByKind": {
+     "(the whole pair)": 6,
+     "appearance": 7516,
+     "children-differ": 1113,
+     "children-moved": 1010,
+     "children-moved+hidden-in-firefox+width": 1,
+     "children-moved+hidden-in-webkitgtk": 2,
+     "children-moved+overflow-x": 17,
+     "children-moved+overflow-x+overflow-y+width": 4,
+     "children-moved+overflow-x+width": 4,
+     "children-moved+overflow-x+wrap": 4,
+     "children-moved+overflow-y": 197,
+     "children-moved+overflow-y+position": 1
+    }
+   },
+   "timing": {
+    "capture": {
+     "chrome": {
+      "n": 454,
+      "medianMs": 12092,
+      "p95Ms": 31973
+     },
+     "firefox": {
+      "n": 452,
+      "medianMs": 11267,
+      "p95Ms": 26454
+     },
+     "webkitgtk": {
+      "n": 450,
+      "medianMs": 14787,
+      "p95Ms": 37463
+     }
+    },
+    "captureAll": {
+     "n": 1356,
+     "medianMs": 12464,
+     "p95Ms": 31495
+    },
+    "diff": {
+     "firefox": {
+      "n": 452,
+      "medianMs": 7295,
+      "p95Ms": 45023
+     },
+     "webkitgtk": {
+      "n": 450,
+      "medianMs": 7961,
+      "p95Ms": 46294
+     }
+    },
+    "diffAll": {
+     "n": 902,
+     "medianMs": 7686,
+     "p95Ms": 45023
+    }
+   },
+   "results": [
+    {
+     "id": "t-1nto.com",
+     "kind": "clean",
+     "runs": [
+      {
+       "pairs": [
+        {
+         "engine": "firefox",
+         "family": "gecko",
+         "report": 0,
+         "info": 1,
+         "falseAlarms": 0
+        },
+        {
+         "engine": "webkitgtk",
+         "family": "webkit",
+         "report": 0,
+         "info": 1,
+         "falseAlarms": 0
+        }
+       ],
+       "falseAlarms": 0
+      },
+      {
+       "pairs": [
+        {
+         "engine": "firefox",
+         "family": "gecko",
+         "report": 0,
+         "info": 1,
+         "falseAlarms": 0
+        },
+        {
+         "engine": "webkitgtk",
+         "family": "webkit",
+         "report": 0,
+         "info": 1,
+         "falseAlarms": 0
+        }
+       ],
+       "falseAlarms": 0
+      }
+     ],
+     "stable": true,
+     "source": "mutation",
+     "origin": "external",
+     "ref": "bench/sets/mutation/sites.json#t-1nto.com"
+    },
+    {
+     "id": "t-2osb.com~firefox~4",
+     "kind": "bug",
+     "category": "line-height",
+     "runs": [
+      {
+       "foundAny": true,
+       "pairs": [
+        {
+         "engine": "firefox",
+         "family": "gecko",
+         "report": 0,
+         "info": 1,
+         "relevant": true,
+         "hitAny": true,
+         "falseAlarms": 0
+        }
+       ],
+       "falseAlarms": 0
+      },
+      {
+       "foundAny": true,
+       "pairs": [
+        {
+         "engine": "firefox",
+         "family": "gecko",
+         "report": 0,
+         "info": 1,
+         "relevant": true,
+         "hitAny": true,
+         "falseAlarms": 0
+        }
+       ],
+       "falseAlarms": 0
+      }
+     ],
+     "stable": true,
+     "engine": "gecko",
+     "source": "mutation",
+     "origin": "external",
+     "ref": "bench/sets/mutation/sites.json#t-2osb.com"
+    },
+    {
+     "id": "t-2osb.com~firefox~5",
+     "kind": "bug",
+     "category": "font-up",
+     "runs": [
+      {
+       "foundAny": true,
+       "pairs": [
+        {
+         "engine": "firefox",
+         "family": "gecko",
+         "report": 0,
+         "info": 2,
+         "relevant": true,
+         "hitAny": true,
+         "falseAlarms": 0
+        }
+       ],
+       "falseAlarms": 0
+      },
+      {
+       "foundAny": true,
+       "pairs": [
+        {
+         "engine": "firefox",
+         "family": "gecko",
+         "report": 0,
+         "info": 2,
+         "relevant": true,
+         "hitAny": true,
+         "falseAlarms": 0
+        }
+       ],
+       "falseAlarms": 0
+      }
+     ],
+     "stable": true,
+     "engine": "gecko",
+     "source": "mutation",
+     "origin": "external",
+     "ref": "bench/sets/mutation/sites.json#t-2osb.com"
+    }
+   ],
+   "mutation": {
+    "sites": "bench/sets/mutation/sites.json",
+    "sitesSha256": "b79a278bcbeabbeb918d8728960099d038487438082be9409a92b5649ea5f284",
+    "sitesGenerated": "2026-12-16T12:54:27Z",
+    "sitesRejected": {
+     "brand": 3,
+     "network": 2
+    },
+    "trainingSha256": "2255d3f653c199bb64e9a3ffd5123ca8643492314a7d7ced56ca3ef70f69f2bc",
+    "mutateJsSha256": "a9dd178ad9c12c6d0e0f4d01878b1e96e086f73e3cbc3f7177b503a1ac82cce9",
+    "excluded": {
+     "t-example.com": "chrome: timeout"
+    },
+    "ineffective": {
+     "border": {
+      "firefox": 16,
+      "webkitgtk": 14
+     },
+     "hide": {
+      "firefox": 16,
+      "webkitgtk": 7
+     }
+    },
+    "firstSession": "2026-12-16",
+    "lastSession": "2026-12-19"
+   },
+   "runDates": [
+    "2026-12-16 to 2026-12-19",
+    "2026-12-17 to 2026-12-19"
+   ]
+  }
+ ]
+}

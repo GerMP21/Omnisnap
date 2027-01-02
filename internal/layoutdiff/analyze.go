@@ -407,7 +407,11 @@ func Analyze(a, b *Tree, m *Match, maskA, maskB map[int]bool) *Analysis {
 	for _, n := range a.All {
 		byUID[n.UID] = n
 	}
-	for uid, e := range byParent {
+	// Parents in uid order, which is document order: map order would make
+	// the causes, and so the head that names a group, differ from run to run
+	// (make-findings-deterministic).
+	for _, uid := range sortedUIDs(byParent) {
+		e := byParent[uid]
 		if (len(e.a) > 0 && len(e.b) > 0) || len(e.a)+len(e.b) > 3 {
 			parent := byUID[uid]
 			if parent == nil {

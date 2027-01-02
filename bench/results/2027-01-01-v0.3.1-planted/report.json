@@ -1,0 +1,2329 @@
+{
+  "schema": "bench-report/1",
+  "date": "2027-01-01T19:11:55Z",
+  "omnisnap": {
+    "version": "v0.3.1",
+    "commit": "034f9a37f0121c81636ac51f38c3572322cc05bb",
+    "dirty": false
+  },
+  "command": "omnisnap-lab bench score --set bench/sets/planted --bundles /home/german/omnisnap-data/mutation-2026-12-29/planted/bundles --out /home/german/omnisnap-data/mutation-2026-12-29/report-planted",
+  "machine": {
+    "os": "linux",
+    "arch": "amd64",
+    "cpu": "Intel(R) Core(TM) i5-8250U CPU @ 1.60GHz",
+    "cpus": 8,
+    "memoryMB": 15740,
+    "ci": false
+  },
+  "engines": [
+    {
+      "id": "chrome",
+      "family": "blink",
+      "version": "158.0.8127.36"
+    },
+    {
+      "id": "firefox",
+      "family": "gecko",
+      "version": "162.0.1"
+    },
+    {
+      "id": "webkitgtk",
+      "family": "webkit",
+      "version": "2.54.5"
+    }
+  ],
+  "runs": 2,
+  "sets": [
+    {
+      "name": "planted",
+      "version": "1",
+      "source": "planted",
+      "manifestSha256": "51dfb5c137007eb88a17d6e83fafcd369b079a71f8ecaf85961fb1e29cafdad0",
+      "cases": 31,
+      "missing": [],
+      "metrics": {
+        "recall": {
+          "report": {
+            "k": 24,
+            "n": 24,
+            "rate": 1,
+            "low": 0.862,
+            "high": 1
+          },
+          "reportOrInfo": {
+            "k": 24,
+            "n": 24,
+            "rate": 1,
+            "low": 0.862,
+            "high": 1
+          },
+          "byPair": {
+            "firefox": {
+              "report": {
+                "k": 24,
+                "n": 24,
+                "rate": 1,
+                "low": 0.862,
+                "high": 1
+              },
+              "reportOrInfo": {
+                "k": 24,
+                "n": 24,
+                "rate": 1,
+                "low": 0.862,
+                "high": 1
+              }
+            }
+          },
+          "byCategory": {
+            "alignment": {
+              "report": {
+                "k": 2,
+                "n": 2,
+                "rate": 1,
+                "low": 0.3424,
+                "high": 1
+              },
+              "reportOrInfo": {
+                "k": 2,
+                "n": 2,
+                "rate": 1,
+                "low": 0.3424,
+                "high": 1
+              }
+            },
+            "flex": {
+              "report": {
+                "k": 1,
+                "n": 1,
+                "rate": 1,
+                "low": 0.2065,
+                "high": 1
+              },
+              "reportOrInfo": {
+                "k": 1,
+                "n": 1,
+                "rate": 1,
+                "low": 0.2065,
+                "high": 1
+              }
+            },
+            "grid": {
+              "report": {
+                "k": 1,
+                "n": 1,
+                "rate": 1,
+                "low": 0.2065,
+                "high": 1
+              },
+              "reportOrInfo": {
+                "k": 1,
+                "n": 1,
+                "rate": 1,
+                "low": 0.2065,
+                "high": 1
+              }
+            },
+            "images": {
+              "report": {
+                "k": 2,
+                "n": 2,
+                "rate": 1,
+                "low": 0.3424,
+                "high": 1
+              },
+              "reportOrInfo": {
+                "k": 2,
+                "n": 2,
+                "rate": 1,
+                "low": 0.3424,
+                "high": 1
+              }
+            },
+            "order": {
+              "report": {
+                "k": 1,
+                "n": 1,
+                "rate": 1,
+                "low": 0.2065,
+                "high": 1
+              },
+              "reportOrInfo": {
+                "k": 1,
+                "n": 1,
+                "rate": 1,
+                "low": 0.2065,
+                "high": 1
+              }
+            },
+            "overflow": {
+              "report": {
+                "k": 3,
+                "n": 3,
+                "rate": 1,
+                "low": 0.4385,
+                "high": 1
+              },
+              "reportOrInfo": {
+                "k": 3,
+                "n": 3,
+                "rate": 1,
+                "low": 0.4385,
+                "high": 1
+              }
+            },
+            "positioning": {
+              "report": {
+                "k": 1,
+                "n": 1,
+                "rate": 1,
+                "low": 0.2065,
+                "high": 1
+              },
+              "reportOrInfo": {
+                "k": 1,
+                "n": 1,
+                "rate": 1,
+                "low": 0.2065,
+                "high": 1
+              }
+            },
+            "sizing": {
+              "report": {
+                "k": 2,
+                "n": 2,
+                "rate": 1,
+                "low": 0.3424,
+                "high": 1
+              },
+              "reportOrInfo": {
+                "k": 2,
+                "n": 2,
+                "rate": 1,
+                "low": 0.3424,
+                "high": 1
+              }
+            },
+            "spacing": {
+              "report": {
+                "k": 3,
+                "n": 3,
+                "rate": 1,
+                "low": 0.4385,
+                "high": 1
+              },
+              "reportOrInfo": {
+                "k": 3,
+                "n": 3,
+                "rate": 1,
+                "low": 0.4385,
+                "high": 1
+              }
+            },
+            "table": {
+              "report": {
+                "k": 1,
+                "n": 1,
+                "rate": 1,
+                "low": 0.2065,
+                "high": 1
+              },
+              "reportOrInfo": {
+                "k": 1,
+                "n": 1,
+                "rate": 1,
+                "low": 0.2065,
+                "high": 1
+              }
+            },
+            "typography": {
+              "report": {
+                "k": 3,
+                "n": 3,
+                "rate": 1,
+                "low": 0.4385,
+                "high": 1
+              },
+              "reportOrInfo": {
+                "k": 3,
+                "n": 3,
+                "rate": 1,
+                "low": 0.4385,
+                "high": 1
+              }
+            },
+            "visibility": {
+              "report": {
+                "k": 2,
+                "n": 2,
+                "rate": 1,
+                "low": 0.3424,
+                "high": 1
+              },
+              "reportOrInfo": {
+                "k": 2,
+                "n": 2,
+                "rate": 1,
+                "low": 0.3424,
+                "high": 1
+              }
+            },
+            "wrapping": {
+              "report": {
+                "k": 2,
+                "n": 2,
+                "rate": 1,
+                "low": 0.3424,
+                "high": 1
+              },
+              "reportOrInfo": {
+                "k": 2,
+                "n": 2,
+                "rate": 1,
+                "low": 0.3424,
+                "high": 1
+              }
+            }
+          },
+          "bySource": {
+            "planted": {
+              "report": {
+                "k": 24,
+                "n": 24,
+                "rate": 1,
+                "low": 0.862,
+                "high": 1
+              },
+              "reportOrInfo": {
+                "k": 24,
+                "n": 24,
+                "rate": 1,
+                "low": 0.862,
+                "high": 1
+              }
+            }
+          },
+          "byEngine": {
+            "gecko": {
+              "report": {
+                "k": 24,
+                "n": 24,
+                "rate": 1,
+                "low": 0.862,
+                "high": 1
+              },
+              "reportOrInfo": {
+                "k": 24,
+                "n": 24,
+                "rate": 1,
+                "low": 0.862,
+                "high": 1
+              }
+            }
+          }
+        },
+        "falseAlarms": {
+          "count": 1,
+          "cases": 31,
+          "perPage": 0.0323,
+          "byPair": {
+            "firefox": {
+              "count": 0,
+              "cases": 31,
+              "perPage": 0
+            },
+            "webkitgtk": {
+              "count": 1,
+              "cases": 31,
+              "perPage": 0.0323
+            }
+          }
+        },
+        "budgetBreaks": 0,
+        "intent": {
+          "k": 6,
+          "n": 6,
+          "rate": 1,
+          "low": 0.6097,
+          "high": 1
+        }
+      },
+      "worst": {
+        "recallRun": 1,
+        "recall": {
+          "k": 24,
+          "n": 24,
+          "rate": 1,
+          "low": 0.862,
+          "high": 1
+        },
+        "falseAlarmsRun": 1,
+        "falseAlarms": {
+          "count": 1,
+          "cases": 31,
+          "perPage": 0.0323
+        }
+      },
+      "stability": {
+        "measured": true,
+        "stable": {
+          "k": 31,
+          "n": 31,
+          "rate": 1,
+          "low": 0.8897,
+          "high": 1
+        }
+      },
+      "timing": {
+        "capture": {
+          "chrome": {
+            "n": 62,
+            "medianMs": 1215,
+            "p95Ms": 4260
+          },
+          "firefox": {
+            "n": 62,
+            "medianMs": 981,
+            "p95Ms": 4017
+          },
+          "webkitgtk": {
+            "n": 62,
+            "medianMs": 9329,
+            "p95Ms": 13139
+          }
+        },
+        "captureAll": {
+          "n": 186,
+          "medianMs": 1341,
+          "p95Ms": 10721
+        },
+        "diff": {
+          "firefox": {
+            "n": 62,
+            "medianMs": 91,
+            "p95Ms": 166
+          },
+          "webkitgtk": {
+            "n": 62,
+            "medianMs": 100,
+            "p95Ms": 188
+          }
+        },
+        "diffAll": {
+          "n": 124,
+          "medianMs": 96,
+          "p95Ms": 183
+        }
+      },
+      "results": [
+        {
+          "id": "01-card-width",
+          "kind": "bug",
+          "category": "sizing",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 2,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 2,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 3,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "02-heading-wrap",
+          "kind": "bug",
+          "category": "wrapping",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 2,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "03-overflow",
+          "kind": "bug",
+          "category": "overflow",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 3,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "04-missing",
+          "kind": "bug",
+          "category": "visibility",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 2,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "05-padding",
+          "kind": "bug",
+          "category": "spacing",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 3,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "06-order",
+          "kind": "bug",
+          "category": "order",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#a",
+            "#b",
+            "#nav"
+          ],
+          "budget": 2,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "07-font",
+          "kind": "bug",
+          "category": "typography",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 2,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "08-forms",
+          "kind": "expected-difference",
+          "category": "native-controls",
+          "runs": [
+            {
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 0,
+                  "info": 1,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 1,
+                  "info": 1,
+                  "falseAlarms": 1
+                }
+              ],
+              "falseAlarms": 1
+            },
+            {
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 0,
+                  "info": 1,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 1,
+                  "info": 1,
+                  "falseAlarms": 1
+                }
+              ],
+              "falseAlarms": 1
+            }
+          ],
+          "stable": true,
+          "budget": 15,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "09-control-article",
+          "kind": "control",
+          "runs": [
+            {
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "budget": 0,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "10-control-layout",
+          "kind": "control",
+          "runs": [
+            {
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "budget": 0,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "11-clip",
+          "kind": "bug",
+          "category": "overflow",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 2,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "12-gap",
+          "kind": "bug",
+          "category": "spacing",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 2,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "13-image",
+          "kind": "bug",
+          "category": "images",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 2,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "14-kb-line-height",
+          "kind": "expected-difference",
+          "category": "knowledge-base",
+          "runs": [
+            {
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json (K1)"
+        },
+        {
+          "id": "15-kb-line-height-normal",
+          "kind": "expected-difference",
+          "category": "knowledge-base",
+          "runs": [
+            {
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json (K2)"
+        },
+        {
+          "id": "16-card-cta-align",
+          "kind": "bug",
+          "category": "alignment",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "intentHit": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0,
+                  "intentHit": true
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "intentHit": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0,
+                  "intentHit": true
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target",
+            "#target-card"
+          ],
+          "budget": 2,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "17-grid-column",
+          "kind": "bug",
+          "category": "grid",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "intentHit": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0,
+                  "intentHit": true
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "intentHit": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0,
+                  "intentHit": true
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target",
+            "#target-row"
+          ],
+          "budget": 2,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "18-toolbar-align",
+          "kind": "bug",
+          "category": "alignment",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "intentHit": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0,
+                  "intentHit": true
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "intentHit": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0,
+                  "intentHit": true
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 2,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "19-list-rhythm",
+          "kind": "bug",
+          "category": "spacing",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "intentHit": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 2,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0,
+                  "intentHit": true
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "intentHit": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 2,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0,
+                  "intentHit": true
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 2,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "20-equal-height-tiles",
+          "kind": "bug",
+          "category": "sizing",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "intentHit": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0,
+                  "intentHit": true
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "intentHit": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0,
+                  "intentHit": true
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 2,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "21-badge-overlap",
+          "kind": "bug",
+          "category": "positioning",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "intentHit": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0,
+                  "intentHit": true
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "intentHit": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0,
+                  "intentHit": true
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 2,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "22-ellipsis",
+          "kind": "bug",
+          "category": "typography",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 2,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "23-line-clamp",
+          "kind": "bug",
+          "category": "typography",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 3,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "24-aspect-ratio",
+          "kind": "bug",
+          "category": "images",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 3,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "25-nav-wrap",
+          "kind": "bug",
+          "category": "wrapping",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target",
+            "#nav"
+          ],
+          "budget": 3,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "26-code-scroll",
+          "kind": "bug",
+          "category": "overflow",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 2,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "27-hidden-notice",
+          "kind": "bug",
+          "category": "visibility",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 2,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "28-table-layout",
+          "kind": "bug",
+          "category": "table",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 3,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "29-flex-min-width",
+          "kind": "bug",
+          "category": "flex",
+          "runs": [
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "found": true,
+              "foundAny": true,
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 1,
+                  "info": 0,
+                  "relevant": true,
+                  "hitReport": true,
+                  "hitAny": true,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "engine": "gecko",
+          "expect": [
+            "#target"
+          ],
+          "budget": 3,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "30-control-cards",
+          "kind": "control",
+          "runs": [
+            {
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        },
+        {
+          "id": "31-control-dashboard",
+          "kind": "control",
+          "runs": [
+            {
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            },
+            {
+              "pairs": [
+                {
+                  "engine": "firefox",
+                  "family": "gecko",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                },
+                {
+                  "engine": "webkitgtk",
+                  "family": "webkit",
+                  "report": 0,
+                  "info": 0,
+                  "falseAlarms": 0
+                }
+              ],
+              "falseAlarms": 0
+            }
+          ],
+          "stable": true,
+          "source": "planted",
+          "origin": "project",
+          "ref": "testdata/planted/expectations.json"
+        }
+      ]
+    }
+  ]
+}

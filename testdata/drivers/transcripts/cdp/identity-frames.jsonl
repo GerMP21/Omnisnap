@@ -1,0 +1,57 @@
+{"send":{"id":90,"method":"Browser.getVersion"}}
+{"recv":{"id":90,"result":{"product":"Chrome/158.0.8127.36","userAgent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"}}}
+{"send":{"id":91,"method":"Target.createTarget","params":{"url":"chrome://version/"}}}
+{"recv":{"id":91,"result":{"targetId":"T0"}}}
+{"send":{"id":92,"method":"Target.attachToTarget","params":{"targetId":"T0","flatten":true}}}
+{"recv":{"id":92,"result":{"sessionId":"S0"}}}
+{"send":{"id":93,"sessionId":"S0","method":"Runtime.evaluate","params":{"expression":"(async () => {\n  if (!navigator.userAgentData) return null;\n  const h = await navigator.userAgentData.getHighEntropyValues(\n    ['architecture', 'bitness', 'formFactors', 'fullVersionList', 'model', 'platformVersion', 'wow64']);\n  if (!h.brands || !h.brands.length || !h.fullVersionList || !h.fullVersionList.length) return null;\n  const m = {};\n  for (const k of ['brands', 'fullVersionList', 'platform', 'platformVersion', 'architecture', 'model', 'mobile', 'bitness', 'wow64', 'formFactors']) {\n    if (h[k] !== undefined) m[k] = h[k];\n  }\n  return m;\n})()","awaitPromise":true,"returnByValue":true}}}
+{"recv":{"id":93,"sessionId":"S0","result":{"result":{"type":"object","subtype":"null","value":null}}}}
+{"send":{"id":94,"sessionId":"S0","method":"Runtime.evaluate","params":{"expression":"(async () => {\n  if (!navigator.userAgentData) return null;\n  const h = await navigator.userAgentData.getHighEntropyValues(\n    ['architecture', 'bitness', 'formFactors', 'fullVersionList', 'model', 'platformVersion', 'wow64']);\n  if (!h.brands || !h.brands.length || !h.fullVersionList || !h.fullVersionList.length) return null;\n  const m = {};\n  for (const k of ['brands', 'fullVersionList', 'platform', 'platformVersion', 'architecture', 'model', 'mobile', 'bitness', 'wow64', 'formFactors']) {\n    if (h[k] !== undefined) m[k] = h[k];\n  }\n  return m;\n})()","awaitPromise":true,"returnByValue":true}}}
+{"recv":{"id":94,"sessionId":"S0","result":{"result":{"type":"object","value":{"brands":[{"brand":"Chromium","version":"158"},{"brand":"Google Chrome","version":"158"}],"fullVersionList":[{"brand":"Google Chrome","version":"158.0.8127.36"}],"platform":"Linux","platformVersion":"","architecture":"x86","model":"","mobile":false,"bitness":"64","wow64":false,"formFactors":["Desktop"]}}}}}
+{"send":{"id":95,"method":"Target.closeTarget","params":{"targetId":"T0"}}}
+{"recv":{"id":95,"result":{"success":true}}}
+{"send":{"id":1,"method":"Target.createTarget","params":{"url":"about:blank"}}}
+{"recv":{"id":1,"result":{"targetId":"T1"}}}
+{"send":{"id":2,"method":"Target.attachToTarget","params":{"targetId":"T1","flatten":true}}}
+{"recv":{"method":"Target.attachedToTarget","params":{"sessionId":"S1","targetInfo":{"targetId":"T1","type":"page","title":"about:blank","url":"about:blank","attached":true},"waitingForDebugger":false}}}
+{"recv":{"id":2,"result":{"sessionId":"S1"}}}
+{"send":{"id":3,"sessionId":"S1","method":"Inspector.enable"}}
+{"recv":{"id":3,"sessionId":"S1","result":{}}}
+{"send":{"id":4,"sessionId":"S1","method":"Page.enable"}}
+{"recv":{"id":4,"sessionId":"S1","result":{}}}
+{"send":{"id":41,"sessionId":"S1","method":"Network.enable"}}
+{"recv":{"id":41,"sessionId":"S1","result":{}}}
+{"send":{"id":43,"sessionId":"S1","method":"Emulation.setEmulatedMedia","params":{"features":[{"name":"prefers-color-scheme","value":"light"}]}}}
+{"recv":{"id":43,"sessionId":"S1","result":{}}}
+{"send":{"id":97,"sessionId":"S1","method":"Emulation.setUserAgentOverride","params":{"userAgent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36","userAgentMetadata":{"brands":[{"brand":"Chromium","version":"158"},{"brand":"Google Chrome","version":"158"}],"fullVersionList":[{"brand":"Google Chrome","version":"158.0.8127.36"}],"platform":"Linux","platformVersion":"","architecture":"x86","model":"","mobile":false,"bitness":"64","wow64":false,"formFactors":["Desktop"]}}}}
+{"recv":{"id":97,"sessionId":"S1","result":{}}}
+{"send":{"id":42,"sessionId":"S1","method":"Target.setAutoAttach","params":{"autoAttach":true,"waitForDebuggerOnStart":true,"flatten":true}}}
+{"recv":{"id":42,"sessionId":"S1","result":{}}}
+{"recv":{"method":"Target.attachedToTarget","sessionId":"S1","params":{"sessionId":"S2","targetInfo":{"targetId":"TS2","type":"iframe","title":"","url":"https://frame.example.net/","attached":true},"waitingForDebugger":true}}}
+{"send":{"id":51,"sessionId":"S2","method":"Network.enable"}}
+{"send":{"id":52,"sessionId":"S2","method":"Target.setAutoAttach","params":{"autoAttach":true,"waitForDebuggerOnStart":true,"flatten":true}}}
+{"send":{"id":53,"sessionId":"S2","method":"Emulation.setUserAgentOverride","params":{"userAgent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36","userAgentMetadata":{"brands":[{"brand":"Chromium","version":"158"},{"brand":"Google Chrome","version":"158"}],"fullVersionList":[{"brand":"Google Chrome","version":"158.0.8127.36"}],"platform":"Linux","platformVersion":"","architecture":"x86","model":"","mobile":false,"bitness":"64","wow64":false,"formFactors":["Desktop"]}}}}
+{"send":{"id":54,"sessionId":"S2","method":"Runtime.runIfWaitingForDebugger"}}
+{"recv":{"id":51,"sessionId":"S2","result":{}}}
+{"recv":{"id":52,"sessionId":"S2","result":{}}}
+{"recv":{"id":53,"sessionId":"S2","result":{}}}
+{"recv":{"id":54,"sessionId":"S2","result":{}}}
+{"recv":{"method":"Target.attachedToTarget","sessionId":"S2","params":{"sessionId":"S3","targetInfo":{"targetId":"TS3","type":"iframe","title":"","url":"https://frame.example.net/","attached":true},"waitingForDebugger":true}}}
+{"send":{"id":55,"sessionId":"S3","method":"Network.enable"}}
+{"send":{"id":56,"sessionId":"S3","method":"Target.setAutoAttach","params":{"autoAttach":true,"waitForDebuggerOnStart":true,"flatten":true}}}
+{"send":{"id":57,"sessionId":"S3","method":"Emulation.setUserAgentOverride","params":{"userAgent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36","userAgentMetadata":{"brands":[{"brand":"Chromium","version":"158"},{"brand":"Google Chrome","version":"158"}],"fullVersionList":[{"brand":"Google Chrome","version":"158.0.8127.36"}],"platform":"Linux","platformVersion":"","architecture":"x86","model":"","mobile":false,"bitness":"64","wow64":false,"formFactors":["Desktop"]}}}}
+{"send":{"id":58,"sessionId":"S3","method":"Runtime.runIfWaitingForDebugger"}}
+{"recv":{"id":55,"sessionId":"S3","result":{}}}
+{"recv":{"id":56,"sessionId":"S3","result":{}}}
+{"recv":{"id":57,"sessionId":"S3","result":{}}}
+{"recv":{"id":58,"sessionId":"S3","result":{}}}
+{"recv":{"method":"Target.attachedToTarget","sessionId":"S1","params":{"sessionId":"S4","targetInfo":{"targetId":"TS4","type":"worker","title":"","url":"https://frame.example.net/","attached":true},"waitingForDebugger":true}}}
+{"send":{"id":59,"sessionId":"S4","method":"Network.enable"}}
+{"send":{"id":60,"sessionId":"S4","method":"Target.setAutoAttach","params":{"autoAttach":true,"waitForDebuggerOnStart":true,"flatten":true}}}
+{"send":{"id":61,"sessionId":"S4","method":"Runtime.runIfWaitingForDebugger"}}
+{"recv":{"id":59,"sessionId":"S4","result":{}}}
+{"recv":{"id":60,"sessionId":"S4","result":{}}}
+{"recv":{"id":61,"sessionId":"S4","result":{}}}
+{"recv":{"method":"Network.requestWillBeSent","sessionId":"S1","params":{"requestId":"R7","loaderId":"L","documentURL":"https://ads.example.net/pixel.gif","request":{"url":"https://ads.example.net/pixel.gif","method":"GET","headers":{}},"timestamp":1,"wallTime":1,"initiator":{"type":"other"},"type":"Document"}}}
+{"recv":{"method":"Network.loadingFailed","sessionId":"S1","params":{"requestId":"R7","timestamp":3,"type":"Image","errorText":"net::ERR_BLOCKED_BY_CLIENT","canceled":false}}}
+{"include":"close.jsonl"}

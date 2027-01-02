@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/GerMP21/Omnisnap/internal/discovery"
 	"github.com/GerMP21/Omnisnap/internal/schema/schematest"
 )
 
@@ -85,5 +86,34 @@ func TestSingleFamilyHintIsAWarningEvent(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("no warning event for the single-family hint in:\n%s", stdout)
+	}
+}
+
+// align-browser-environment: a Weston without a mouse is one warning for the
+// job, in both outputs, and only when WebKitGTK is captured.
+func TestMissingPointerIsOneWarning(t *testing.T) {
+	const why = "webkitgtk reports a touch screen: install Weston 15"
+	m := &fakeMachine{browsers: []discovery.Browser{blink("chrome"), webkit("webkitgtk")}, pointer: why}
+	pages := []string{"https://example.com/", "https://example.org/"}
+	code, stdout, stderr := run(t, m, append(pages, "--out", t.TempDir(), "--json", "--runs", "1")...)
+	if code != ExitOK {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	n := 0
+	for _, w := range warnings(t, stdout) {
+		if w.Message == "warning: "+why && w.Engine == "webkitgtk" && w.Page == "" {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("%d warning events; want 1 in:\n%s", n, stdout)
+	}
+	_, stdout, _ = run(t, m, append(pages, "--out", t.TempDir(), "--runs", "1")...)
+	if got := strings.Count(stdout, "  warning: "+why); got != 1 {
+		t.Errorf("%d human warnings; want 1 in:\n%s", got, stdout)
+	}
+	_, stdout, _ = run(t, m, append(pages, "--out", t.TempDir(), "--runs", "1", "--engines", "chrome")...)
+	if strings.Contains(stdout, why) {
+		t.Errorf("a warning about an engine that is not captured:\n%s", stdout)
 	}
 }

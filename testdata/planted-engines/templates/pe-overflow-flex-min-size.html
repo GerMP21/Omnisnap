@@ -1,0 +1,33 @@
+<!--
+id: pe-overflow-flex-min-size
+category: overflow
+source: https://github.com/philipwalton/flexbugs
+models: A flex item's automatic minimum size applies only when it is not a scroll container; engines implemented that rule differently (flexbugs #1).
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.split { display: flex; gap: 16px; }
+.split > div { flex: 1 1 0; padding: 12px; border: 1px solid #ccc; border-radius: 8px; }
+.code { overflow: hidden; }
+pre { margin: 0; }
+/* planted */
+html.planted #target { overflow: visible; }
+/* /planted */
+</style>
+<h1>Snippet</h1>
+<section class="split">
+<div>Install it with the package manager of your platform.</div>
+<div class="code" id="target">
+<pre>curl -fsSL https://example.com/install.sh | sh -s -- --prefix /usr/local --with-everything-enabled</pre>
+</div>
+</section>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

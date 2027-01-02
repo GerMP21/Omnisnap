@@ -25,6 +25,7 @@ type fakeMachine struct {
 	failNav    map[string]bool // engine id -> every navigation fails
 	crash      map[string]bool // engine id -> every navigation crashes the browser
 	panicOn    bool            // discovery panics (an internal error)
+	pointer    string          // why WebKitGTK has no mouse
 	cacheDir   string          // the browser cache for install/uninstall tests
 	failLaunch map[string]bool // engine id -> launching it fails
 	failURL    map[string]bool // url -> every navigation to it fails
@@ -40,6 +41,8 @@ type fakeMachine struct {
 	// extract is what extract.js returns per engine id (default: a bare
 	// html node).
 	extract map[string]string
+	// secondRun replaces extract from an engine's second navigation on.
+	secondRun map[string]string
 
 	mu       sync.Mutex
 	navs     []string
@@ -51,6 +54,8 @@ type fakeMachine struct {
 	// neutralLaunches are the launches made with launchOptions.Neutral, in
 	// order (a crash relaunch included).
 	neutralLaunches []string
+	// ownScreens are the launches made with launchOptions.BraveOwnScreen.
+	ownScreens []string
 	// templateLaunches are the launches that ran from a copy of a warmed
 	// template.
 	templateLaunches []string
@@ -68,7 +73,8 @@ func (m *fakeMachine) env() env {
 			}
 			return m.browsers, nil
 		},
-		cache: func() (string, error) { return m.cacheDir, nil },
+		cache:   func() (string, error) { return m.cacheDir, nil },
+		pointer: func() string { return m.pointer },
 		launch: func(ctx context.Context, b discovery.Browser, lo launchOptions) (engine, error) {
 			m.mu.Lock()
 			defer m.mu.Unlock()
@@ -83,6 +89,9 @@ func (m *fakeMachine) env() env {
 			m.log = append(m.log, "launch "+b.ID)
 			m.live++
 			m.maxLive = max(m.maxLive, m.live)
+			if lo.BraveOwnScreen {
+				m.ownScreens = append(m.ownScreens, b.ID)
+			}
 			if lo.Neutral {
 				m.neutralLaunches = append(m.neutralLaunches, b.ID)
 				if b.Family == schema.FamilyBlink {
@@ -225,6 +234,19 @@ func (s *fakeSession) Navigate(_ context.Context, url string) error {
 	return nil
 }
 
+// navsOf counts an engine's navigations.
+func (m *fakeMachine) navsOf(id string) int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	n := 0
+	for _, nav := range m.navs {
+		if strings.HasPrefix(nav, id+" ") {
+			n++
+		}
+	}
+	return n
+}
+
 func (s *fakeSession) WaitNetworkIdle(context.Context, time.Duration, time.Duration) error {
 	return nil
 }
@@ -236,6 +258,9 @@ func (s *fakeSession) Evaluate(_ context.Context, expr string) (string, error) {
 	case inject.Probes:
 		return `{"installed":true}`, nil
 	case inject.Extract:
+		if x := s.e.m.secondRun[s.e.id]; x != "" && s.e.m.navsOf(s.e.id) > 1 {
+			return x, nil
+		}
 		if x := s.e.m.extract[s.e.id]; x != "" {
 			return x, nil
 		}

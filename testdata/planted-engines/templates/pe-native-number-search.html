@@ -1,0 +1,24 @@
+<!--
+id: pe-native-number-search
+kind: expected-difference
+category: forms
+models: Number and search inputs carry engine-specific spin buttons and clear buttons.
+-->
+<style>
+label { display: block; margin: 12px 0 4px; }
+</style>
+<h1>Search</h1>
+<form>
+<label for="s">Query</label>
+<input id="s" type="search" value="layout">
+<label for="n">Results per page</label>
+<input id="n" type="number" value="20">
+</form>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

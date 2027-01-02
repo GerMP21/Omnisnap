@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"sync"
 )
@@ -47,6 +48,17 @@ func spawn(ctx context.Context, root, exe string, args []string, argsFor func(te
 	return spawnEnv(ctx, root, exe, args, setup)
 }
 
+// englishEnv makes every browser on Linux ask for pages in English, whatever
+// the system's language is: the engines read it differently, and with C or
+// POSIX, common in containers, WebKitGTK calls its language "C"
+// (align-browser-environment). Changing it changes what is measured: ask first.
+func englishEnv(goos string) []string {
+	if goos != "linux" {
+		return nil
+	}
+	return []string{"LC_ALL=en_US.UTF-8", "LANG=en_US.UTF-8", "LANGUAGE=en_US"}
+}
+
 // spawnEnv is spawn with a setup hook that may also add environment variables
 // (appended to os.Environ()): the private Wayland display, a profile path.
 func spawnEnv(ctx context.Context, root, exe string, args []string, setup func(tempDir) (args, env []string)) (*Handle, error) {
@@ -69,7 +81,7 @@ func spawnEnv(ctx context.Context, root, exe string, args []string, setup func(t
 		env = append(env, "TMPDIR="+tmp.dir, "TMP="+tmp.dir, "TEMP="+tmp.dir)
 	}
 	cmd := exec.Command(exe, args...)
-	cmd.Env = append(os.Environ(), env...)
+	cmd.Env = append(append(os.Environ(), englishEnv(runtime.GOOS)...), env...)
 	out := &tailBuffer{max: maxStderr}
 	cmd.Stdout, cmd.Stderr = out, out
 	setProcessGroup(cmd)

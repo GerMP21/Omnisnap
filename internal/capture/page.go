@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -48,37 +49,21 @@ func Page(ctx context.Context, s drivers.Session, o Options) (Result, error) {
 	return res, err
 }
 
+// darkThemeScript tells whether the page sees the dark theme.
+const darkThemeScript = `matchMedia('(prefers-color-scheme: dark)').matches`
+
 func page(ctx context.Context, s drivers.Session, o Options, base string) (Result, error) {
 	start := time.Now()
-	vp := o.viewport()
 
-	// 1. Normalize the viewport (the root scrollbar is hidden by stabilize.js).
-	stepCtx, cancel := context.WithTimeout(ctx, o.scriptTimeout())
-	_, err := s.SetViewport(stepCtx, vp.Width, vp.Height, vp.DeviceScaleFactor)
-	cancel()
-	if err != nil {
-		return Result{}, fmt.Errorf("viewport: %w", err)
-	}
-	// 2. Navigate, then let the network go quiet.
-	navCtx, cancel := context.WithTimeout(ctx, o.navigationTimeout())
-	err = s.Navigate(navCtx, o.URL)
-	cancel()
+	stab, err := Load(ctx, s, o) // steps 1 to 3
 	if err != nil {
 		return Result{}, err
 	}
-	if err := settle(ctx, s, o, idleAfterLoad); err != nil {
-		return Result{}, err
-	}
-	if o.AfterLoad != nil {
-		o.AfterLoad()
-	}
-	// 3. Stabilize: fonts, lazy content, animations, frozen timers.
-	var stab schema.Stabilize
-	if err := evaluateJSON(ctx, s, o, inject.Stabilize, &stab); err != nil {
-		return Result{}, fmt.Errorf("stabilize: %w", err)
-	}
-	if err := settle(ctx, s, o, idleAfterSteps); err != nil {
-		return Result{}, err
+	// The theme the page saw: light everywhere it can be set, whatever the
+	// desktop says in Safari.
+	var dark bool
+	if err := evaluateJSON(ctx, s, o, darkThemeScript, &dark); err != nil {
+		return Result{}, fmt.Errorf("color scheme: %w", err)
 	}
 	// 4. Extract the geometry.
 	var c schema.Capture
@@ -92,6 +77,10 @@ func page(ctx context.Context, s drivers.Session, o Options, base string) (Resul
 	}
 
 	m := &c.Meta
+	m.ColorScheme = "light"
+	if dark {
+		m.ColorScheme = "dark"
+	}
 	m.Stabilize = stab
 	m.Failed = []schema.FailedRequest{}
 	for _, f := range s.FailedRequests() {
@@ -109,6 +98,71 @@ func page(ctx context.Context, s drivers.Session, o Options, base string) (Resul
 		return Result{}, err
 	}
 	return Result{Nodes: m.Nodes, MS: m.MS, Blocked: m.Blocked, Title: m.Title}, nil
+}
+
+// networkChanged is Chrome's error for every request in flight when the machine
+// gains or loses a network interface, as Docker does with each container it
+// starts or stops. The page is not at fault: loading it again works.
+const networkChanged = "ERR_NETWORK_CHANGED"
+
+// maxLoads is how many times a page is loaded while the network keeps changing.
+const maxLoads = 3
+
+// Load is steps 1 to 3 of a capture: it sizes the window, opens the page and
+// settles it. The lab loads a page with it before it injects a bug, so a
+// mutant's page is in the state of a clean capture's
+// (settle-mutants-like-captures).
+//
+// When a network change stopped the navigation or any request, the page lacks
+// content that the other engines have, so it is loaded again. The last load
+// counts whatever it lost: its failed requests are in the capture.
+func Load(ctx context.Context, s drivers.Session, o Options) (schema.Stabilize, error) {
+	// 1. Normalize the viewport (the root scrollbar is hidden by stabilize.js).
+	vp := o.viewport()
+	stepCtx, cancel := context.WithTimeout(ctx, o.scriptTimeout())
+	_, err := s.SetViewport(stepCtx, vp.Width, vp.Height, vp.DeviceScaleFactor)
+	cancel()
+	if err != nil {
+		return schema.Stabilize{}, fmt.Errorf("viewport: %w", err)
+	}
+	afterLoad := o.AfterLoad
+	for n := 1; ; n++ {
+		stab, err := loadOnce(ctx, s, o, &afterLoad)
+		lost := err != nil && strings.Contains(err.Error(), networkChanged)
+		if err == nil {
+			lost = slices.ContainsFunc(s.FailedRequests(), func(f drivers.FailedRequest) bool {
+				return strings.Contains(f.Err, networkChanged)
+			})
+		}
+		if !lost || n == maxLoads || ctx.Err() != nil {
+			return stab, err
+		}
+	}
+}
+
+// loadOnce is steps 2 and 3 of a capture. afterLoad runs once per capture: it
+// is nil from then on.
+func loadOnce(ctx context.Context, s drivers.Session, o Options, afterLoad *func()) (schema.Stabilize, error) {
+	var stab schema.Stabilize
+	// 2. Navigate, then let the network go quiet.
+	navCtx, cancel := context.WithTimeout(ctx, o.navigationTimeout())
+	err := s.Navigate(navCtx, o.URL)
+	cancel()
+	if err != nil {
+		return stab, err
+	}
+	if err := settle(ctx, s, o, idleAfterLoad); err != nil {
+		return stab, err
+	}
+	if *afterLoad != nil {
+		(*afterLoad)()
+		*afterLoad = nil
+	}
+	// 3. Stabilize: fonts, lazy content, animations, frozen timers.
+	if err := evaluateJSON(ctx, s, o, inject.Stabilize, &stab); err != nil {
+		return stab, fmt.Errorf("stabilize: %w", err)
+	}
+	return stab, settle(ctx, s, o, idleAfterSteps)
 }
 
 // settle waits for network idle where the driver can tell; otherwise a fixed

@@ -4,10 +4,18 @@ package groundtruth
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"reflect"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/GerMP21/Omnisnap/assets/inject"
+	"github.com/GerMP21/Omnisnap/internal/capture"
 	"github.com/GerMP21/Omnisnap/internal/discovery"
 	"github.com/GerMP21/Omnisnap/internal/drivers"
 	"github.com/GerMP21/Omnisnap/internal/drivers/bidi"
@@ -16,6 +24,14 @@ import (
 	"github.com/GerMP21/Omnisnap/internal/process"
 	"github.com/GerMP21/Omnisnap/internal/schema"
 )
+
+// loadPage is the loading step that the lab gives.
+func loadPage(url string) func(context.Context, drivers.Session) error {
+	return func(ctx context.Context, s drivers.Session) error {
+		_, err := capture.Load(ctx, s, capture.Options{URL: url})
+		return err
+	}
+}
 
 // Task 70/71 smoke: 2 pages x 2 engines x 4 mutants on real browsers. Every
 // mutant must be effective (the label finds a changed neighbourhood) and get a
@@ -46,7 +62,8 @@ func TestMutateOnTwoEngines(t *testing.T) {
 		for _, page := range pages {
 			t.Run(e.id+"/"+page, func(t *testing.T) {
 				url := srv.URL(page)
-				opts := BaselineOptions{URL: url, Engine: e.id}
+				load := loadPage(url)
+				opts := BaselineOptions{Engine: e.id, Load: load}
 				// Two clean runs of the same engine give the dynamic mask.
 				clean, err := CaptureBaseline(ctx, sess, opts)
 				if err != nil {
@@ -64,7 +81,7 @@ func TestMutateOnTwoEngines(t *testing.T) {
 				capturePass := func(t *testing.T, requireEffective bool) {
 					evidence := 0
 					results, err := CaptureMutants(ctx, sess, MutateOptions{
-						Out: t.TempDir(), BaseSlug: page, URL: url, Engine: e.id,
+						Out: t.TempDir(), BaseSlug: page, Engine: e.id, Load: load,
 						PerEngine: 4, RequireEffective: requireEffective, Logf: t.Logf,
 						// The lab uses this to take the screenshot and probes while
 						// the bug is applied; here it only checks the hook is
@@ -153,6 +170,67 @@ func TestMutateOnTwoEngines(t *testing.T) {
 	t.Logf("default: %d captured, %d effective; retries: %d/%d effective, %d positive",
 		totalDefault, effDefault, effRequired, totalRequired, positive)
 
+}
+
+// Bugs are injected in a page with a strict policy, and in one whose content
+// arrives a second after its load event, as in any other page
+// (capture-through-dialogs-and-csp, settle-mutants-like-captures).
+func TestMutateStrictAndLatePages(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/page.css" {
+			w.Header().Set("Content-Type", "text/css")
+			fmt.Fprint(w, `body{margin:0}div{width:600px;height:40px}`)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Content-Security-Policy", "style-src 'self'")
+		fmt.Fprint(w, `<!doctype html><link rel="stylesheet" href="/page.css"><body>`+strings.Repeat("<div>a block of text</div>", 60)+`<script>
+addEventListener('load', () => setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<div id="late">late</div>'), 1000));
+</script>`)
+	}))
+	defer srv.Close()
+	holds := func(c *schema.Capture, id string) bool {
+		return slices.ContainsFunc(layoutdiff.Prep(c, "").All, func(n *layoutdiff.Node) bool { return n.N.ID == id })
+	}
+	for _, e := range plantedEngineSessions(t, ctx) {
+		t.Run(e.id, func(t *testing.T) {
+			s, closeEngine := e.start(t, ctx)
+			defer closeEngine()
+			load := loadPage(srv.URL + "/")
+			clean, err := CaptureBaseline(ctx, s, BaselineOptions{Engine: e.id, Load: load})
+			if err != nil {
+				t.Fatal(err)
+			}
+			results, err := CaptureMutants(ctx, s, MutateOptions{Out: t.TempDir(), BaseSlug: "strict", Engine: e.id, PerEngine: 3, Load: load, RequireEffective: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, r := range results {
+				if r.Err != nil {
+					t.Errorf("%s: %v", r.Mutant.Slug, r.Err)
+				} else if !holds(clean, "late") || !holds(r.Capture, "late") {
+					t.Errorf("%s: the late block is in the clean capture: %v, in the mutant's: %v", r.Mutant.Slug, holds(clean, "late"), holds(r.Capture, "late"))
+				}
+			}
+			// The page after the last revert is the page as it was.
+			raw, err := s.Evaluate(ctx, inject.Extract)
+			if err != nil {
+				t.Fatal(err)
+			}
+			after := &schema.Capture{}
+			if err := json.Unmarshal([]byte(raw), after); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(after.Root, clean.Root) {
+				t.Error("the page is not as before after the bugs were undone")
+			}
+			if left, err := s.Evaluate(ctx, `String(document.adoptedStyleSheets.length)`); err != nil || left != "1" {
+				t.Errorf("%s adopted sheets are left (%v); want the one of stabilize.js", left, err)
+			}
+		})
+	}
 }
 
 type mutateEngine struct {

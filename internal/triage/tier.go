@@ -13,7 +13,7 @@ import (
 // a consequence the knowledge base does not explain; Info = the rest. The
 // tree model's score never sets the tier.
 //
-// Two exceptions, and they are rules rather than scores.
+// Four exceptions, and they are rules rather than scores.
 //
 // Deliberate hiding: a
 // hidden or clipped box whose content is pushed a whole viewport beyond it is
@@ -26,6 +26,14 @@ import (
 // probe removes, is how blink and firefox lay out the strut around an inline
 // image. The crawl measured it on 249 of 457 real sites, 17.7 causes per page,
 // 4414 of 6142 Report causes — a person sees nothing. Info.
+//
+// Vertical overflow alone: WebKit measures no overflow where blink and gecko
+// count the glyphs that reach past a tight line-height. Nothing is cut off and
+// no box changes, so a person sees nothing. Info.
+//
+// Not a layout difference: the element is hidden in both engines, they show
+// different text in it, or its picture had moved together with what surrounds
+// it (content.go). Info, and the title says which.
 
 // deliberateHiding reports that the cause's overflow is content pushed out of
 // sight on purpose rather than content cut off.
@@ -75,6 +83,17 @@ func onlyOverflow(cons []string) bool {
 	return len(cons) == 1 && cons[0] == "overflow"
 }
 
+// verticalOverflowAlone reports a cause whose only kind is overflow-y and whose
+// only consequence is the soft overflow, on an element of the same size, place
+// and line count in both engines. A box that clips or scrolls has a hard
+// consequence instead, so nothing is out of reach here.
+func verticalOverflowAlone(c layoutdiff.Cause, cons []string) bool {
+	if !onlyOverflow(cons) || len(c.Kinds) != 1 || c.Kinds[0] != "overflow-y" {
+		return false
+	}
+	return c.D != nil && c.D.DW == 0 && c.D.DH == 0 && c.D.DX == 0 && c.D.DY == 0 && c.D.DLN == 0
+}
+
 // lineHeightOnMedia reports a media box whose only kind and consequence are
 // appearance, with mechanism lh. An appearance cause has no geometry
 // difference, so its mechanism is always lh; on live pages these are mostly
@@ -105,7 +124,7 @@ func tierOf(c layoutdiff.Cause, kb *KB, cons []string, mechanism string, ctx Con
 			break
 		}
 	}
-	hiding, demoted := false, false
+	hiding, demoted, why := false, false, ""
 	var tier schema.Tier
 	switch {
 	case hardHit:
@@ -119,8 +138,15 @@ func tierOf(c layoutdiff.Cause, kb *KB, cons []string, mechanism string, ctx Con
 	case onlyOverflow(cons) && deliberateHiding(c, ctx):
 		tier = schemaTierInfo
 		hiding = true
+	case verticalOverflowAlone(c, cons):
+		tier = schemaTierInfo
+		demoted = true
 	case len(cons) > 0:
 		tier = schemaTierReport
+		if why = notLayout(c, cons, ctx); why != "" {
+			tier = schemaTierInfo
+			demoted = true
+		}
 	default:
 		tier = schemaTierInfo
 	}
@@ -146,5 +172,5 @@ func tierOf(c layoutdiff.Cause, kb *KB, cons []string, mechanism string, ctx Con
 	} else if y < 2400 {
 		visibility = 0.7
 	}
-	return Assessment{KB: kb, Consequences: cons, Tier: tier, Weight: weight, Visibility: visibility, Hiding: hiding}
+	return Assessment{KB: kb, Consequences: cons, Tier: tier, Weight: weight, Visibility: visibility, Hiding: hiding, NotLayout: why}
 }

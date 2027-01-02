@@ -50,6 +50,10 @@ One rule-based exception to the tier (2026-11-19): a cause whose **only** conseq
 
 Second rule-based exception (2026-11-19, from the 457-site crawl; narrowed 2026-12-02, backlog B28): a cause whose **only** kind and **only** consequence are `appearance`, on a media element (`img`, `svg`, `video`, `canvas`, `picture`, `iframe`), with mechanism `lh`, is Info, unless its two crops are **recoloured**. An appearance cause has no geometry difference (`SPEC-appearance-diff.md`), so the probes compare nothing and its mechanism is always `lh`: the exception covers every appearance cause on a media element. On a live page those are mostly what was loaded and when, not how the engine draws: a lazy image's grey placeholder in one engine against the picture in the other, rotating or personalised pictures, a page overlay; most of these elements are `display: block`, so the first explanation (the strut around an inline image) was wrong. On the crawl this class was 4414 of 6142 Report causes — 72%, 17.7 per page on the 249 pages that show it — and demoting it took the rules from 13.4 to 3.8 Report causes per clean page. The crops are recoloured when their mean luminance differs by at least 64 of 255 levels and they draw the same shape (ink agreement ≥ 0.9, or neither crop has ink against its own background): a fill or a filter one engine does not apply, an image swapped for one of another colour. A recoloured cause follows the other rules, so the planted swaps (`appearance-image-swap`, `-svg-fill`, `-canvas`, `-filter`) are Report. On the 500-page crawl (2026-12-02) the recoloured clause moved 70 of its 4,413 media appearance causes (457 clean pages) to Report, on 24 pages: 3.48 to 3.64 Report causes per clean page. Looked at, most of the 70 are a semi-transparent overlay or a fade caught mid-way in one engine, which darkens or lightens an icon without changing its shape. A second kind (e.g. `width` alongside `appearance`), a second consequence, or any mechanism other than `lh` keeps the cause in Report.
 
+Third rule-based exception (2026-12-22, approved by the owner): a cause whose **only** kind is `overflow-y` and **only** consequence is `overflow`, on an element with the same size, place and line count in both engines, is Info. With a tight line height the glyphs reach past the line box; Chrome, and usually Firefox, count that in `scrollHeight` and WebKitGTK does not, so nothing a person can see differs. It was 62 of the 130 Report causes left in WebKitGTK on the sites captured to compare the B49 fixes. On the kept mutation runs (development half) it takes natural Report causes per page from 13.55 to 12.07 in WebKitGTK and from 8.42 to 8.12 in Firefox, and costs 0.3 and 0.2 points of the mutants found. A box that clips or scrolls has a hard consequence and stays in Report.
+
+Fourth rule-based exception (2026-12-28, approved by the owner; backlog B57): a cause without a hard consequence is Info, and its title says why, when it is not a layout difference: (a) the element is hidden in both engines; (b) each engine shows, inside the element, a text the other one does not have at all, shown or hidden (compared by hash, without order; a text on one side only can be lost content, so it does not count); (c) its only kind is `appearance` and its picture had moved together with the text around it (`SPEC-appearance-diff.md`). On the mutation benchmark's development half this costs 0.62 points of recall in Firefox and 0.64 in WebKitGTK; the owner's limit is 0.7. An element outside the page's canvas in both engines stays in Report: that rule cost 2.6 and 2.7 points.
+
 ### 4. Evidence per cause
 
 | Evidence | Source | Meaning |
@@ -81,7 +85,7 @@ go test -tags e2e ./test/e2e/... -run Planted              # planted suite gates
 
 ## Project structure
 
-`internal/triage/{types.go, kb.go, kbrules.go, consequences.go, tier.go, evidence/*.go, features.go, model.go, novelty.go, group.go}`; `assets/kb/*.json`; `assets/model/{gbdt.json, gbdt.txt, gbdt-meta.json, fingerprints.json}`. The KB's fixtures are planted pages (`testdata/planted/`), named by each entry's `fixture`.
+`internal/triage/{types.go, kb.go, kbrules.go, consequences.go, tier.go, content.go, evidence/*.go, features.go, model.go, novelty.go, group.go}`; `assets/kb/*.json`; `assets/model/{gbdt.json, gbdt.txt, gbdt-meta.json, fingerprints.json}`. The KB's fixtures are planted pages (`testdata/planted/`), named by each entry's `fixture`.
 
 ## Code style
 
@@ -96,11 +100,15 @@ Per conventions. KB entries are data, not code: each names one rule in `kbrules.
 - **Planted gates** (`SPEC-ground-truth.md`): recall in the Report tier, 0 Report on controls.
 - **Unit:** each consequence and each hard/soft decision, including the overflow modes and the image-replacement exception.
 
+### 7. Determinism
+
+The same captures give the same causes on every run: the same ids, order, tiers, kinds, selectors and instances. Ties, between instances to name a group after (equal impact and height) or between candidates for an element's dominant typography, go to the first in document order. No result may depend on Go's map order: a `range` over a map in `internal/layoutdiff`, `internal/triage`, `internal/triage/evidence` or `internal/pipeline` iterates in a fixed order or carries `// order-free: <reason>`, which `TestFindingsCodeDoesNotDependOnMapOrder` checks (change `make-findings-deterministic`, backlog B47).
+
 ## Boundaries
 
-- **Always:** explain every Info cause that has a KB match; keep tiers rule-based until the gate passes and the switch is approved.
+- **Always:** explain every Info cause that has a KB match; keep tiers rule-based until the gate passes and the switch is approved; give the same captures the same causes on every run.
 - **Ask first:** adding or changing a KB entry; changing the hard set; switching the tier to the model; retraining the shipped model.
-- **Never:** hide a hard consequence; let a score demote a hard consequence; use human labels.
+- **Never:** hide a hard consequence; let a score demote a hard consequence; train or tune on labelled real-site causes (`SPEC-ground-truth.md` § 4c).
 
 ## Success criteria
 

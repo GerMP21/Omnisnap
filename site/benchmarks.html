@@ -1,0 +1,162 @@
+<!-- The benchmarks page's text (/benchmarks/). tools/site/build.py wraps it in
+     the shared header and footer, builds "On this page" from its h2s, and
+     tools/site/bench.py resolves the placeholders from the reports committed
+     under bench/results/ (docs/internals/Website.md, "Benchmarks page"):
+
+       {{bench-summary}}          the summary table, one row per section below
+       {{bench-set:<set>}}        release, machine, engines and sources
+       {{bench-results:<set>}}    everything the set's report holds
+       {{bench:<set>.<path>}}     one figure, by the README's metric path
+
+     Never type a measured number here. Each section's data- attributes give
+     its row in the summary, its headline metric, and the reason shown while
+     no release has measured it. -->
+<header class="page-head">
+  <h1>Benchmarks</h1>
+  <p>How often Omnisnap finds a real layout bug, how often it reports something that is not one, and how
+  each answer is known. Every number on this page is read from a report committed in the repository and
+  measured with a release. Weak results are shown like the rest.</p>
+</header>
+
+<h2 id="summary">Summary</h2>
+{{bench-summary}}
+
+<h2 id="how-to-read">How to read the results</h2>
+<ul>
+  <li><strong>Recall</strong> is the share of known bugs that Omnisnap found at the right element.</li>
+  <li><strong>Precision</strong> is the share of reported causes that a developer would want to fix.</li>
+  <li><strong>Report and Info.</strong> Omnisnap puts what a visitor would notice in the Report tier, and
+  expected engine behaviour, with its explanation, in the Info tier. A bug that ends up only in Info was
+  detected but not put first, so the two are counted apart.</li>
+  <li><strong>False alarms</strong> are Report causes on a page, or a part of it, that has no known bug.</li>
+  <li><strong>95% CI</strong> is the Wilson confidence interval: the range the true rate is likely to be in,
+  given how many cases were tried. Few cases give a wide interval.</li>
+  <li><strong>Held-out half.</strong> Some sets are split in two. Work on Omnisnap may look only at the
+  development half, so the held-out half shows how it does on cases nobody tuned it for.</li>
+</ul>
+<p>Every page is captured at least twice. The figures come from the first run, and the worst run is shown
+beside them. Chrome is the baseline that every other engine is compared with. The method is described in full
+in the <a href="https://github.com/GerMP21/Omnisnap/blob/{{version}}/docs/internals/Benchmarks.md">benchmarks
+page of the developer wiki</a>.</p>
+
+<section id="mutation" data-set="mutation" data-title="Changes injected into real sites"
+  data-measures="Whether Omnisnap finds a CSS change made in one engine only, on real sites"
+  data-headline="metrics.recall.report" data-headline-label="Recall, Report tier:"
+  data-unmeasured="This set has only been measured with development builds. Its first result comes with the next release that runs the benchmarks.">
+<h2 id="mutation-set">Changes injected into real sites</h2>
+<h3>How it is made</h3>
+<p>Omnisnap opens a real site and changes one CSS property of one element in Firefox or WebKitGTK: a
+border, a margin, the text size, the order of two items, and so on. It then compares that page with an
+unchanged Chrome capture from the same session. The sites share no domain or brand with the ones the triage
+model was trained on (<a href="https://github.com/GerMP21/Omnisnap/blob/{{version}}/bench/sets/mutation/sites.json">the
+list</a>).</p>
+<h3>How the answers are known</h3>
+<p>The change is ours, so the bug is known. What it did to the page is measured: the elements that moved
+or changed are the expected answer, and a change that moved nothing is left out of recall.</p>
+<h3>What it does not measure</h3>
+<p>Real pages also differ between engines on their own, and nobody has judged those differences in this
+set. The causes on their unchanged pages are counted, but they are neither false alarms nor a precision. The
+injected changes are single and simple; a bug in the wild can be subtler, or several at once.</p>
+<h3>Results</h3>
+{{bench-set:mutation}}
+{{bench-results:mutation}}
+</section>
+
+<section id="precision" data-set="real-sites" data-title="Precision on real sites"
+  data-measures="How many of the causes reported on real sites are worth fixing"
+  data-headline="precision.groups.held-out.*.report.precision" data-headline-label="Precision, Report tier, held-out half:"
+  data-unmeasured="It needs a sample of real-site causes labelled as bugs or not, and that labelling is not finished.">
+<h2 id="precision-set">Precision on real sites</h2>
+<h3>How it is made</h3>
+<p>Omnisnap compares real sites with nothing injected, and a random sample is drawn from the causes it
+reports, for each engine pair. A smaller sample of the Info causes on held-out pages shows how many real bugs
+the Report tier leaves out.</p>
+<h3>How the answers are known</h3>
+<p>A model labels each cause from the captures of both browsers, following
+<a href="https://github.com/GerMP21/Omnisnap/blob/{{version}}/bench/labelling/GUIDE.md">a written guide</a>, and a
+person confirms or changes every label. That person labels part of the sample first without seeing the
+model's answer, which is what the agreement figure measures. Afterwards a model judges the causes once more
+from the pictures alone, and the person decides again where it differs, so the share of labels the person
+changed does not show how far the two agree. Each cause is one of:</p>
+<ul>
+  <li><strong>bug</strong>: the page is worse in one of the browsers, and a visitor could notice;</li>
+  <li><strong>acceptable</strong>: a real difference that harms neither page;</li>
+  <li><strong>capture</strong>: the two captures show different content or a different moment, such as
+  another advert;</li>
+  <li><strong>unclear</strong>: not enough to decide. These are counted apart from precision.</li>
+</ul>
+<h3>What it does not measure</h3>
+<p>Bugs that Omnisnap did not find at all: that is recall, in the other sets. The person who reviews the
+labels also maintains Omnisnap. Causes on the same page resemble each other, so the real uncertainty is
+somewhat larger than the intervals say.</p>
+<p>These are live sites, whose developers have probably already fixed most visible bugs, so few are left to
+find. Omnisnap is meant for use during development, where pages usually have more bugs, and a larger share
+of its reports may be real. We have not measured that.</p>
+<h3>Results</h3>
+{{bench-set:real-sites}}
+{{bench-results:real-sites}}
+</section>
+
+<section id="planted-engines" data-set="planted-engines" data-title="Bugs planted in every engine"
+  data-measures="Whether Omnisnap finds bugs of known shape in Blink, Gecko and WebKit"
+  data-headline="metrics.recall.bySplit.held-out.report" data-headline-label="Recall, Report tier, held-out half:"
+  data-unmeasured="This set has only been measured with development builds. Its first result comes with the next release that runs the benchmarks.">
+<h2 id="planted-engines-set">Bugs planted in every engine</h2>
+<h3>How it is made</h3>
+<p>Each bug is a small page modelled on a documented difference between engines: flex, grid, tables, forms,
+sticky positioning, writing modes and more. The same bug is planted in Blink, in Gecko and in WebKit, one page
+each, and a fourth page has none. Other pages hold acceptable differences, such as native form
+controls, that Omnisnap should not report.</p>
+<h3>How the answers are known</h3>
+<p>The project wrote the pages, so
+<a href="https://github.com/GerMP21/Omnisnap/blob/{{version}}/bench/sets/planted-engines/set.json">the set's
+manifest</a> names the element each bug is in and the engine it lives in.</p>
+<h3>What it does not measure</h3>
+<p>It measures bugs of known shape, and not precision on real sites. The pages are small and written by
+the same project, so real pages are harder. The held-out half is the figure to look at.</p>
+<h3>Results</h3>
+{{bench-set:planted-engines}}
+{{bench-results:planted-engines}}
+</section>
+
+<section id="planted" data-set="planted" data-title="The original planted suite"
+  data-measures="That the basic kinds of layout bug keep being found"
+  data-headline="metrics.recall.report" data-headline-label="Recall, Report tier:"
+  data-unmeasured="This set has only been measured with development builds. Its first result comes with the next release that runs the benchmarks.">
+<h2 id="planted-set">The original planted suite</h2>
+<h3>How it is made</h3>
+<p>Hand-written pages, most with one bug that only Firefox shows, plus pages with no bug and pages with
+known, acceptable engine behaviour. It runs on every pull request, so a change that stops finding one of
+these bugs is caught before it is merged.</p>
+<h3>How the answers are known</h3>
+<p>The project wrote the pages, and
+<a href="https://github.com/GerMP21/Omnisnap/blob/{{version}}/bench/sets/planted/set.json">the manifest</a>
+names the element each bug is in.</p>
+<h3>What it does not measure</h3>
+<p>It measures bugs of known shape, and not precision on real sites. Omnisnap was developed against these
+pages, so a perfect score here is the minimum expected and says little about pages it has never
+seen.</p>
+<h3>Results</h3>
+{{bench-set:planted}}
+{{bench-results:planted}}
+</section>
+
+<section id="wpt" data-set="wpt" data-title="Web Platform Tests"
+  data-measures="Whether Omnisnap finds failures the browser makers' own shared tests confirm"
+  data-headline="metrics.recall.report" data-headline-label="Recall, Report tier:"
+  data-unmeasured="The set is planned and has not been built.">
+<h2 id="wpt-set">Web Platform Tests</h2>
+<h3>How it is made</h3>
+<p>Web Platform Tests is the test suite the browser
+makers share. The set takes layout tests that fail in exactly one engine, and tests that pass in all of them
+as pages with no bug.</p>
+<h3>How the answers are known</h3>
+<p>By the published results of each browser, confirmed by rendering every test again on the machine that
+measures. Nobody in this project decides the answer.</p>
+<h3>What it does not measure</h3>
+<p>A test fails as a whole page and does not name an element, so it cannot say whether Omnisnap
+pointed at the right one. The tests are small pages that exercise one feature, unlike a real site.</p>
+<h3>Results</h3>
+{{bench-set:wpt}}
+{{bench-results:wpt}}
+</section>

@@ -1,0 +1,38 @@
+<!--
+id: pe-grid-track-sizing
+category: grid
+source: https://wpt.fyi/compat2021
+models: Content-sized grid tracks were a Compat 2021 focus area: engines shared space between auto and fr tracks differently.
+expect: target
+budget: 3
+intent: false
+-->
+<style>
+.rows { display: grid; grid-template-columns: minmax(120px, auto) 1fr minmax(0, auto); gap: 8px 16px; align-items: baseline; }
+.rows .k { font-weight: bold; }
+.rows .v { color: #666; }
+/* planted */
+html.planted #target { grid-template-columns: 1fr 1fr 1fr; }
+/* /planted */
+</style>
+<h1>Settings</h1>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<section class="rows" id="target">
+<span class="k">Name</span>
+<span>Acme production</span>
+<span class="v">edit</span>
+<span class="k">Region</span>
+<span>South America East</span>
+<span class="v">edit</span>
+<span class="k">Retention</span>
+<span>Thirty days of history</span>
+<span class="v">edit</span>
+</section>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

@@ -1,0 +1,36 @@
+<!--
+id: pe-native-select
+kind: expected-difference
+category: forms
+models: Native select boxes are drawn by each engine; their size and arrow differ by design.
+-->
+<style>
+label { display: block; margin: 12px 0 4px; }
+</style>
+<h1>Preferences</h1>
+<form>
+<label for="l">Language</label>
+<select id="l">
+<option>English</option>
+<option>Español</option>
+</select>
+<label for="t">Theme</label>
+<select id="t">
+<option>System</option>
+<option>Dark</option>
+</select>
+<label for="m">Topics</label>
+<select id="m" multiple size="3">
+<option>Layout</option>
+<option>Fonts</option>
+<option>Forms</option>
+</select>
+</form>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

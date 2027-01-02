@@ -69,7 +69,8 @@ func ssimOf(a, b []float64) float64 {
 }
 
 // Similarity is the best SSIM between two registered crops over the offset
-// search. ok is false when a crop is degenerate or outside the screenshot.
+// search. ok is false when a crop is degenerate, outside the screenshot or in a
+// part of it without a picture.
 func Similarity(imgA, imgB image.Image, boxA, boxB [4]float64) (float64, bool) {
 	return SimilarityWithHoles(imgA, imgB, boxA, boxB, nil, nil)
 }
@@ -81,7 +82,7 @@ func Similarity(imgA, imgB image.Image, boxA, boxB [4]float64) (float64, bool) {
 // compared this way, without the text drawn over it, whose glyphs every
 // engine rasterizes differently (align-specs-with-code, design Decision 4).
 func SimilarityWithHoles(imgA, imgB image.Image, boxA, boxB [4]float64, holesA, holesB [][4]float64) (float64, bool) {
-	if imgA == nil || imgB == nil {
+	if imgA == nil || imgB == nil || !photographed(imgA, boxA) || !photographed(imgB, boxB) {
 		return 0, false
 	}
 	// The window is inset by the search radius so every shifted window stays

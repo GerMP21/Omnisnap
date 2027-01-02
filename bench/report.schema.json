@@ -1,0 +1,397 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:omnisnap:bench-report:1",
+  "title": "Omnisnap benchmark report",
+  "description": "One benchmark run (report.json, written by `omnisnap-lab bench score` and `bench run`): what was measured, on which code, engines and machine, and the results per set. Lab output, never written by the omnisnap binary. Metric definitions: capability benchmark-harness.",
+  "type": "object",
+  "required": ["schema", "date", "omnisnap", "command", "machine", "engines", "runs", "sets"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "bench-report/1" },
+    "date": { "type": "string", "format": "date-time" },
+    "omnisnap": {
+      "type": "object",
+      "required": ["version", "commit", "dirty"],
+      "additionalProperties": false,
+      "properties": {
+        "version": { "type": "string", "minLength": 1 },
+        "commit": { "description": "The commit the binary was built from; empty when unknown.", "type": "string" },
+        "dirty": { "description": "The tree had uncommitted changes.", "type": "boolean" }
+      }
+    },
+    "capture": {
+      "description": "The builds that captured the bundles, present only when one of them is not the scoring build (reuse-benchmark-captures). An entry with an empty commit counts the case runs whose bundles name no build.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["version", "commit", "dirty", "caseRuns"],
+        "additionalProperties": false,
+        "properties": {
+          "version": { "type": "string" },
+          "commit": { "type": "string" },
+          "dirty": { "description": "The capture build's tree had uncommitted changes.", "type": "boolean" },
+          "stamped": { "description": "Recorded after the capture by `bench stamp`, from the binary said to have captured it.", "type": "boolean" },
+          "caseRuns": { "description": "Case runs this build captured; a case captured in two runs counts twice.", "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "command": { "description": "The command line, as typed.", "type": "string", "minLength": 1 },
+    "workers": { "description": "How many sites were scored at once, present only when more than one: the diff-and-triage times were then measured in parallel.", "type": "integer", "minimum": 2 },
+    "machine": {
+      "type": "object",
+      "required": ["os", "arch", "cpu", "cpus", "memoryMB", "ci"],
+      "additionalProperties": false,
+      "properties": {
+        "os": { "type": "string", "minLength": 1 },
+        "arch": { "type": "string", "minLength": 1 },
+        "cpu": { "description": "CPU model, or \"unknown\".", "type": "string", "minLength": 1 },
+        "cpus": { "description": "Logical CPUs.", "type": "integer", "minimum": 1 },
+        "memoryMB": { "type": "integer", "minimum": 0 },
+        "ci": { "description": "The run was on a CI runner.", "type": "boolean" }
+      }
+    },
+    "engines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "family"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "family": { "enum": ["blink", "gecko", "webkit"] },
+          "version": { "description": "Absent when the captures did not record it.", "type": "string" }
+        }
+      }
+    },
+    "runs": { "description": "Runs per case.", "type": "integer", "minimum": 1 },
+    "sets": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/set" } }
+  },
+  "$defs": {
+    "proportion": {
+      "description": "k of n, with the rate and its 95% Wilson interval, rounded to four decimals. rate, low and high are absent when n is 0.",
+      "type": "object",
+      "required": ["k", "n"],
+      "additionalProperties": false,
+      "properties": {
+        "k": { "type": "integer", "minimum": 0 },
+        "n": { "type": "integer", "minimum": 0 },
+        "rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "low": { "type": "number", "minimum": 0, "maximum": 1 },
+        "high": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "recallPair": {
+      "type": "object",
+      "required": ["report", "reportOrInfo"],
+      "additionalProperties": false,
+      "properties": {
+        "report": { "$ref": "#/$defs/proportion" },
+        "reportOrInfo": { "$ref": "#/$defs/proportion" }
+      }
+    },
+    "recallMap": { "type": "object", "additionalProperties": { "$ref": "#/$defs/recallPair" } },
+    "falseAlarmCount": {
+      "type": "object",
+      "required": ["count", "cases", "perPage"],
+      "additionalProperties": false,
+      "properties": {
+        "count": { "type": "integer", "minimum": 0 },
+        "cases": { "type": "integer", "minimum": 0 },
+        "perPage": { "type": "number", "minimum": 0 }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "required": ["recall", "falseAlarms", "budgetBreaks"],
+      "additionalProperties": false,
+      "properties": {
+        "recall": {
+          "type": "object",
+          "required": ["report", "reportOrInfo", "byPair", "byCategory", "bySource"],
+          "additionalProperties": false,
+          "properties": {
+            "report": { "$ref": "#/$defs/proportion" },
+            "reportOrInfo": { "$ref": "#/$defs/proportion" },
+            "byPair": { "$ref": "#/$defs/recallMap" },
+            "byCategory": { "$ref": "#/$defs/recallMap" },
+            "bySource": { "$ref": "#/$defs/recallMap" },
+            "byEngine": { "description": "By the family the bug lives in.", "$ref": "#/$defs/recallMap" },
+            "bySplit": { "description": "By half of the set (development, held-out); absent when the set has no halves.", "$ref": "#/$defs/recallMap" },
+            "byCategoryEngine": { "description": "By category and engine family, on mutation sets: each operator's recall in each engine.", "type": "object", "additionalProperties": { "$ref": "#/$defs/recallMap" } }
+          }
+        },
+        "falseAlarms": {
+          "type": "object",
+          "required": ["count", "cases", "perPage", "byPair"],
+          "additionalProperties": false,
+          "properties": {
+            "count": { "type": "integer", "minimum": 0 },
+            "cases": { "type": "integer", "minimum": 0 },
+            "perPage": { "type": "number", "minimum": 0 },
+            "byPair": { "type": "object", "additionalProperties": { "$ref": "#/$defs/falseAlarmCount" } },
+            "bySplit": { "type": "object", "additionalProperties": { "$ref": "#/$defs/falseAlarmCount" } }
+          }
+        },
+        "cleanReport": {
+          "description": "Report causes per clean page (unlabelled), on sets with clean real pages: neither false alarms nor a precision.",
+          "type": "object",
+          "required": ["count", "cases", "perPage", "byPair"],
+          "additionalProperties": false,
+          "properties": {
+            "count": { "type": "integer", "minimum": 0 },
+            "cases": { "type": "integer", "minimum": 0 },
+            "perPage": { "type": "number", "minimum": 0 },
+            "byPair": { "type": "object", "additionalProperties": { "$ref": "#/$defs/falseAlarmCount" } }
+          }
+        },
+        "budgetBreaks": { "type": "integer", "minimum": 0 },
+        "intent": { "$ref": "#/$defs/proportion" },
+        "precision": {
+          "description": "Only on sets with per-cause labels.",
+          "type": "object",
+          "required": ["k", "n", "unclear", "unlabelled"],
+          "properties": {
+            "k": { "type": "integer", "minimum": 0 },
+            "n": { "type": "integer", "minimum": 0 },
+            "rate": { "type": "number" },
+            "low": { "type": "number" },
+            "high": { "type": "number" },
+            "unclear": { "type": "integer", "minimum": 0 },
+            "unlabelled": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "labelledPrecision": {
+      "description": "A labelled set's precision (capability real-site-precision). Pairs and halves are sampled at different rates and never added into one figure.",
+      "type": "object",
+      "required": ["labelsSha256", "seed", "unlabelled", "groups", "changed", "carriedOver", "new", "models", "promptSha256s"],
+      "additionalProperties": false,
+      "properties": {
+        "labelsSha256": { "description": "The labels.json next to the report.", "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "seed": { "type": "string" },
+        "unlabelled": { "description": "Sampled causes without a final label: while there is one, no group has a precision.", "type": "array", "items": { "type": "string" } },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["engine", "split", "tier", "pages", "population", "sample", "sites", "mostPerSite", "counts"],
+            "additionalProperties": false,
+            "properties": {
+              "engine": { "type": "string" },
+              "split": { "enum": ["development", "held-out"] },
+              "tier": { "enum": ["report", "info"] },
+              "pages": { "description": "Compared pages in the half.", "type": "integer", "minimum": 0 },
+              "population": { "description": "Causes on those pages.", "type": "integer", "minimum": 0 },
+              "sample": { "description": "Causes drawn and labelled.", "type": "integer", "minimum": 0 },
+              "sites": { "description": "Sites the sample covers.", "type": "integer", "minimum": 0 },
+              "mostPerSite": { "description": "The most sampled causes one site has.", "type": "integer", "minimum": 0 },
+              "counts": {
+                "type": "object",
+                "required": ["bug", "acceptable", "capture", "unclear"],
+                "additionalProperties": false,
+                "properties": {
+                  "bug": { "type": "integer", "minimum": 0 },
+                  "acceptable": { "type": "integer", "minimum": 0 },
+                  "capture": { "type": "integer", "minimum": 0 },
+                  "unclear": { "type": "integer", "minimum": 0 }
+                }
+              },
+              "precision": { "description": "Report tier only: bug over bug, acceptable and capture.", "$ref": "#/$defs/proportion" },
+              "acceptablePerPage": { "description": "Estimated: causes per page times the sample's share of the label.", "type": "number", "minimum": 0 },
+              "capturePerPage": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "agreement": {
+          "description": "The model's labels against the owner's blind ones; absent when the blind sample is not finished.",
+          "type": "object",
+          "required": ["n", "confusion"],
+          "additionalProperties": false,
+          "properties": {
+            "n": { "type": "integer", "minimum": 1 },
+            "kappa": { "description": "Cohen's kappa over the four categories; absent when chance alone would agree on everything.", "type": "number", "maximum": 1 },
+            "kappaBug": { "description": "Over bug against the rest.", "type": "number", "maximum": 1 },
+            "confusion": { "description": "Causes by the model's label, then the owner's.", "type": "object", "additionalProperties": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 1 } } }
+          }
+        },
+        "changed": { "description": "Model labels the owner changed outside the blind sample, having seen them: not an agreement figure.", "$ref": "#/$defs/proportion" },
+        "carriedOver": { "type": "integer", "minimum": 0 },
+        "new": { "type": "integer", "minimum": 0 },
+        "models": { "type": "array", "items": { "type": "string" } },
+        "promptSha256s": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "change": {
+      "type": "object",
+      "required": ["run", "engine", "cause", "change"],
+      "additionalProperties": false,
+      "properties": {
+        "run": { "type": "integer", "minimum": 2 },
+        "engine": { "type": "string" },
+        "cause": { "type": "string" },
+        "change": { "enum": ["appeared", "disappeared"] }
+      }
+    },
+    "times": {
+      "type": "object",
+      "required": ["n", "medianMs", "p95Ms"],
+      "additionalProperties": false,
+      "properties": {
+        "n": { "type": "integer", "minimum": 0 },
+        "medianMs": { "type": "integer", "minimum": 0 },
+        "p95Ms": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "pairScore": {
+      "type": "object",
+      "required": ["engine", "family", "report", "info", "falseAlarms"],
+      "additionalProperties": false,
+      "properties": {
+        "engine": { "type": "string" },
+        "family": { "enum": ["blink", "gecko", "webkit"] },
+        "report": { "type": "integer", "minimum": 0 },
+        "info": { "type": "integer", "minimum": 0 },
+        "relevant": { "type": "boolean" },
+        "hitReport": { "type": "boolean" },
+        "hitAny": { "type": "boolean" },
+        "falseAlarms": { "type": "integer", "minimum": 0 },
+        "budgetBreak": { "type": "boolean" },
+        "intentHit": { "type": "boolean" },
+        "labelled": {
+          "type": "object",
+          "required": ["bug", "notBug", "unclear", "unlabelled"],
+          "additionalProperties": false,
+          "properties": {
+            "bug": { "type": "integer", "minimum": 0 },
+            "notBug": { "type": "integer", "minimum": 0 },
+            "unclear": { "type": "integer", "minimum": 0 },
+            "unlabelled": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "set": {
+      "type": "object",
+      "required": ["name", "version", "source", "manifestSha256", "cases", "missing", "metrics", "stability", "timing", "results"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "source": { "enum": ["planted", "mutation", "labelled", "reference"] },
+        "manifestSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "cases": { "type": "integer", "minimum": 0 },
+        "missing": { "description": "Cases without a bundle: listed, never scored as missed.", "type": "array", "items": { "type": "string" } },
+        "metrics": { "description": "The first run's.", "$ref": "#/$defs/metrics" },
+        "worst": {
+          "description": "The worst value over all runs; absent with one run.",
+          "type": "object",
+          "required": ["recallRun", "recall", "falseAlarmsRun", "falseAlarms"],
+          "additionalProperties": false,
+          "properties": {
+            "recallRun": { "type": "integer", "minimum": 1 },
+            "recall": { "$ref": "#/$defs/proportion" },
+            "falseAlarmsRun": { "type": "integer", "minimum": 1 },
+            "falseAlarms": { "$ref": "#/$defs/falseAlarmCount" }
+          }
+        },
+        "stability": {
+          "type": "object",
+          "required": ["measured"],
+          "additionalProperties": false,
+          "properties": {
+            "measured": { "description": "False with one run: no stability figure.", "type": "boolean" },
+            "stable": { "$ref": "#/$defs/proportion" },
+            "unstable": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["case", "changes"],
+                "additionalProperties": false,
+                "properties": {
+                  "case": { "type": "string" },
+                  "changes": { "type": "array", "items": { "$ref": "#/$defs/change" } },
+                  "total": { "description": "How many changes the case had, present only when changes keeps just the first ones (mutation sets).", "type": "integer", "minimum": 1 }
+                }
+              }
+            },
+            "detection": { "description": "Mutation sets: mutants found, or missed, as Report in every run.", "$ref": "#/$defs/proportion" },
+            "detectionReportOrInfo": { "description": "The same, counting the Info tier as found.", "$ref": "#/$defs/proportion" },
+            "changesByKind": { "description": "Mutation sets: every changed cause, counted by kinds.", "type": "object", "additionalProperties": { "type": "integer", "minimum": 1 } }
+          }
+        },
+        "precision": { "description": "Labelled sets with a labels.json: precision from labels a model made and the owner checked.", "$ref": "#/$defs/labelledPrecision" },
+        "timing": {
+          "description": "Capture time from each capture's own ms; diff-and-triage time measured by the lab around the pipeline call, reading the bundle from disk included.",
+          "type": "object",
+          "required": ["capture", "captureAll", "diff", "diffAll"],
+          "additionalProperties": false,
+          "properties": {
+            "capture": { "type": "object", "additionalProperties": { "$ref": "#/$defs/times" } },
+            "captureAll": { "$ref": "#/$defs/times" },
+            "diff": { "type": "object", "additionalProperties": { "$ref": "#/$defs/times" } },
+            "diffAll": { "$ref": "#/$defs/times" }
+          }
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "kind", "source", "origin"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "kind": { "enum": ["bug", "control", "expected-difference", "clean"] },
+              "category": { "type": "string" },
+              "missing": { "type": "boolean" },
+              "runs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["pairs", "falseAlarms"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "found": { "type": "boolean" },
+                    "foundAny": { "type": "boolean" },
+                    "intentHit": { "type": "boolean" },
+                    "pairs": { "type": "array", "items": { "$ref": "#/$defs/pairScore" } },
+                    "falseAlarms": { "type": "integer", "minimum": 0 }
+                  }
+                }
+              },
+              "stable": { "type": "boolean" },
+              "engine": { "enum": ["blink", "gecko", "webkit"] },
+              "expect": { "type": "array", "items": { "type": "string" } },
+              "budget": { "type": "integer", "minimum": 0 },
+              "split": { "enum": ["development", "held-out"] },
+              "source": { "enum": ["planted", "mutation", "labelled", "reference"] },
+              "origin": { "enum": ["project", "external"] },
+              "ref": { "type": "string" }
+            }
+          }
+        },
+        "mutation": {
+          "description": "A mutation set's provenance: the site list, the training list it excludes, the injected script, the sites left out and the ineffective mutants.",
+          "type": "object",
+          "required": ["sites", "sitesSha256", "sitesGenerated", "sitesRejected", "trainingSha256", "mutateJsSha256", "excluded", "ineffective", "firstSession", "lastSession"],
+          "additionalProperties": false,
+          "properties": {
+            "sites": { "type": "string" },
+            "sitesSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "sitesGenerated": { "type": "string" },
+            "sitesRejected": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+            "trainingSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "mutateJsSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "excluded": { "type": "object", "additionalProperties": { "type": "string" } },
+            "ineffective": { "type": "object", "additionalProperties": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } } },
+            "firstSession": { "type": "string" },
+            "lastSession": { "type": "string" }
+          }
+        },
+        "runDates": { "description": "Each run's first and last session dates, on mutation sets.", "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

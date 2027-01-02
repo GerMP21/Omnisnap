@@ -61,6 +61,20 @@ func goldenProbes(t *testing.T, slug, engine, run string) map[string]*schema.Cap
 	return m
 }
 
+// goldenEvidence reads a golden run's probes and, with images, its screenshot.
+func goldenEvidence(t *testing.T, slug, engine string, images bool) func(run string) pipeline.Evidence {
+	t.Helper()
+	return func(run string) pipeline.Evidence {
+		ev := pipeline.Evidence{Probes: goldenProbes(t, slug, engine, run)}
+		if images {
+			if img, ok := loadPNG(filepath.Join(gateGoldenDir, slug, engine+"-"+run+".png")); ok {
+				ev.Image = img
+			}
+		}
+		return ev
+	}
+}
+
 func loadParityFindings(t *testing.T, slug, engine string) []parityFinding {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join(gateGoldenDir, slug, "findings-"+engine+".json"))
@@ -96,12 +110,11 @@ func TestGoldenCauseParity(t *testing.T) {
 			}
 			pair := pipeline.Run(pipeline.Inputs{
 				SlugBase: slug + "@" + eng, BaselineEngine: "chrome", Engine: eng,
-				A:       loadGolden(t, slug, "chrome-a.json"),
-				A2:      loadGolden(t, slug, "chrome-b.json"),
-				B:       loadGolden(t, slug, eng+"-a.json"),
-				B2:      loadGolden(t, slug, eng+"-b.json"),
-				ProbesA: goldenProbes(t, slug, "chrome", "a"),
-				ProbesB: goldenProbes(t, slug, eng, "a"),
+				A:         loadGolden(t, slug, "chrome-a.json"),
+				A2:        loadGolden(t, slug, "chrome-b.json"),
+				B:         loadGolden(t, slug, eng+"-a.json"),
+				B2:        loadGolden(t, slug, eng+"-b.json"),
+				EvidenceA: goldenEvidence(t, slug, "chrome", false), EvidenceB: goldenEvidence(t, slug, eng, false),
 				Thirds: []pipeline.ThirdCapture{{Engine: third,
 					A: loadGolden(t, slug, third+"-a.json"),
 					B: loadGolden(t, slug, third+"-b.json")}},

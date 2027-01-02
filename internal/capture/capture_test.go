@@ -8,11 +8,13 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/GerMP21/Omnisnap/internal/drivers"
+	"github.com/GerMP21/Omnisnap/internal/groundtruth"
 	"github.com/GerMP21/Omnisnap/internal/schema"
 	"github.com/GerMP21/Omnisnap/internal/schema/schematest"
 )
@@ -55,7 +57,7 @@ func TestCaptureOnePage(t *testing.T) {
 
 	want := []string{
 		"viewport 1280x800@1", "navigate http://127.0.0.1/p.html", "idle 500ms 8s",
-		"stabilize", "idle 500ms 5s", "extract", "screenshot", "extract",
+		"stabilize", "idle 500ms 5s", "theme", "extract", "screenshot", "extract",
 	}
 	if strings.Join(f.calls, " | ") != strings.Join(want, " | ") {
 		t.Errorf("calls:\n got %q\nwant %q", f.calls, want)
@@ -66,6 +68,9 @@ func TestCaptureOnePage(t *testing.T) {
 	m := c.Meta
 	if m.VW != 1280 || m.VH != 800 || m.Engine != "chrome" || m.Version != "157.0" {
 		t.Errorf("meta viewport %dx%d, engine %q %q", m.VW, m.VH, m.Engine, m.Version)
+	}
+	if m.ColorScheme != "light" {
+		t.Errorf("color scheme %q; want light", m.ColorScheme)
 	}
 	if m.Post.DocH != 1013 || m.Shot != (schema.Shot{W: 1280, H: 957}) {
 		t.Errorf("post %+v, shot %+v; want the re-measured height and the screenshot size", m.Post, m.Shot)
@@ -86,6 +91,19 @@ func TestCaptureOnePage(t *testing.T) {
 		t.Errorf("result %+v", res)
 	}
 	assertOnly(t, dir, "chrome-a.json", "chrome-a.png")
+}
+
+// Safari follows the Mac's appearance: the capture says what the page saw.
+func TestCaptureRecordsADarkTheme(t *testing.T) {
+	f := newFake()
+	f.dark = true
+	o := opts(t)
+	if _, err := Page(context.Background(), f, o); err != nil {
+		t.Fatal(err)
+	}
+	if got := readCapture(t, filepath.Join(o.Out, "p", "chrome-a.json")).Meta.ColorScheme; got != "dark" {
+		t.Errorf("color scheme %q; want dark", got)
+	}
 }
 
 // Screenshots are capped at 2560 x 16000 px (SPEC-bundle-schema.md).
@@ -139,6 +157,51 @@ func TestFailureWritesErrorFileOnly(t *testing.T) {
 				t.Errorf("error.txt = %q, %v; want the error", msg, rerr)
 			}
 			assertOnly(t, dir, "chrome-a.error.txt")
+		})
+	}
+}
+
+// Chrome drops every request in flight when a network interface comes or goes
+// (Docker does it with each container): the page is loaded again.
+func TestPageIsLoadedAgainWhenTheNetworkChanges(t *testing.T) {
+	for name, c := range map[string]struct {
+		hits   []string
+		loads  int
+		failed int // failed requests left in the capture
+		err    bool
+	}{
+		"no change":                {hits: []string{""}, loads: 1},
+		"the page, once":           {hits: []string{"page", ""}, loads: 2},
+		"a request, once":          {hits: []string{"request", ""}, loads: 2},
+		"the page, then a request": {hits: []string{"page", "request", ""}, loads: 3},
+		"a request, every time":    {hits: []string{"request", "request", "request"}, loads: 3, failed: 1},
+		"the page, every time":     {hits: []string{"page", "page", "page"}, loads: 3, err: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFake()
+			f.netChanged = c.hits
+			o := opts(t)
+			after := 0
+			o.AfterLoad = func() { after++ }
+			_, err := Page(context.Background(), f, o)
+			loads := 0
+			for _, call := range f.calls {
+				if strings.HasPrefix(call, "navigate ") {
+					loads++
+				}
+			}
+			if loads != c.loads || (err != nil) != c.err {
+				t.Fatalf("%d loads, error %v; want %d, error %v", loads, err, c.loads, c.err)
+			}
+			if c.err {
+				return
+			}
+			if after != 1 {
+				t.Errorf("AfterLoad ran %d times; want once", after)
+			}
+			if got := readCapture(t, filepath.Join(o.Out, "p", "chrome-a.json")).Meta.Failed; len(got) != c.failed {
+				t.Errorf("failed requests %v; want %d", got, c.failed)
+			}
 		})
 	}
 }
@@ -214,4 +277,40 @@ func TestRetryReplacesPreviousAttempt(t *testing.T) {
 		t.Fatal("want the navigation error")
 	}
 	assertOnly(t, dir, "chrome-a.error.txt")
+}
+
+// settle-mutants-like-captures: a page is loaded for its mutants with the steps
+// of a clean capture, again when the network changed.
+func TestAMutatedPageIsLoadedLikeACleanOne(t *testing.T) {
+	for _, caps := range []drivers.Capabilities{{NetworkIdle: true}, {}} {
+		for _, hits := range [][]string{nil, {"request", ""}} {
+			calls := func(run func(*fakeSession, Options) error) []string {
+				f := newFake()
+				f.caps, f.netChanged = caps, slices.Clone(hits)
+				o := opts(t)
+				o.settle = time.Millisecond
+				if err := run(f, o); err != nil {
+					t.Fatal(err)
+				}
+				return f.calls[:slices.Index(f.calls, "extract")]
+			}
+			clean := calls(func(f *fakeSession, o Options) error {
+				_, err := Page(context.Background(), f, o)
+				return err
+			})
+			clean = slices.DeleteFunc(clean, func(c string) bool { return c == "theme" }) // read, not loaded
+			mutated := calls(func(f *fakeSession, o Options) error {
+				_, err := groundtruth.CaptureBaseline(context.Background(), f, groundtruth.BaselineOptions{
+					Load: func(ctx context.Context, s drivers.Session) error {
+						_, err := Load(ctx, s, o)
+						return err
+					},
+				})
+				return err
+			})
+			if !slices.Equal(clean, mutated) {
+				t.Errorf("a clean capture calls\n%q\nand a page to be mutated\n%q", clean, mutated)
+			}
+		}
+	}
 }

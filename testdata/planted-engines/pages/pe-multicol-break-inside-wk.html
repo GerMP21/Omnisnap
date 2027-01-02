@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>pe-multicol-break-inside-wk</title><script>(function(){var u=navigator.userAgent,c=/Firefox\//.test(u)?"gk":/Chrom(e|ium)\//.test(u)?"bl":/AppleWebKit\//.test(u)?"wk":"";if(c)document.documentElement.classList.add(c)})();</script><style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 sans-serif; color: #222; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 16px 32px; border-bottom: 1px solid #ddd; }
+header nav { display: flex; gap: 16px; }
+main { max-width: 1100px; margin: 0 auto; padding: 32px; }
+section { margin: 32px 0; }
+footer { padding: 32px; border-top: 1px solid #ddd; text-align: center; color: #666; }
+.cols { column-count: 3; column-gap: 24px; column-fill: auto; height: 260px; }
+.card { break-inside: avoid; margin: 0 0 12px; padding: 12px; border: 1px solid #ccc; border-radius: 8px; }
+.card p { height: 40px; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+html.wk #target { break-inside: auto; }
+</style></head><body><header><strong>Acme</strong><nav id="nav"><a href="#home">Home</a><a href="#docs">Docs</a><a href="#pricing">Pricing</a><a href="#blog">Blog</a><a href="#about">About</a></nav></header><main>
+<h1>Cards</h1>
+<section class="cols">
+<div class="card">
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</div>
+<div class="card">
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</div>
+<div class="card" id="target">
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</div>
+<div class="card">
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</div>
+<div class="card">
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</div>
+</section>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>
+</main><footer>© 2026 Acme Inc. · <a href="#privacy">Privacy</a> · <a href="#terms">Terms</a></footer></body></html>

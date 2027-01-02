@@ -1,4 +1,6 @@
 {"include":"setup.jsonl"}
-{"send":{"id":5,"sessionId":"S1","method":"Page.captureScreenshot","params":{"format":"png","clip":{"x":0,"y":0,"width":2,"height":3,"scale":1},"captureBeyondViewport":true,"fromSurface":true}}}
-{"recv":{"id":5,"sessionId":"S1","result":{"data":"iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAEUlEQVR4nGP4z8DwnwGMERQARNAF+7BYSawAAAAASUVORK5CYII="}}}
+{"send":{"id":5,"sessionId":"S1","method":"Runtime.evaluate","params":{"expression":"JSON.stringify([innerWidth, innerHeight, devicePixelRatio])","awaitPromise":true,"returnByValue":true}}}
+{"recv":{"id":5,"sessionId":"S1","result":{"result":{"type":"string","value":"[1280,800,1]"}}}}
+{"send":{"id":6,"sessionId":"S1","method":"Page.captureScreenshot","params":{"format":"png","clip":{"x":0,"y":0,"width":2,"height":3,"scale":1},"captureBeyondViewport":true,"fromSurface":true}}}
+{"recv":{"id":6,"sessionId":"S1","result":{"data":"iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAEUlEQVR4nGP4z8DwnwGMERQARNAF+7BYSawAAAAASUVORK5CYII="}}}
 {"include":"close.jsonl"}

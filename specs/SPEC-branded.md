@@ -40,6 +40,12 @@ Not the default. With `--neutral` (or a job file's `"neutral": true`; the flag w
 - **Never a machine-wide policy** (Windows registry, `/etc/opt/edge/policies`, `/etc/brave/policies`, macOS managed plists) and never the user's own profile: the settings live only in the run's temporary profile.
 - **The record.** Each engine's `profile` in `host.json` and `summary.json` is how it was launched: `neutral` for a Blink browser, `fresh` for Gecko and WebKit, whose launch neutral mode does not change.
 
+### User agent
+
+A branded Blink browser identifies itself as it does with a window: its own user agent without the word `Headless`, and its own client hints (`SPEC-drivers.md`, backlog B56).
+
+It also gets the mouse, the language and the screen of every other engine on Linux (`SPEC-process.md`). Brave would not show pages that screen: its protection against fingerprinting reports one near the window's size (1440x900 for a 1280x800 window, Brave 158). So on Linux Brave starts with `--disable-features=BraveBlockScreenFingerprinting`, the one exception to running it as shipped (the owner's decision, 2026-12-28); `--brave-screen=false` leaves the protection on. Its other protections stay.
+
 ## Commands
 
 ```

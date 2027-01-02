@@ -1,0 +1,17 @@
+{"include":"setup.jsonl"}
+{"send":{"id":5,"sessionId":"S1","method":"Page.navigate","params":{"url":"https://example.com/#one"}}}
+{"recv":{"method":"Page.javascriptDialogOpening","sessionId":"S1","params":{"url":"https://example.com/","message":"hello","type":"alert","hasBrowserHandler":false}}}
+{"send":{"id":6,"sessionId":"S1","method":"Page.handleJavaScriptDialog","params":{"accept":false}}}
+{"recv":{"id":6,"sessionId":"S1","result":{}}}
+{"recv":{"id":5,"sessionId":"S1","result":{"frameId":"F1","loaderId":"L1"}}}
+{"recv":{"method":"Page.loadEventFired","sessionId":"S1","params":{"timestamp":2}}}
+{"send":{"id":7,"sessionId":"S1","method":"Page.navigate","params":{"url":"about:blank"}}}
+{"recv":{"method":"Page.javascriptDialogOpening","sessionId":"S1","params":{"url":"https://example.com/","message":"","type":"beforeunload","hasBrowserHandler":false}}}
+{"send":{"id":8,"sessionId":"S1","method":"Page.handleJavaScriptDialog","params":{"accept":true}}}
+{"recv":{"id":8,"sessionId":"S1","result":{}}}
+{"recv":{"id":7,"sessionId":"S1","result":{"frameId":"F1","loaderId":"L2"}}}
+{"recv":{"method":"Page.loadEventFired","sessionId":"S1","params":{"timestamp":3}}}
+{"send":{"id":9,"sessionId":"S1","method":"Page.navigate","params":{"url":"https://example.com/#two"}}}
+{"recv":{"id":9,"sessionId":"S1","result":{"frameId":"F1","loaderId":"L3"}}}
+{"recv":{"method":"Page.loadEventFired","sessionId":"S1","params":{"timestamp":4}}}
+{"include":"close.jsonl"}

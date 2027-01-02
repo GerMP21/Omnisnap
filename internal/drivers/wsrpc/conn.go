@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"net"
 	"sync"
+	"time"
 
 	"github.com/coder/websocket"
 
@@ -24,6 +25,9 @@ const MaxMessage = 1 << 30
 // EventBuffer is how many unread events a subscription holds before newer
 // ones are dropped. Subscribers wait for one or a few events.
 const EventBuffer = 64
+
+// writeTimeout bounds one write: messages are small and the browser is local.
+const writeTimeout = 30 * time.Second
 
 // Event is a protocol event. Route is what events are delivered by: the CDP
 // sessionId; empty for BiDi, whose events name their browsing context in Params.
@@ -156,6 +160,20 @@ func (c *Conn) Err() error {
 // Call sends method and waits for its result. abort, when it closes, fails
 // the call with abortErr (a crashed page never answers); both may be nil.
 func (c *Conn) Call(ctx context.Context, route, method string, params any, abort <-chan struct{}, abortErr func() error) (json.RawMessage, error) {
+	wait, err := c.Send(ctx, route, method, params, abort, abortErr)
+	if err != nil {
+		return nil, err
+	}
+	return wait()
+}
+
+// Send is Call in two steps: it returns once the call is written, and wait
+// blocks for the reply. Calls sent one after another reach the browser in
+// that order, also when it answers the first one only after the last.
+func (c *Conn) Send(ctx context.Context, route, method string, params any, abort <-chan struct{}, abortErr func() error) (wait func() (json.RawMessage, error), err error) {
+	if ctx.Err() != nil {
+		return nil, c.CtxErr(ctx, method, ctx.Err())
+	}
 	c.mu.Lock()
 	if c.err != nil {
 		err := c.err
@@ -178,25 +196,33 @@ func (c *Conn) Call(ctx context.Context, route, method string, params any, abort
 		forget()
 		return nil, fmt.Errorf("%s: %s: %w", c.codec.Name(), method, err)
 	}
-	if err := c.ws.Write(ctx, websocket.MessageText, b); err != nil {
+	// The library closes the whole connection, and with it every page of the
+	// browser, when a write's context ends. So the write does not carry the
+	// call's: only a browser that has stopped reading loses its connection.
+	wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), writeTimeout)
+	err = c.ws.Write(wctx, websocket.MessageText, b)
+	cancel()
+	if err != nil {
 		forget()
 		return nil, c.CtxErr(ctx, method, err)
 	}
-	select {
-	case r := <-ch:
-		if r.Err != nil {
-			return nil, fmt.Errorf("%s: %s: %w", c.codec.Name(), method, r.Err)
+	return func() (json.RawMessage, error) {
+		select {
+		case r := <-ch:
+			if r.Err != nil {
+				return nil, fmt.Errorf("%s: %s: %w", c.codec.Name(), method, r.Err)
+			}
+			return r.Result, nil
+		case <-ctx.Done():
+			forget()
+			return nil, c.CtxErr(ctx, method, ctx.Err())
+		case <-abort:
+			forget()
+			return nil, abortErr()
+		case <-c.done:
+			return nil, c.Err()
 		}
-		return r.Result, nil
-	case <-ctx.Done():
-		forget()
-		return nil, c.CtxErr(ctx, method, ctx.Err())
-	case <-abort:
-		forget()
-		return nil, abortErr()
-	case <-c.done:
-		return nil, c.Err()
-	}
+	}, nil
 }
 
 // CtxErr maps a failure to the typed errors: a deadline is ErrTimeout, a

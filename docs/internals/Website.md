@@ -6,7 +6,8 @@
 
 | Path | Content | Built from |
 |---|---|---|
-| `/` | Landing page: a hero figure of one real finding, the engines, features, how it works, the report screenshot, install, the Action snippet | [`site/index.html`](https://github.com/GerMP21/Omnisnap/blob/main/site/index.html), with the release's version substituted |
+| `/` | Landing page: a hero figure of one real finding, the engines, features, how it works, the report screenshot, how Omnisnap is measured, install, the Action snippet | [`site/index.html`](https://github.com/GerMP21/Omnisnap/blob/main/site/index.html), with the release's version substituted |
+| `/benchmarks/` | Every benchmark set: how it is made, what it does not measure, and everything its report holds | [`site/benchmarks.html`](https://github.com/GerMP21/Omnisnap/blob/main/site/benchmarks.html) and the reports in [`bench/results/`](https://github.com/GerMP21/Omnisnap/tree/main/bench/results) at the release tag |
 | `/docs/` | The three guides as cards, with the one-line summaries in `GUIDE_SUMMARIES` | generated |
 | `/docs/<slug>/` | The quick start, the Action setup guide, fork comments, each with the guide sidebar and "On this page" | `docs/*.md` at the release tag, rendered by GitHub |
 | `/demo/` | A report captured during the deploy, and its screenshots | the `omnisnap-merged` artifact of the deploy run |
@@ -28,13 +29,42 @@ python3 tools/site/build.py --version <tag> [--demo <merged-dir>] [--out _site] 
 
 1. **Versions.** `versions` turns the tag into its three spellings: `v0.1.0-rc.7` for the binary and the Action, `0.1.0-rc.7` for npm, and `0.1.0rc7` for PyPI (PEP 440). A string that isn't a release tag is an error.
 2. **The demo check, first.** With `--demo`, `compared_anything` must find a `summary.json` with at least one result whose status is not `failed` or `unreachable`. Otherwise the build stops before writing anything: "the demo compared nothing".
+   The benchmark reports are read next, for the same reason: a report that cannot be trusted stops the build here ([Benchmarks page](#benchmarks-page)).
 3. **A clean output.** `_site/` is deleted and recreated, so nothing from an earlier build is uploaded.
-4. **Landing page.** `build_landing` substitutes `{{version}}`, `{{npm_version}}` and `{{pypi_version}}` in `site/index.html`; an unknown placeholder is an error. It wraps the result in the shared page template. `copy_assets` then copies every path in `ASSETS` (the stylesheet, the script, the tab icons, the fonts and their licence, the report screenshot) from `site/`; a missing one is a `BuildError` ("site/ is missing …").
+4. **Landing page.** `build_landing` substitutes `{{version}}`, `{{npm_version}}`, `{{pypi_version}}` and `{{measured}}` (each benchmark set's headline figure) in `site/index.html`; an unknown placeholder is an error. It wraps the result in the shared page template. `copy_assets` then copies every path in `ASSETS` (the stylesheet, the script, the tab icons, the fonts and their licence, the report screenshot) from `site/`; a missing one is a `BuildError` ("site/ is missing …").
+   `build_benchmarks` then writes `/benchmarks/`, with "On this page" from its `h2`s.
 5. **Schemas and 404.** `build_schemas` copies each `schema/*.schema.json` to the path after `omnisnap.org/` in its `$id`, as the previous schema-only site did, and writes the list at `/schema/`: a card per schema with its `title`, its URL and `first_sentence(description)` (the text up to the first ". " outside parentheses). `build_404` writes the not-found page.
 6. **Docs.** `build_docs` renders each guide in `GUIDES` (described in the next section).
 7. **Demo.** `build_demo` copies the merged bundle's `report.html` to `/demo/index.html`, plus only the screenshots its `summary.json` names (`results[].shots.baseline.src` and `.engine.src`), keeping their relative paths. Captures, probes and findings are never published. A screenshot path that is absolute or contains `..` is refused, and so is one the bundle doesn't hold.
 
-Every page except the demo uses `page`. In `<head>`: the inline theme script (`THEME_SCRIPT`), the tab icon, a preload of the body font, the stylesheet and `<script src="/site.js" defer>`. In `<body>`: a skip link, the header (the inlined logo mark, the nav to Demo, Docs, Schemas and GitHub, and the theme switch, `hidden` until the script shows it), `<main id="main">`, and the footer (what Omnisnap is, the release it was built from with a link to its GitHub release, and the Product and Project links).
+Every page except the demo uses `page`. In `<head>`: the inline theme script (`THEME_SCRIPT`), the tab icon, a preload of the body font, the stylesheet and `<script src="/site.js" defer>`. In `<body>`: a skip link, the header (the inlined logo mark, the nav to Demo, Docs, Benchmarks, Schemas and GitHub, and the theme switch, `hidden` until the script shows it), `<main id="main">`, and the footer (what Omnisnap is, the release it was built from with a link to its GitHub release, and the Product and Project links).
+
+## Benchmarks page
+
+[`tools/site/bench.py`](https://github.com/GerMP21/Omnisnap/blob/main/tools/site/bench.py) turns the committed [benchmark reports](Benchmarks) into `/benchmarks/` and the landing page's "How Omnisnap is measured". The text is written by hand in `site/benchmarks.html`; no measured number is ever typed there (OpenSpec change `publish-benchmarks-on-website`).
+
+**Which report is shown.** `load_reports` reads every `bench/results/*/report.json`. For each set it keeps the reports whose `omnisnap.version` is a release tag, and shows the newest by `date`. A report measured with a development build (`v0.3.0-10-g0c7ba42`) is history and is skipped. These stop the build, and so the deploy, naming the file:
+
+- a report that is not JSON, or whose `schema` is not `bench-report/1`;
+- a release's report measured, or captured, from a modified tree;
+- a report from a later release than the one being deployed;
+- a set with a shown report and no section in the template;
+- a report field `bench.py` does not know, or a missing one. A new *breakdown* (`by…` under recall, false alarms or causes per clean page) needs no change: it gets a title from its name.
+
+**The template.** Each set is a `<section data-set="…">` whose other `data-` attributes give its title and row in the summary, its headline metric, and the reason shown while no release has measured it. They are removed from the built page. The placeholders:
+
+| Placeholder | Becomes |
+|---|---|
+| `{{bench-summary}}` | the summary table, a row per section |
+| `{{bench-set:<set>}}` | the release (named as earlier when it is not the deployed one), the capture builds by commit, the machine, the engines, and links to `report.md`, `report.json` and `set.json` at the tag |
+| `{{bench-results:<set>}}` | everything the set's report holds, in `report.md`'s order. Per-case results, excluded sites and long case lists are counted and linked, as `report.md` does |
+| `{{bench:<set>.<path>}}` | one figure, by the metric path the README uses. `*` takes every key; labelled precision is read as `precision.groups.<half>.<engine>.<tier>` |
+
+A set with no usable report reads "Not measured yet" with its reason, and a metric the report did not measure says why ("no control pages", "no labels", "one run"), by the same rules as [`markdown.go`](https://github.com/GerMP21/Omnisnap/blob/main/internal/bench/markdown.go). Neither is ever 0. A template link to a repository file that does not exist fails the build.
+
+**Charts.** Each breakdown of proportions is a `<figure>` with an inline SVG and the table it is drawn from. Every position across is a percentage of the drawing's width, so it fits a phone without shrinking its text, and `site.css` only colours it. There is no script. A table with more than 40 rows scrolls in its own box.
+
+To preview the page with development-build reports, copy them elsewhere, set `omnisnap.version` to a release tag in the copies, and call `build.build(out, tag, None, None, results=<that directory>)`.
 
 ## Rendering the docs
 
@@ -146,11 +176,16 @@ Cloudflare's default `html_handling` serves `/docs/quickstart/` from `docs/quick
 - the 404 page and its links to Home, Docs and Demo;
 - demo trimming, a `../` screenshot path, and the "compared nothing" cases, including that nothing is written then.
 
+[`tools/site/test_bench.py`](https://github.com/GerMP21/Omnisnap/blob/main/tools/site/test_bench.py) covers the benchmarks page, on the small invented reports in `testdata/bench/`: which report is shown and each case that stops the build; that every proportion and breakdown row of a shown report is on the page; what "not measured" says; that each bar and whisker matches its row; that the landing page's figures are on `/benchmarks/` too. It also renders every report committed under `bench/results/`, so one the build cannot show fails CI before a deploy.
+
 ## Source files
 
 - [`tools/site/build.py`](https://github.com/GerMP21/Omnisnap/blob/main/tools/site/build.py): builds the site
 - [`tools/site/test_build.py`](https://github.com/GerMP21/Omnisnap/blob/main/tools/site/test_build.py): its tests
-- [`tools/site/testdata`](https://github.com/GerMP21/Omnisnap/tree/main/tools/site/testdata): a saved GitHub rendering of a guide
+- [`tools/site/testdata`](https://github.com/GerMP21/Omnisnap/tree/main/tools/site/testdata): a saved GitHub rendering of a guide, and fixture benchmark reports (`bench/`)
+- [`tools/site/bench.py`](https://github.com/GerMP21/Omnisnap/blob/main/tools/site/bench.py): reads the benchmark reports and renders the measured results
+- [`tools/site/test_bench.py`](https://github.com/GerMP21/Omnisnap/blob/main/tools/site/test_bench.py): its tests
+- [`site/benchmarks.html`](https://github.com/GerMP21/Omnisnap/blob/main/site/benchmarks.html): the benchmarks page's text
 - [`site/index.html`](https://github.com/GerMP21/Omnisnap/blob/main/site/index.html): the landing page
 - [`site/site.css`](https://github.com/GerMP21/Omnisnap/blob/main/site/site.css): the stylesheet
 - [`site/site.js`](https://github.com/GerMP21/Omnisnap/blob/main/site/site.js): the script: theme switch, copy buttons, install tabs, current section

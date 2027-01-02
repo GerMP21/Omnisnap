@@ -15,7 +15,9 @@ Two outputs:
 
 ### Registration
 
-Each element is cropped at **its own box in each engine's screenshot** (piecewise registration through the matched DOM boxes), so reflow cascades line up. Crops beyond the screenshot (pages taller than 16,000 px) are skipped.
+Each element is cropped at **its own box in each engine's screenshot** (piecewise registration through the matched DOM boxes), so reflow cascades line up. The screenshots are those of the two runs that were compared (`SPEC-layout-diff.md`, pairing), never another run's. Crops beyond the screenshot (pages taller than 16,000 px) are skipped.
+
+An element is compared only when both pictures show all of it. A joined screenshot is transparent where no screen was taken (`SPEC-drivers.md`); an element that reaches there gets no appearance cause, no ink evidence and no displacement. Its geometry is compared as always.
 
 ### Graphics SSIM (appearance-only causes)
 
@@ -30,7 +32,7 @@ Each element is cropped at **its own box in each engine's screenshot** (piecewis
 - Ink mask = pixels that differ from the crop's background luma (histogram mode, 4-level bins) by > 32, dilated by 1 px. A crop border or edge line can't become the background (the spike's first version, which used the border median, counted a bordered card's whole interior as ink).
 - Agreement = (A ink near B ink + B ink near A ink) / (A ink + B ink).
 - **Per-page noise floor**: 5th percentile of agreement over up to 120 unchanged visible text/media elements (ink ≥ 20 px); clamped to [0.5, 0.97]; default 0.85 with < 10 samples.
-- A cause's ink evidence: `{agreement, ink, floor, observable: agreement < floor}`; `null` when nothing is drawn (ink < 20) or beyond the screenshot.
+- A cause's ink evidence: `{agreement, ink, floor, observable: agreement < floor}`; `null` when nothing is drawn (ink < 20) or when a picture does not show the whole element.
 
 ## Commands
 
@@ -39,9 +41,13 @@ go test ./internal/appearance/...                         # unit on fixture PNGs
 go test -tags e2e ./test/e2e/... -run Appearance          # planted appearance pages
 ```
 
+### Displaced pictures
+
+A page can move between the reading of its geometry and its screenshot. A graphic drawn differently is then looked for up to 250 px higher and lower in the baseline's picture. It is **displaced** when its drawing correlates at 0.90 or more more than 3 px away, and at least three, and more than half, of the six nearest unchanged texts are displaced by the same amount (within 3 px). Triage moves such a cause to Info (`SPEC-triage.md` § 3). A graphic misplaced on its own stays in Report. The numbers are the SSIM threshold and search radius of this module and pages displaced on purpose in the tests, not the benchmark's labels (backlog B57).
+
 ## Project structure
 
-`internal/appearance/{graphics.go, ink.go, ssim.go}`, with the noise floor (`NoiseFloor`) in `ink.go`; planted pages `testdata/planted/appearance-*.html` with their answers in `appearance-expectations.json`, among them `appearance-background-swap` (a background image swapped in Firefox) and `appearance-control-background` (a heading over a background image, and a gradient panel).
+`internal/appearance/{graphics.go, ink.go, ssim.go, displaced.go}`, with the noise floor (`NoiseFloor`) in `ink.go`; planted pages `testdata/planted/appearance-*.html` with their answers in `appearance-expectations.json`, among them `appearance-background-swap` (a background image swapped in Firefox) and `appearance-control-background` (a heading over a background image, and a gradient panel), and `appearance-background-misplaced` (a background 10 px too low in Firefox, with the text around it in place: Report); `appearance-beyond-the-screen` (wider than the window, `TestPlantedBeyondTheScreen`) has a test of its own instead of an answer.
 
 ## Code style
 
@@ -49,7 +55,7 @@ Per conventions. Image work on `image.Gray` buffers; no per-pixel allocation; cr
 
 ## Testing strategy
 
-- **Unit:** ink agreement of identical, shifted-by-1 px, recoloured and missing crops; background detection on bordered boxes; noise floor on synthetic samples. Painting out: two crops that differ only inside a painted-out box compare as equal, different background bitmaps do not, and an element with neither a graphics tag nor `bg` is never compared.
+- **Unit:** every reader of pixels leaves an element alone when a picture lacks a part of it; ink agreement of identical, shifted-by-1 px, recoloured and missing crops; background detection on bordered boxes; noise floor on synthetic samples. Painting out: two crops that differ only inside a painted-out box compare as equal, different background bitmaps do not, and an element with neither a graphics tag nor `bg` is never compared.
 - **Parity:** ink agreement within 0.01 of the spike (`lib/ink.mjs`) on the round-5 planted captures.
 - **Planted appearance pages (new):** an image swapped, an SVG fill changed, a canvas drawn differently, a CSS filter applied, each in Firefox only (`.ff` rule); plus 2 controls with images, SVG and canvas.
 

@@ -1,0 +1,31 @@
+<!--
+id: pe-intent-icon-size
+category: intent
+source: https://html.spec.whatwg.org/multipage/rendering.html#button-layout
+models: Icon buttons sized by the user-agent padding instead of an explicit size come out at different sizes across engines; one breaks the row's equal sizes.
+expect: target
+budget: 3
+intent: true
+-->
+<style>
+.icons { display: flex; gap: 8px; }
+.icons button { appearance: none; width: 40px; height: 40px; padding: 0; font: inherit; border: 1px solid #333; border-radius: 6px; background: #eee; }
+/* planted */
+html.planted #target { width: auto; height: auto; padding: 4px 10px; }
+/* /planted */
+</style>
+<h1>Toolbar</h1>
+<div class="icons">
+<button>B</button>
+<button>I</button>
+<button id="target">U</button>
+<button>S</button>
+</div>
+<section>
+<h2>Notes</h2>
+<p>Omnisnap compares how each browser engine lays out the same page and reports the element where a difference starts, instead of flagging every pixel that moved as a result.</p>
+</section>
+<section>
+<h2>More</h2>
+<p>Every release ships to three engine families. A layout that holds in two of them and breaks in the third is the kind of bug this page plants.</p>
+</section>

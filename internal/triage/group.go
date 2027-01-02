@@ -116,6 +116,7 @@ func BuildWithFeatures(res *layoutdiff.Analysis, A, B *layoutdiff.Tree, slugBase
 	ctx.Thirds = opts.Thirds
 	ctx.M = opts.M
 	ctx.Recolored = opts.Recolored
+	ctx.Displaced = opts.Displaced
 	var findings []Finding
 	seen := map[string]bool{}
 	for _, c := range res.Causes {
@@ -172,6 +173,10 @@ func BuildWithFeatures(res *layoutdiff.Analysis, A, B *layoutdiff.Tree, slugBase
 			key = "kb:" + kb.ID
 		} else {
 			key = signature(c, d, c.Note)
+		}
+		if assessment.NotLayout != "" {
+			// Apart from the same difference on an element that keeps its tier.
+			key += "|" + assessment.NotLayout
 		}
 		cal := evidence.ExplainsModel(c, opts.Calibration)
 		severity := layoutdiff.Severity(c.Kinds, c.D)
@@ -233,6 +238,7 @@ func BuildWithFeatures(res *layoutdiff.Analysis, A, B *layoutdiff.Tree, slugBase
 		tag         string
 		fingerprint string
 		hiding      bool
+		notLayout   bool
 	}
 	var causes []cause
 	for _, key := range order {
@@ -266,6 +272,9 @@ func BuildWithFeatures(res *layoutdiff.Analysis, A, B *layoutdiff.Tree, slugBase
 			id := head.KB.ID
 			kb = &id
 			kbDetail = &schema.KBEntry{ID: head.KB.ID, Title: head.KB.Title, Explanation: head.KB.Explanation, Fix: head.KB.Fix}
+		}
+		if head.NotLayout != "" {
+			title += " (" + head.NotLayout + ")"
 		}
 		instances := distinctSelectors(inst, 50)
 		headInk := head.Ink
@@ -342,7 +351,7 @@ func BuildWithFeatures(res *layoutdiff.Analysis, A, B *layoutdiff.Tree, slugBase
 		causes = append(causes, cause{c: schemaCause, impact: impactOf(inst), y: head.Y,
 			side: head.Side, node: head.Node, severity: head.Severity, text: head.Text, kbID: kbID, kbExpected: kbExpected,
 			events: head.Events, calibrated: calibrated, ink: inkFeature, perception: head.PerceptionEvidence, intent: head.IntentVerdict, tag: head.Tag,
-			fingerprint: head.Fingerprint, hiding: head.Hiding})
+			fingerprint: head.Fingerprint, hiding: head.Hiding, notLayout: head.NotLayout != ""})
 	}
 	// Model score (Task 63): written to each cause when the shipped model
 	// loads and agrees with this binary's feature list. The tier stays
@@ -393,12 +402,12 @@ func BuildWithFeatures(res *layoutdiff.Analysis, A, B *layoutdiff.Tree, slugBase
 				// The model's tier (Task 76): the corpus gate measured the model
 				// at the rules' recall with fewer false alarms, so the score decides
 				// Report/Info. The rules' tier is still one of the features, and the
-				// two demotions that are about intent rather than noise (a
+				// demotions that are about what the page holds rather than noise (a
 				// knowledge-base entry that explains the difference, content hidden
-				// on purpose) stay.
+				// on purpose, a cause that is not about layout) stay.
 				if tau := ShippedTierTau(); tau > 0 && !opts.RulesTierOnly {
 					switch {
-					case causes[i].kbExpected || causes[i].hiding:
+					case causes[i].kbExpected || causes[i].hiding || causes[i].notLayout:
 						c.Tier = schema.TierInfo
 					case p >= tau:
 						c.Tier = schema.TierReport

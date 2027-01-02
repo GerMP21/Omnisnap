@@ -28,7 +28,6 @@
     return null;
   };
   const D = Document.prototype;
-  const docEl = () => Object.getOwnPropertyDescriptor(D, 'documentElement').get.call(document);
   // Whole-pixel line heights everywhere (catalog K1, K2). Computed values are
   // read for all elements first, then pinned, so inheritance can't interfere.
   const wholePixelLineHeights = () => {
@@ -53,11 +52,11 @@
     return { pinned: plan.length, unavailable };
   };
   const addStyle = (css) => {
-    const s = D.createElement.call(document, 'style');
-    s.setAttribute('data-omnisnap', 'probe');
-    s.textContent = css;
-    docEl().append(s);
-    undo.push({ style: s });
+    // Constructed: a strict Content Security Policy blocks a <style> element.
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    undo.push({ sheet });
   };
   window.__omnisnapProbe = {
     async apply(id) {
@@ -77,7 +76,7 @@
     },
     revert() {
       for (const u of undo.reverse()) {
-        if (u.style) u.style.remove();
+        if (u.sheet) document.adoptedStyleSheets = [...document.adoptedStyleSheets].filter((s) => s !== u.sheet);
         else if (u.value) u.st.setProperty('line-height', u.value, u.priority);
         else u.st.removeProperty('line-height');
       }
