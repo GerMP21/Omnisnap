@@ -622,6 +622,11 @@ look by a model differed. On the 80 causes the
 maintainer labelled without seeing the model's answer, the two agreed little
 (kappa 0.30, where 1 is full agreement), so read these figures with care.
 
+These are live sites, whose developers have probably already fixed most visible
+bugs, so few are left to find. Omnisnap is meant for use during development,
+where pages usually have more bugs, and a larger share of its reports may be
+real. We have not measured that.
+
 | Check | Result |
 |---|---|
 | Original suite: planted bugs found at the right element, Report tier `sets.planted.metrics.recall.report` | **24/24** |

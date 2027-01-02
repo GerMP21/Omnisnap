@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/GerMP21/Omnisnap/internal/groundtruth"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -15,6 +14,7 @@ import (
 	"time"
 
 	"github.com/GerMP21/Omnisnap/internal/drivers"
+	"github.com/GerMP21/Omnisnap/internal/groundtruth"
 	"github.com/GerMP21/Omnisnap/internal/schema"
 	"github.com/GerMP21/Omnisnap/internal/schema/schematest"
 )

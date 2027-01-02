@@ -4,12 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/GerMP21/Omnisnap/internal/drivers"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"testing"
 	"time"
+
+	"github.com/GerMP21/Omnisnap/internal/drivers"
 )
 
 // A job can give pages and scripts longer than the driver's default timeouts;

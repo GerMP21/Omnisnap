@@ -74,7 +74,7 @@ func TestParseTemplateRejects(t *testing.T) {
 func TestHeldOutIsFixedByID(t *testing.T) {
 	// SHA-256("pe-flex-gap") and ("pe-grid-subgrid") are fixed: the split
 	// never moves a template.
-	if HeldOut("pe-a") == HeldOut("pe-a") != true {
+	if first, again := HeldOut("pe-a"), HeldOut("pe-a"); first != again {
 		t.Fatal("not deterministic")
 	}
 	dev, held := 0, 0

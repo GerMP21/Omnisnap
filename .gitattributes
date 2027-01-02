@@ -9,6 +9,13 @@ internal/groundtruth/inject/SHA256SUMS -text
 
 # Planted fixtures are renderPage()'s exact bytes (export-planted.mjs --check).
 testdata/planted/** -text
+# So are the pages `omnisnap-lab planted gen` writes (TestPlantedEnginesAreCurrent).
+testdata/planted-engines/** -text
+# The benchmark sets are compared byte for byte with what the lab writes, and
+# the labels record the SHA-256 of the labelling prompt.
+bench/** text=auto eol=lf
+# TestReadmeMatchesTheCitedReport reads the README's sections by line.
+README.md text eol=lf
 # Golden fixtures are the spike's exact output.
 testdata/golden/** -text
 # The install fixtures are signed: SHA512SUMS.asc covers the exact bytes, so a
